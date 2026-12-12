@@ -63,6 +63,15 @@ cache is `roadmate-design-rN`, isolated from the live app.
   No map-style options.
 - Phase 6 — Cutover decision (only on Noor's word, after phone proof).
 
+- **r40 — close route control (Noor, Dec 12 17:42 AST):** While an
+  explicit Map route preview is showing, a small dark "Close route"
+  pill (X, no glow) floats under the Offers pill. Tapping it clears
+  the requester marker, thin black route line and km/min label and
+  reopens the Offers panel. Hidden when no preview is showing,
+  behind the incoming offer sheet, and in an accepted match.
+  Tapping the Offers pill still clears the route too (r39). Route
+  only on Map tap, thin black line, audio, cancel-with-reason and
+  all-drivers default unchanged.
 - **r39 — route only on Map tap (Noor, Dec 12 17:41 AST):** Offer
   route preview (requester marker, very thin black road line,
   fitBounds) now shows ONLY after an explicit Map button tap on an
