@@ -242,6 +242,31 @@ Login uses the real RoadMate accounts.
   when dragged away. An invisible 3px halo keeps the tap target
   at 48px.
 
+- **r29 — port proven old-app audio (mic + beep + ring):** Noor
+  reported on r28 (Dec 12, 17:01–17:03 AST) mic still failing in the
+  Home Screen app, no offer beep with the site open, and no ringtone
+  on incoming calls — while the old app (neardriver v73) mic/call
+  sounds work on the same phone, and Chrome prompted for mic
+  permission (a Chrome grant does not carry to the Home Screen app,
+  which has separate permission/storage). Line-by-line diff found
+  ring/detection code identical; the common difference was the audio
+  unlock layer: new code set `navigator.audioSession.type=
+  "playback"` on every tap (old code never touches the audio
+  session), awaited an `ensureAudio()` resume race before scheduling
+  beep notes and awaited `audioCtx.suspend()` before `getUserMedia`
+  (breaking the tap gesture), and unlocked capture-phase on
+  pointerdown+touchend+click+keydown (old: pointerdown only). r29
+  ports the old approach verbatim: `primeAudio` = old
+  `primeLiveAudio`, synchronous beep/live-tone with resume-retry,
+  pointerdown-only unlock, old enable-sound pill behaviour, and the
+  first `getUserMedia` synchronous in the tap handler (fallback
+  chain + 90 s Enable-mic cache kept). Diagnostics added:
+  call-failed screen shows error name, each mic attempt, session
+  type, browser vs Home Screen app, mic permission state; App
+  Settings Test sound shows played/blocked, volume, context state
+  and last offer check. Not proven fixed until Noor retests on his
+  iPhone in the Home Screen app.
+
 - **r28 — microphone InvalidStateError fix:** Noor's Safari test
   (no other call running) failed with InvalidStateError and no plain
   retry: r26/r27 only fell back to plain audio on

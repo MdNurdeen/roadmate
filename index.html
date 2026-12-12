@@ -910,6 +910,7 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
   <div><span class="call-context" id="call-failed-context">Accepted request</span></div>
   <p class="call-status" id="call-failed-title" style="font-weight:800;color:#fff">Call could not connect</p>
   <p class="call-note" id="call-failed-message">Please use chat instead.</p>
+  <p class="call-note hidden" id="call-failed-diag" style="font-size:12px;opacity:.75"></p>
   <div class="recording-save hidden" data-recording-save></div>
   <button class="btn-call-again hidden" id="btn-enable-mic" type="button">Enable microphone</button>
   <div class="call-outcome-actions">
@@ -1067,7 +1068,7 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r28";
+const APP_VERSION="r29";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 /* r24: safe storage — private-mode/quota errors must never break boot */
@@ -1865,52 +1866,49 @@ function pushPresence(on,force){
   const run=presenceQueue.then(task,task);
   presenceQueue=run.catch(()=>{});
   return run;}
-let pendingLiveTone=null;
-function primeAudio(){try{
-  /* iOS: WebAudio defaults to the ambient session, which the ring/
-     silent switch mutes. Ask for the playback session (Safari 17+)
-     so offer/live tones are audible like a native app's. */
-  try{if(navigator.audioSession)navigator.audioSession.type="playback";}catch(e){}
-  if(!audioCtx){
-    audioCtx=new(window.AudioContext||window.webkitAudioContext)();
-    /* Keep the context alive: iOS suspends/interrupts it on calls and
-       backgrounding. Once it has run, try to bring it back whenever
-       it drops while the app is visible and a sound is pending. */
-    if(audioCtx.addEventListener)audioCtx.addEventListener("statechange",()=>{
-      if(!audioCtx)return;
-      if(audioCtx.state==="running")audioUnlocked=true;
-      else if(audioUnlocked&&document.visibilityState==="visible"
-        &&(soundTimer||ringTimer||ringbackTimer))
-        audioCtx.resume().catch(()=>{});
-      updateSoundPill();});}
-  if(audioCtx.state==="running")audioUnlocked=true;
-  else audioCtx.resume().then(()=>{if(audioCtx.state==="running")audioUnlocked=true;
-    updateSoundPill();}).catch(()=>{});
-  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
-  g.gain.value=0.0001;o.connect(g);g.connect(audioCtx.destination);
-  o.start();o.stop(audioCtx.currentTime+.01);}catch(e){}}
-/* Resume and WAIT for it before scheduling notes. Scheduling into a
-   suspended/interrupted context (the old playLiveTone did this after
-   an awaited network call, outside the tap) silently produced no
-   sound on iOS. Returns true only when the context is running. */
-async function ensureAudio(){try{
-  primeAudio();if(!audioCtx)return false;
-  if(audioCtx.state==="running")return true;
-  await Promise.race([audioCtx.resume().catch(()=>{}),
-    new Promise(r=>setTimeout(r,900))]);
-  return audioCtx.state==="running";}catch(e){return false;}}
-async function playLiveTone(on){
-  try{if(navigator.vibrate)navigator.vibrate(on?[40]:[20,40,20]);}catch(e){}
-  if(!soundOn)return;
-  if(!await ensureAudio()){pendingLiveTone=on;updateSoundPill();return;}
-  pendingLiveTone=null;updateSoundPill();
-  try{const notes=on?[659.25,880]:[880,587.33],t0=audioCtx.currentTime+.02;
-    notes.forEach((f,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=t0+i*.15;
-      o.type="triangle";o.frequency.value=f;
-      g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.38,t+.02);
-      g.gain.exponentialRampToValueAtTime(.0001,t+.24);
-      o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+.26);});
-  }catch(e){}}
+let lastBeepDiag="not tried yet",lastOfferDiag="no offer check yet",lastSoundStateText="";
+/* Audio unlock ported from the proven old app (neardriver v73), where
+   mic, offer beep and ringtone all work on Noor's iPhone. The new
+   code differed in three ways and all three sound paths failed:
+   (1) it set navigator.audioSession.type="playback" on every tap —
+       old code never touches the audio session;
+   (2) beep/live-tone awaited an ensureAudio() resume race before
+       scheduling notes — old code schedules synchronously and
+       retries on resume;
+   (3) unlock ran capture-phase on pointerdown+touchend+click+
+       keydown — old code unlocks on pointerdown only.
+   r29 therefore uses the old approach verbatim, plus diagnostics. */
+function audioSessionType(){try{return navigator.audioSession?navigator.audioSession.type:"unsupported";}catch(e){return "unknown";}}
+function primeAudio(){
+  try{
+    audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state!=="running"){
+      const pr=audioCtx.resume();
+      if(pr&&pr.then)pr.then(updateSoundPill).catch(updateSoundPill);
+    }
+    // Silent blip inside the tap gesture: this is what actually unlocks
+    // audio on iOS; resume() alone often leaves the context suspended.
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    g.gain.value=0.0001;o.connect(g);g.connect(audioCtx.destination);
+    o.start();o.stop(audioCtx.currentTime+.01);
+    audioCtx.onstatechange=updateSoundPill;
+  }catch(e){}
+  updateSoundPill();}
+function playLiveTone(on){
+  if(!soundOn){try{if(navigator.vibrate)navigator.vibrate(on?[40]:[20,40,20]);}catch(e){}return;}
+  try{
+    primeAudio();if(!audioCtx)return;
+    const notes=on?[659.25,880]:[880,587.33],t0=audioCtx.currentTime;
+    notes.forEach((f,i)=>{
+      const o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=t0+i*.13;
+      o.type="sine";o.frequency.value=f;
+      g.gain.setValueAtTime(.0001,t);
+      g.gain.exponentialRampToValueAtTime(.2,t+.02);
+      g.gain.exponentialRampToValueAtTime(.0001,t+.16);
+      o.connect(g);g.connect(audioCtx.destination);
+      o.start(t);o.stop(t+.17);});
+  }catch(e){}
+  try{if(navigator.vibrate)navigator.vibrate(on?[40]:[20,40,20]);}catch(e){}}
 async function syncWakeLock(){
   const want=live&&!loggingOut&&wakeLockWanted&&document.visibilityState==="visible"&&"wakeLock" in navigator;
   try{
@@ -2336,6 +2334,11 @@ async function pollOffersOnce(){
   openOffers=next;
   updateOfferCounts();renderOffers();if(live)drawDriverPins(nearbyRows);
   const fresh=visibleOffers().find(o=>!suppressedOffers.has(o.id));
+  lastOfferDiag="offers "+visibleOffers().length+" · fresh "+(fresh?"yes":"no")
+    +" · live "+(live?"yes":"no")+" · alert shift "+(alertShiftActive()?"on":"off")
+    +" · sound "+(soundOn?"on":"off")+" "+alertVolume+"%"
+    +(activeRequest?" · own request active (beep paused)":"")
+    +(callState||incomingCall?" · in call (beep paused)":"");
   if(fresh&&!activeRequest&&!callState&&!incomingCall)selectedOfferId=fresh.id;
   syncOfferPreview(false);
   if(fresh&&!activeRequest&&!callState&&!incomingCall){
@@ -3196,60 +3199,45 @@ async function mergeDeclinedFromNotification(){
 function updateSoundPill(){
   const el=$("#btn-enable-sound");if(!el)return;
   const blocked=!audioCtx||audioCtx.state!=="running";
-  /* The pill is only for a fresh session with no tap/key yet (iOS
-     cannot play sound before the first interaction). Once the user
-     has interacted, any tap anywhere unlocks and beeps at once, so
-     no pill is needed. */
-  el.classList.toggle("hidden",!(!audioInteracted&&blocked
-    &&(!!soundTimer||!!ringTimer||!!ringbackTimer||pendingLiveTone!==null)));}
-function flushPendingSounds(){
-  updateSoundPill();
-  if(!audioCtx||audioCtx.state!=="running")return;
-  audioUnlocked=true;
-  if(pendingLiveTone!==null){const on=pendingLiveTone;pendingLiveTone=null;playLiveTone(on);}
-  /* One tap fires pointerdown+touchend+click; beep only once. */
-  if(Date.now()-lastSoundFlushAt<1200)return;
-  lastSoundFlushAt=Date.now();
-  if(soundTimer)beep();if(ringTimer)ringBeep();if(ringbackTimer)ringbackTone();}
-function unlockAudio(){
-  audioInteracted=true;
-  const wasLocked=!audioCtx||audioCtx.state!=="running";
-  if(!wasLocked){audioUnlocked=true;updateSoundPill();return;}
-  primeAudio();updateSoundPill();
-  if(audioCtx&&audioCtx.state==="running")flushPendingSounds();
-  else if(audioCtx&&audioCtx.resume){
-    const pr=audioCtx.resume();
-    if(pr&&pr.then)pr.then(flushPendingSounds).catch(updateSoundPill);}}
-/* Unlock silently on ANY first interaction — login tap, GO LIVE, any
-   button, typing — long before an offer can arrive. Capture phase so
-   it runs even when the tapped control stops propagation. */
-["pointerdown","touchend","click","keydown"].forEach(ev=>
-  document.addEventListener(ev,unlockAudio,{capture:true,passive:true}));
-$("#btn-enable-sound").addEventListener("click",unlockAudio);
-/* Returning to the app: if sound was unlocked before, resume it so a
-   pending offer beeps without waiting for a tap. */
-document.addEventListener("visibilitychange",()=>{
-  if(document.visibilityState!=="visible")return;
-  if(audioUnlocked&&audioCtx&&audioCtx.state!=="running"){
-    const pr=audioCtx.resume();
-    if(pr&&pr.then)pr.then(flushPendingSounds).catch(updateSoundPill);
-  }else updateSoundPill();});
-async function beep(force){
-  try{if(navigator.vibrate)navigator.vibrate([250,100,250]);}catch(e){}
-  if(!soundOn&&!force)return;
-  try{
-    if(!await ensureAudio()){updateSoundPill();return;}
+  const needed=soundOn&&(soundTimer||ringTimer||ringbackTimer);
+  el.classList.toggle("hidden",!(blocked&&needed));}
+function unlockAudio(){primeAudio();}
+document.addEventListener("pointerdown",unlockAudio,{once:false});
+$("#btn-enable-sound").addEventListener("click",()=>{
+  primeAudio();
+  const done=()=>{
     updateSoundPill();
+    if(audioCtx&&audioCtx.state==="running"){
+      toast("Sound on");
+      if(ringTimer)ringBeep();else if(ringbackTimer)ringbackTone();else if(soundTimer)beep();
+    }};
+  if(audioCtx&&audioCtx.state!=="running"&&audioCtx.resume){
+    const pr=audioCtx.resume();if(pr&&pr.then)pr.then(done).catch(done);else done();
+  }else done();});
+function beep(force){
+  if(navigator.vibrate)navigator.vibrate([250,100,250]);
+  if(!soundOn&&!force){lastBeepDiag="blocked: Alert sound is off";return;}
+  try{
+    unlockAudio();if(!audioCtx){lastBeepDiag="blocked: no audio context";updateSoundPill();return;}
+    if(audioCtx.state!=="running"){
+      lastBeepDiag="blocked: audio "+audioCtx.state+" · session "+audioSessionType();
+      updateSoundPill();
+      const pr=audioCtx.resume();
+      if(pr&&pr.then)pr.then(()=>{updateSoundPill();
+        if(audioCtx.state==="running")beep(force);}).catch(updateSoundPill);
+      return;}
+    const vol=force?Math.max(alertVolume,60):alertVolume;
+    lastBeepDiag="played · volume "+vol+"% · session "+audioSessionType();
     const t0=audioCtx.currentTime+.02;
     [784,988,1319].forEach((f,i)=>{
       const o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=t0+i*.16;
       o.type="triangle";o.frequency.value=f;
-      g.gain.setValueAtTime(.0001,t);
-      g.gain.exponentialRampToValueAtTime(Math.max(.0001,.6*(alertVolume/100)),t+.03);
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(Math.max(.01,.6*(vol/100)),t+.03);
       g.gain.exponentialRampToValueAtTime(.0001,t+.55);
       o.connect(g);g.connect(audioCtx.destination);
       o.start(t);o.stop(t+.6);});
-  }catch(e){}}
+  }catch(e){lastBeepDiag="error: "+((e&&e.name)||"unknown");}}
 function startSound(){if(!soundTimer){beep();soundTimer=setInterval(beep,2800);}updateSoundPill();}
 function stopSound(){if(soundTimer){clearInterval(soundTimer);soundTimer=null;}updateSoundPill();}
 
@@ -3822,7 +3810,19 @@ function callFallbackMessage(err){
   return "The call could not start. Check your connection and microphone, then try again — or use chat.";}
 function showMicFailed(err){
   const info=micErrorInfo(err);
-  showCallFailed(info.title,info.message,true,{mic:true});}
+  showCallFailed(info.title,info.message,true,{mic:true});
+  const diag=$("#call-failed-diag");
+  if(diag){
+    const base="Diagnostics "+APP_VERSION+": "+((err&&err.name)||"error")
+      +" · "+(lastMicDiag||"no mic attempt recorded")
+      +" · "+(isStandalone()?"Home Screen app":"browser tab");
+    diag.textContent=base;diag.classList.remove("hidden");
+    try{
+      if(navigator.permissions&&navigator.permissions.query)
+        navigator.permissions.query({name:"microphone"})
+          .then(st=>{diag.textContent=base+" · mic permission: "+st.state;})
+          .catch(()=>{diag.textContent=base+" · mic permission: unknown";});
+    }catch(e){}}}
 async function sendCallSignal(kind,payload,callId){
   if(!sb||!activeRequest){lastCallError="Stage: sending "+kind+" signal — no active match.";return false;}
   try{
@@ -4033,6 +4033,8 @@ function showCallFailed(title,message,canRetry,opts){
   $("#btn-call-failed-again").classList.toggle("hidden",!(canRetry&&callAgainAvailable()));
   const micBtn=$("#btn-enable-mic");
   if(micBtn)micBtn.classList.toggle("hidden",!(opts&&opts.mic));
+  const diagEl=$("#call-failed-diag");
+  if(diagEl&&!(opts&&opts.mic))diagEl.classList.add("hidden");
   openSheet("sheet-call-failed",{replace:["sheet-call","sheet-call-incoming"].includes(openSheetId)});renderRecordingSave();}
 /* local-only recording: notice first, file never uploads */
 function recordingSupported(){return typeof MediaRecorder!=="undefined"
@@ -4173,7 +4175,7 @@ function makePeerConnection(callId,iceServers){
    InvalidStateError too, with a short settle delay between tries.
    A stream from Enable microphone is kept (90s max) and handed to
    Call again, so iOS never has to stop and re-acquire the mic. */
-let micRequestInFlight=null,cachedMicStream=null,cachedMicTimer=null;
+let micRequestInFlight=null,cachedMicStream=null,cachedMicTimer=null,lastMicDiag="";
 function micStreamLive(stream){
   return !!(stream&&stream.getAudioTracks&&stream.getAudioTracks()
     .some(t=>t.readyState==="live"));}
@@ -4182,55 +4184,61 @@ function stopMicStream(stream){
 function clearCachedMic(stop){
   clearTimeout(cachedMicTimer);cachedMicTimer=null;
   if(stop)stopMicStream(cachedMicStream);
-  cachedMicStream=null;}
+  cachedMicStream=null;
+}
 function cacheMicStream(stream){
   if(typeof callState!=="undefined"&&callState&&callState.stream===stream)return;
   clearCachedMic(true);cachedMicStream=stream;
   cachedMicTimer=setTimeout(()=>clearCachedMic(true),90000);}
+/* Microphone acquisition. Two r28 faults fixed here:
+   1. r28 awaited audioCtx.suspend() (up to 500 ms) BEFORE calling
+      getUserMedia, so the request no longer ran inside Noor's tap
+      and iOS Safari refused it (InvalidStateError, no Allow prompt).
+      The first getUserMedia call below now happens synchronously in
+      the tap handler; nothing is awaited before it.
+   2. primeAudio set the iOS audio session to output-only "playback"
+      on every tap, including the call tap. The proven old app never
+      touches the audio session, so r29 does not either.
+   Fallbacks (processing -> plain) still run after a failure, and a
+   stream from Enable microphone is kept 90 s for Call again. */
 function getMicStream(){
   if(micStreamLive(cachedMicStream)){
     const stream=cachedMicStream;clearCachedMic(false);
+    lastMicDiag="reused enabled mic stream";
     return Promise.resolve(stream);}
   clearCachedMic(true);
   if(micRequestInFlight)return micRequestInFlight;
-  micRequestInFlight=(async()=>{
-    const attempts=[
-      {audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false},
-      {audio:{echoCancellation:true},video:false},
-      {audio:true,video:false},
-      {audio:true}];
-    const retryable=["InvalidStateError","OverconstrainedError","NotFoundError",
-      "NotReadableError","AbortError"];
-    /* Release the playback audio session before asking for the mic;
-       resume it afterwards so ring/beep sounds keep working. */
-    let suspended=false;
-    try{
-      if(typeof audioCtx!=="undefined"&&audioCtx&&audioCtx.state==="running"
-          &&audioCtx.suspend){
-        await Promise.race([audioCtx.suspend().catch(()=>{}),
-          new Promise(r=>setTimeout(r,500))]);
-        suspended=true;}
-    }catch(e){}
-    let lastErr=null;
-    try{
-      for(let i=0;i<attempts.length;i++){
-        if(i>0)await new Promise(r=>setTimeout(r,350));
-        try{
-          const stream=await navigator.mediaDevices.getUserMedia(attempts[i]);
-          if(micStreamLive(stream))return stream;
-          stopMicStream(stream);
-          lastErr=new Error("microphone track not live");
-          lastErr.name="InvalidStateError";
-        }catch(e){
-          lastErr=e;
-          if(!e||!retryable.includes(e.name))throw e;
-        }
-      }
-      throw lastErr||new Error("microphone unavailable");
-    }finally{
-      if(suspended){try{audioCtx.resume().catch(()=>{});}catch(e){}}
-    }
-  })();
+  const attempts=[
+    {audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false},
+    {audio:{echoCancellation:true},video:false},
+    {audio:true,video:false},
+    {audio:true}];
+  const labels=["processing","echo only","plain+video:false","plain"];
+  const retryable=["InvalidStateError","OverconstrainedError","NotFoundError",
+    "NotReadableError","AbortError"];
+  const tried=[];
+  const attempt=i=>{
+    let req;
+    try{req=navigator.mediaDevices.getUserMedia(attempts[i]);}
+    catch(e){req=Promise.reject(e);}
+    return req.then(stream=>{
+      if(micStreamLive(stream)){
+        lastMicDiag="mic ok on "+labels[i]
+          +(tried.length?" after "+tried.join(", "):"")
+          +" · session "+audioSessionType();
+        return stream;}
+      stopMicStream(stream);
+      const e=new Error("microphone track not live");e.name="InvalidStateError";
+      throw e;
+    }).catch(e=>{
+      tried.push(labels[i]+": "+((e&&e.name)||"error"));
+      lastMicDiag="tried "+tried.join(" · ")+" · session "+audioSessionType()
+        +" · audio "+(audioCtx?audioCtx.state:"none");
+      if(e&&retryable.includes(e.name)&&i+1<attempts.length)
+        return new Promise(r=>setTimeout(r,350)).then(()=>attempt(i+1));
+      throw e;});
+  };
+  micRequestInFlight=attempt(0);
   const clear=()=>{micRequestInFlight=null;};
   micRequestInFlight.then(clear,clear);
   return micRequestInFlight;}
@@ -4373,6 +4381,8 @@ $("#btn-enable-mic").addEventListener("click",()=>{
     btn.classList.add("hidden");
     $("#call-failed-title").textContent="Microphone is on";
     $("#call-failed-message").textContent="Microphone permission is on. Tap Call again to start the call.";
+    const d=$("#call-failed-diag");
+    if(d){d.textContent="Diagnostics "+APP_VERSION+": "+lastMicDiag;d.classList.remove("hidden");}
   }).catch(e=>{
     btn.disabled=false;btn.textContent="Enable microphone";
     showMicFailed(e);});});
@@ -4445,6 +4455,7 @@ function renderAppSettings(){
         <strong id="alert-volume-label" style="font-variant-numeric:tabular-nums">${alertVolume}%</strong></div>
       <input id="alert-volume" type="range" min="0" max="100" step="5" value="${alertVolume}" aria-label="Alert volume">
       <div class="set-actions"><button type="button" class="btn secondary" data-set-sound-test>Test sound</button></div>
+      <p class="small" data-set-sound-state style="margin:8px 0 0">${esc(lastSoundStateText||"Sound state: tap Test sound. If you hear nothing, check the silent switch and media volume, then tap Test sound again.")}</p>
     </div>
     <div class="set-sec"><h3>Your account</h3>
       <div class="set-actions">
@@ -4494,8 +4505,16 @@ function renderAppSettings(){
     try{lsSet("rdm_alert_volume",String(alertVolume));}catch(e){}
     body.querySelector("#alert-volume-label").textContent=alertVolume+"%";});
   vol.addEventListener("change",()=>{if(soundOn){primeAudio();beep();}});
-  body.querySelector("[data-set-sound-test]").addEventListener("click",()=>{
+  body.querySelector("[data-set-sound-test]").addEventListener("click",async()=>{
+    const st=body.querySelector("[data-set-sound-state]");
+    if(st)st.textContent="Sound state: testing…";
     primeAudio();beep(true);
+    lastSoundStateText="Sound state: "+lastBeepDiag
+      +" · Alert sound "+(soundOn?"on":"off")+" · volume "+alertVolume+"%"
+      +" · audio "+(audioCtx?audioCtx.state:"none")
+      +" · last offer check: "+lastOfferDiag
+      +". If the state says played but you heard nothing, check the silent switch and media volume.";
+    if(st)st.textContent=lastSoundStateText;
     if(!soundOn)toast("That was a test. Alert sound is still off above.");});
   body.querySelector("[data-open-profile]").addEventListener("click",openProfile);
   if(sheet&&keepScroll)sheet.scrollTop=keepScroll;}
