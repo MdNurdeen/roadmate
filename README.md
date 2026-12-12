@@ -123,3 +123,15 @@ Login uses the real RoadMate accounts.
   install-prompt helper. Explanatory Home Screen guidance inside the
   Alert shift / notifications flow stays, since push alerts still need
   the Home Screen app on iPhone. No other design or behaviour change.
+
+- **r17 — header profile icon unstacked:** the home header profile icon
+  is now one clean circle only — photo fills it edge-to-edge with a
+  single sleek lime outline. The dark backing circle behind the photo
+  (which peeked out as a dark crescent inside the lime ring) is removed.
+  The initial-letter fallback is the same single circle (dark, lime
+  outline, letter). While looking for help, a lime pulse ring animates
+  around that single circle; the photo/background colour does not
+  change. Tap target stays 48px, visual circle 40px.
+  Sidebar/profile email text is smaller (fluid clamp size) so a long
+  email fits the sidebar width without being cut, wrapping cleanly
+  only on the narrowest screens.
