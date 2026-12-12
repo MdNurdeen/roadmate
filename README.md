@@ -242,6 +242,21 @@ Login uses the real RoadMate accounts.
   when dragged away. An invisible 3px halo keeps the tap target
   at 48px.
 
+- **r30 — sound on by default, no enable pill:** Noor confirmed
+  (Dec 12, 17:09 AST) call/mic works in r29; remaining issue was
+  the black "Tap to enable sound" pill on every offer, overlapping
+  the Accept/Decline buttons and clipping the sheet text. r30
+  removes the pill (HTML, CSS, listener) entirely. Sound unlocks
+  silently on the first tap anywhere in the session (login, GO
+  LIVE, accept — r29 pointerdown-only unlock and no
+  audio-session forcing kept untouched); if an offer/call alert
+  starts before any tap it vibrates and shows visually, and the
+  pending beep/ring starts immediately when audio unlocks instead
+  of waiting for its next interval. Toasts move to the top of the
+  screen while an incoming offer/call sheet is open so they never
+  cover sheet text or buttons. Not proven until Noor retests
+  offer beep on his phone.
+
 - **r29 — port proven old-app audio (mic + beep + ring):** Noor
   reported on r28 (Dec 12, 17:01–17:03 AST) mic still failing in the
   Home Screen app, no offer beep with the site open, and no ringtone

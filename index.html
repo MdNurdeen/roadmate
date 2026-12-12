@@ -301,6 +301,8 @@ body.map-full .toast{bottom:calc(var(--tab-h) + var(--safe-b) + 76px)}
   font-size:13.5px;line-height:1.3;font-weight:600;text-align:center;pointer-events:none;
   animation:toast-in .18s ease-out}
 .toast.err{background:rgba(122,22,22,.94)}
+/* r30: toasts never cover an incoming offer/call sheet's text or buttons */
+.toast.toast-top{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 72px)}
 @keyframes toast-in{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){.toast{animation:none}}
 /* offers (Phase 2) */
@@ -335,11 +337,6 @@ body.map-full .toast{bottom:calc(var(--tab-h) + var(--safe-b) + 76px)}
 .incoming-actions{display:flex;gap:12px;margin-top:18px}
 .incoming-actions .btn{flex:1;height:54px}
 #sheet-incoming .quiet{color:#fff}
-body.map-full #btn-enable-sound{bottom:calc(var(--tab-h) + var(--safe-b) + 84px)}
-#btn-enable-sound{position:fixed;left:50%;transform:translateX(-50%);z-index:850;
-  bottom:calc(var(--tab-h) + var(--safe-b) + 18px);min-height:54px;padding:0 22px;border-radius:999px;
-  background:var(--ink);color:var(--lime);font-weight:800;font-size:15px;
-  box-shadow:none!important}
 /* alert shift (Phase 2) */
 .timer-card{background:var(--ink);color:#fff;border-radius:16px;padding:18px;margin:0 0 18px}
 .timer-card .caption{color:rgba(255,255,255,.66)}
@@ -987,7 +984,6 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
   <div id="trip-map" class="hidden" aria-label="Shared trip map"></div>
   <p class="small" id="trip-status" style="margin-top:12px"></p>
 </section>
-<button id="btn-enable-sound" class="hidden" type="button">Tap to enable sound</button>
 
 <!-- drivers near you -->
 <section class="sheet" id="sheet-nearby" aria-hidden="true" aria-label="Drivers near you">
@@ -1068,7 +1064,7 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r29";
+const APP_VERSION="r30";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 /* r24: safe storage — private-mode/quota errors must never break boot */
@@ -1165,7 +1161,7 @@ function toast(msg,kind,opts){if(!msg)return;
   $$(".toast").forEach(x=>x.remove());if(toastTimer)clearTimeout(toastTimer);
   const err=kind==="err"||(!kind&&/could not|failed|blocked|not allowed|please|enter |choose |finish your|go live first|log in first|waiting for|turn on |expired|no longer|check your|allow |needs your|already taken|cannot|not supported|did not|hit a problem/i.test(msg));
   const t=document.createElement("div");
-  t.className="toast"+(err?" err":"");t.setAttribute("role","status");
+  t.className="toast"+(err?" err":"")+(sheetStack.some(id=>id==="sheet-incoming"||id==="sheet-call-incoming")?" toast-top":"");t.setAttribute("role","status");
   const span=document.createElement("span");span.textContent=msg;t.appendChild(span);
   const x=document.createElement("button");x.type="button";x.className="toast-x";
   x.setAttribute("aria-label","Dismiss");x.textContent="✕";
@@ -3196,24 +3192,21 @@ async function mergeDeclinedFromNotification(){
   }catch(e){}}
 
 /* offer alert sound + vibration (volume follows the saved setting) */
+/* r30: no enable-sound pill, ever (Noor). Sound unlocks
+   silently on the first tap anywhere in the session (login, GO LIVE,
+   accept, any pointerdown — r29 pointerdown-only unlock kept). If an
+   offer/call alert starts before any tap, it vibrates and shows
+   visually; the moment audio unlocks, the pending beep/ring starts
+   immediately instead of waiting for its next interval. */
 function updateSoundPill(){
-  const el=$("#btn-enable-sound");if(!el)return;
-  const blocked=!audioCtx||audioCtx.state!=="running";
-  const needed=soundOn&&(soundTimer||ringTimer||ringbackTimer);
-  el.classList.toggle("hidden",!(blocked&&needed));}
+  const running=!!audioCtx&&audioCtx.state==="running";
+  if(!running){audioUnlocked=false;return;}
+  if(audioUnlocked)return;
+  audioUnlocked=true;
+  if(ringTimer)ringBeep();else if(ringbackTimer)ringbackTone();
+  else if(soundTimer)beep();}
 function unlockAudio(){primeAudio();}
 document.addEventListener("pointerdown",unlockAudio,{once:false});
-$("#btn-enable-sound").addEventListener("click",()=>{
-  primeAudio();
-  const done=()=>{
-    updateSoundPill();
-    if(audioCtx&&audioCtx.state==="running"){
-      toast("Sound on");
-      if(ringTimer)ringBeep();else if(ringbackTimer)ringbackTone();else if(soundTimer)beep();
-    }};
-  if(audioCtx&&audioCtx.state!=="running"&&audioCtx.resume){
-    const pr=audioCtx.resume();if(pr&&pr.then)pr.then(done).catch(done);else done();
-  }else done();});
 function beep(force){
   if(navigator.vibrate)navigator.vibrate([250,100,250]);
   if(!soundOn&&!force){lastBeepDiag="blocked: Alert sound is off";return;}
