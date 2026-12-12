@@ -302,6 +302,7 @@ Each phase: build locally → syntax/feature checks → publish to the NEW repo 
 - No glow/shadow on any button; no squeezed cards; bottom line lime only; red only where §3.1 allows.
 
 - **r7 — profile photo adjust:** choosing/changing a profile photo opens an adjust screen — drag to reposition, pinch or slider/+/- buttons to zoom (1x-4x, zoom-out floor is whole-circle cover), circular preview exactly as the photo will appear, Use this photo / Cancel. Saved as a cropped square JPEG (max 512x512, shrunk if needed to stay under the photo size limit) so it fills the whole profile circle the same in every view. An Adjust photo button also re-opens the adjuster for the existing photo.
+- **r8 — merged menu + profile:** the home header hamburger and profile icon are one control — the profile avatar (photo fills the whole circle, initials fallback, 48px tap target) sits top-left where the hamburger was, and tapping it opens the menu drawer. No separate hamburger or duplicate profile icon in the header. The drawer keeps name/email at the top and gains a My profile row (photo, vehicle, what you can help with) so profile editing stays one tap from the drawer, alongside Home, Drivers near you, Offers, Help History, App Settings, Refresh and Log out / Switch account.
 
 ## 10. Open decisions for Noor
 
