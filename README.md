@@ -63,6 +63,14 @@ cache is `roadmate-design-rN`, isolated from the live app.
   No map-style options.
 - Phase 6 — Cutover decision (only on Noor's word, after phone proof).
 
+- **r45 — No pop-ups at all (Noor, Dec 12 18:02 AST):** Screenshot
+  showed a giant dark oval "Accepted. Location shared with this
+  driver." toast covering the Helping now sheet. Noor: "We don't
+  need any kind of pop-ups while using the app." toast() is now a
+  no-op and all toast CSS is removed, so no pill/overlay can ever
+  cover a sheet again. Only functional sheets the user must act on
+  remain: incoming offer, incoming call, cancel reason, rating and
+  confirm dialogs. State changes show in the UI itself.
 - **r44 — Declarative Web Push for background sound (Noor,
   Dec 12 18:01 AST):** Push banner arrived silent with the app in
   background (notifications all on, Focus off, silent switch off);
