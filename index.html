@@ -503,6 +503,8 @@ body.map-full #nav-banner{top:calc(76px + env(safe-area-inset-top,0px))}
 .call-outcome-actions button{flex:1;height:54px;border-radius:999px;font-weight:800}
 .btn-call-again{background:var(--lime);color:var(--ink)}
 .btn-call-back{background:rgba(255,255,255,.14);color:#fff;border:1.5px solid rgba(255,255,255,.28)}
+#btn-enable-mic{width:100%;max-width:440px;height:54px;border-radius:999px;font-weight:800;margin-top:30px}
+#btn-enable-mic:not(.hidden)+.call-outcome-actions{margin-top:12px}
 /* Phase 5 settings + profile + polish */
 .set-sec{margin:22px 0 4px}.set-sec h3{font-size:17px;margin:0 0 4px}
 .set-row{display:flex;align-items:center;gap:14px;min-height:64px;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -909,6 +911,7 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
   <p class="call-status" id="call-failed-title" style="font-weight:800;color:#fff">Call could not connect</p>
   <p class="call-note" id="call-failed-message">Please use chat instead.</p>
   <div class="recording-save hidden" data-recording-save></div>
+  <button class="btn-call-again hidden" id="btn-enable-mic" type="button">Enable microphone</button>
   <div class="call-outcome-actions">
     <button class="btn-call-back" id="btn-call-failed-chat" type="button">Back to chat</button>
     <button class="btn-call-again" id="btn-call-failed-again" type="button">Call again</button>
@@ -1064,7 +1067,7 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r25";
+const APP_VERSION="r26";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 /* r24: safe storage — private-mode/quota errors must never break boot */
@@ -3741,14 +3744,37 @@ async function fetchIceServers(){
   return iceFetchInFlight;}
 function callSupported(){return typeof RTCPeerConnection!=="undefined"
   &&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);}
+/* Microphone errors, in plain words. iOS shows NO prompt when the mic
+   was denied before for this site, or when another call/app is already
+   using it — so the message must say which one and what to do. */
+function micErrorInfo(err){
+  const name=(err&&err.name)||"";
+  if(name==="NotAllowedError"||name==="SecurityError")
+    return {kind:"denied",title:"Microphone permission needed",
+      message:"RoadMate needs your microphone for calls. Tap Enable microphone below and choose Allow. "
+        +"If no Allow prompt appears, it was denied before: in Safari tap aA, then Website Settings, "
+        +"set Microphone to Allow, reload RoadMate and try again. Also check Settings, then Safari, "
+        +"then Microphone. Chat still works."};
+  if(name==="NotReadableError"||name==="AbortError")
+    return {kind:"busy",title:"Microphone is busy",
+      message:"Another call or app is using your microphone right now. End any other call "
+        +"(including a call with Aisha/Muse) or close the app using the mic, then tap "
+        +"Enable microphone below, or Call again. Chat still works."};
+  if(name==="NotFoundError"||name==="OverconstrainedError")
+    return {kind:"missing",title:"No microphone found",
+      message:"This device did not offer a microphone for the call. Check nothing is blocking "
+        +"the mic, then tap Enable microphone below, or use chat."};
+  return {kind:"other",title:"Microphone unavailable",
+    message:"The microphone could not start"+(name?" ("+name+")":"")
+      +". End any other call using the mic, then tap Enable microphone below, or use chat."};}
 function callFallbackMessage(err){
-  if(err&&(err.name==="NotAllowedError"||err.name==="SecurityError"))
-    return "Microphone is blocked. Allow microphone access for RoadMate in your browser or phone settings, then tap Call again. Chat still works.";
-  if(isIOS()&&isStandalone())
-    return "Calling could not start in the Home Screen app on this iPhone. Open RoadMate in Safari to call, or use chat here.";
+  if(err&&err.name)return micErrorInfo(err).message;
   if(!callSupported())
     return "Voice calls are not supported in this browser. Open RoadMate in Safari or Chrome to call, or use chat here.";
   return "The call could not start. Check your connection and microphone, then try again — or use chat.";}
+function showMicFailed(err){
+  const info=micErrorInfo(err);
+  showCallFailed(info.title,info.message,true,{mic:true});}
 async function sendCallSignal(kind,payload,callId){
   if(!sb||!activeRequest){lastCallError="Stage: sending "+kind+" signal — no active match.";return false;}
   try{
@@ -3950,13 +3976,15 @@ function showCallEnded(durationSec,title){
   clearTimeout(callOutcomeTimer);
   if(!recState&&!lastRecording)
     callOutcomeTimer=setTimeout(()=>{hideCallOutcome();},10000);}
-function showCallFailed(title,message,canRetry){
+function showCallFailed(title,message,canRetry,opts){
   fillCallScreen("call-failed",lastCallContext||callContextNow());
   $("#call-failed-title").textContent=title||"Call could not connect";
   let msg=message||"Please use chat instead.";
   if(lastCallError&&!msg.includes(lastCallError))msg+=" ["+lastCallError+"]";
   $("#call-failed-message").textContent=msg;
   $("#btn-call-failed-again").classList.toggle("hidden",!(canRetry&&callAgainAvailable()));
+  const micBtn=$("#btn-enable-mic");
+  if(micBtn)micBtn.classList.toggle("hidden",!(opts&&opts.mic));
   openSheet("sheet-call-failed",{replace:["sheet-call","sheet-call-incoming"].includes(openSheetId)});renderRecordingSave();}
 /* local-only recording: notice first, file never uploads */
 function recordingSupported(){return typeof MediaRecorder!=="undefined"
@@ -4086,8 +4114,13 @@ function makePeerConnection(callId,iceServers){
     }else if(st==="closed"&&callState.state==="in-call"){
       endCallWithMessage("Call ended.",{title:"Call ended"});}};
   return pc;}
-function getMicStream(){return navigator.mediaDevices.getUserMedia(
-  {audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});}
+function getMicStream(){
+  return navigator.mediaDevices.getUserMedia(
+    {audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false})
+  .catch(e=>{
+    if(e&&(e.name==="OverconstrainedError"||e.name==="NotFoundError"))
+      return navigator.mediaDevices.getUserMedia({audio:true,video:false});
+    throw e;});}
 async function startCall(){
   if(callStarting||callAccepting||callState||incomingCall)return;
   callStarting=true;
@@ -4100,7 +4133,7 @@ async function startCallInner(){
   if(!callSupported()){showCallFailed("Calling not supported here",callFallbackMessage(null),false);return;}
   let stream;
   try{stream=await getMicStream();}
-  catch(e){showCallFailed("Microphone unavailable",callFallbackMessage(e),true);return;}
+  catch(e){showMicFailed(e);return;}
   const callId=newCallId(),pc=makePeerConnection(callId,await fetchIceServers());
   stream.getTracks().forEach(t=>pc.addTrack(t,stream));
   callState={id:callId,role:"caller",state:"calling",pc,stream,pendingIce:[],muted:false,startedAt:0};
@@ -4134,7 +4167,7 @@ async function acceptIncomingCallInner(){
   const inc=incomingCall;let stream;
   try{stream=await getMicStream();}
   catch(e){hideIncomingCall(null);sendCallSignal("decline",{reason:"mic-unavailable"},inc.id);
-    showCallFailed("Microphone unavailable",callFallbackMessage(e),true);return;}
+    showMicFailed(e);return;}
   hideIncomingCall(null);lastCallError="";
   const pc=makePeerConnection(inc.id,await fetchIceServers());
   stream.getTracks().forEach(t=>pc.addTrack(t,stream));
@@ -4212,6 +4245,22 @@ $("#btn-call-back-chat").addEventListener("click",backToChatFromCall);
 $("#btn-call-failed-chat").addEventListener("click",backToChatFromCall);
 $("#btn-call-again").addEventListener("click",callAgainFromOutcome);
 $("#btn-call-failed-again").addEventListener("click",callAgainFromOutcome);
+/* Direct tap -> getUserMedia, nothing awaited first, so iOS shows the
+   Allow prompt (when permission has not been denied before). The test
+   stream is stopped at once; Call again then starts the real call. */
+$("#btn-enable-mic").addEventListener("click",()=>{
+  const btn=$("#btn-enable-mic");
+  if(!callSupported()){showCallFailed("Calling not supported here",callFallbackMessage(null),false);return;}
+  btn.disabled=true;btn.textContent="Asking for microphone…";
+  getMicStream().then(stream=>{
+    stream.getTracks().forEach(t=>t.stop());
+    btn.disabled=false;btn.textContent="Enable microphone";
+    btn.classList.add("hidden");
+    $("#call-failed-title").textContent="Microphone is on";
+    $("#call-failed-message").textContent="Microphone permission is on. Tap Call again to start the call.";
+  }).catch(e=>{
+    btn.disabled=false;btn.textContent="Enable microphone";
+    showMicFailed(e);});});
 $("#btn-chat-call").addEventListener("click",()=>{
   if(activeRequest&&activeRequest.status==="accepted")startCall();});
 document.addEventListener("click",async e=>{

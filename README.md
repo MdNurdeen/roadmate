@@ -242,7 +242,22 @@ Login uses the real RoadMate accounts.
   when dragged away. An invisible 3px halo keeps the tap target
   at 48px.
 
-- **r25 — offer location on the map (not published):** when an
+- **r26 — microphone errors in plain words + Enable microphone:**
+  call mic failures now say which problem it is instead of one generic
+  "Microphone unavailable": permission denied (NotAllowedError) with
+  the exact iOS reset steps (Safari aA → Website Settings → Microphone
+  → Allow; Settings → Safari → Microphone), microphone busy
+  (NotReadableError/AbortError — end any other call, including with
+  Aisha/Muse, then retry), or no microphone found
+  (NotFoundError/OverconstrainedError, with a plain-audio retry). The
+  call-failed screen gains a full-width **Enable microphone** button
+  whose tap calls getUserMedia directly (nothing awaited first, so
+  iOS shows the Allow prompt when permission was not denied before),
+  stops the test stream at once, and confirms "Microphone is on — tap
+  Call again". The old misleading "open in Safari" standalone branch
+  is removed. Call signalling/flow unchanged.
+
+- **r25 — offer location on the map:** when an
   incoming offer alert shows, the Offers panel is open, or an offer
   card is tapped/selected (Map button closes the panel to reveal the
   map), the map shows the requester with a red pulse ring (lime car
