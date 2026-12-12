@@ -1067,7 +1067,7 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r33";
+const APP_VERSION="r34";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 /* r24: safe storage — private-mode/quota errors must never break boot */
@@ -3248,16 +3248,26 @@ document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState==="visible"&&soundTimer)beep();});
 window.addEventListener("pageshow",()=>{if(soundTimer)beep();});
 let beepRetrying=false,beepAudio=null,beepAudioUrl=null,beepAudioUnlocked=false,beepAudioPriming=false,beepAudioGen=0;
+/* r34 urgent offer alert (Noor: r33 beep works but too low/slow):
+   four quick high two-tone pulses, 1760/2349 Hz alternating, each
+   120ms with 20ms gaps (pattern done in ~0.54s), peak-normalised
+   near full scale so it cuts through road noise without clipping.
+   Same pattern drives the media WAV and the WebAudio fallback. */
+const BEEP_NOTES=[1760,2349,1760,2637],BEEP_STEP=.14,BEEP_LEN=.12;
 function beepWavUrl(){
   if(beepAudioUrl)return beepAudioUrl;
   try{
-    const sr=22050,dur=1.0,n=Math.floor(sr*dur),buf=new Int16Array(n);
-    [784,988,1319].forEach((f,i)=>{
-      const start=Math.floor(i*.16*sr),len=Math.floor(.55*sr);
+    const sr=44100,dur=.62,n=Math.floor(sr*dur),buf=new Float32Array(n);
+    BEEP_NOTES.forEach((f,i)=>{
+      const start=Math.floor(i*BEEP_STEP*sr),len=Math.floor(BEEP_LEN*sr);
       for(let j=0;j<len&&start+j<n;j++){
-        const t=j/sr,env=Math.min(1,t/.03)*Math.exp(-t*7);
-        buf[start+j]+=Math.max(-32767,Math.min(32767,
-          Math.round(32767*.55*env*Math.sin(2*Math.PI*f*t))));}});
+        const t=j/sr;
+        /* 5ms attack, full level, 25ms release: urgent, not a slow swell */
+        const env=Math.min(1,t/.005)*Math.min(1,Math.max(0,(BEEP_LEN-t)/.025));
+        /* fundamental + quieter octave for cut-through; clamped <=0.95 */
+        buf[start+j]+=1.05*env*(.74*Math.sin(2*Math.PI*f*t)
+          +.26*Math.sin(4*Math.PI*f*t));}});
+    for(let i=0;i<n;i++)buf[i]=Math.max(-.95,Math.min(.95,buf[i]));
     const bytes=new Uint8Array(44+n*2),dv=new DataView(bytes.buffer);
     const wstr=(o,t)=>{for(let i=0;i<t.length;i++)bytes[o+i]=t.charCodeAt(i);};
     wstr(0,"RIFF");dv.setUint32(4,36+n*2,true);wstr(8,"WAVEfmt ");
@@ -3265,7 +3275,7 @@ function beepWavUrl(){
     dv.setUint32(24,sr,true);dv.setUint32(28,sr*2,true);
     dv.setUint16(32,2,true);dv.setUint16(34,16,true);
     wstr(36,"data");dv.setUint32(40,n*2,true);
-    for(let i=0;i<n;i++)dv.setInt16(44+i*2,buf[i],true);
+    for(let i=0;i<n;i++)dv.setInt16(44+i*2,Math.round(buf[i]*32767),true);
     beepAudioUrl=URL.createObjectURL(new Blob([bytes],{type:"audio/wav"}));
   }catch(e){beepAudioUrl=null;}
   return beepAudioUrl;}
@@ -3288,7 +3298,7 @@ function primeBeepAudio(){
     if(pr&&pr.then)pr.then(()=>done(true)).catch(()=>done(false));else done(true);
   }catch(e){beepAudioPriming=false;try{el.muted=false;}catch(_){}}}
 function beep(force){
-  if(navigator.vibrate)navigator.vibrate([250,100,250]);
+  if(navigator.vibrate)navigator.vibrate([180,60,180,60,300]);
   if(!soundOn&&!force){lastBeepDiag="blocked: Alert sound is off";return;}
   if(!force&&alertVolume<=0){lastBeepDiag="blocked: Alert volume is 0%";return;}
   const volM=force?Math.max(alertVolume,60):Math.max(alertVolume,35);
@@ -3321,16 +3331,20 @@ function beepWebAudio(force){
     const vol=force?Math.max(alertVolume,60):Math.max(alertVolume,35);
     lastBeepDiag="played · volume "+vol+"% · session "+audioSessionType();
     const t0=audioCtx.currentTime+.02;
-    [784,988,1319].forEach((f,i)=>{
-      const o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=t0+i*.16;
-      o.type="triangle";o.frequency.value=f;
-      g.gain.setValueAtTime(0.0001,t);
-      g.gain.exponentialRampToValueAtTime(Math.max(.2,.65*(vol/100)),t+.03);
-      g.gain.exponentialRampToValueAtTime(.0001,t+.55);
-      o.connect(g);g.connect(audioCtx.destination);
-      o.start(t);o.stop(t+.6);});
+    const peak=Math.max(.3,.92*(vol/100));
+    BEEP_NOTES.forEach((f,i)=>{
+      const t=t0+i*BEEP_STEP;
+      [[f,.74],[f*2,.26]].forEach(([fr,share])=>{
+        const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+        o.type="sine";o.frequency.value=fr;
+        g.gain.setValueAtTime(0.0001,t);
+        g.gain.exponentialRampToValueAtTime(Math.max(.01,peak*share),t+.005);
+        g.gain.setValueAtTime(Math.max(.01,peak*share),t+BEEP_LEN-.025);
+        g.gain.exponentialRampToValueAtTime(.0001,t+BEEP_LEN);
+        o.connect(g);g.connect(audioCtx.destination);
+        o.start(t);o.stop(t+BEEP_LEN+.02);});});
   }catch(e){lastBeepDiag="error: "+((e&&e.name)||"unknown");}}
-function startSound(){if(!soundTimer){beep();soundTimer=setInterval(beep,2800);}updateSoundPill();}
+function startSound(){if(!soundTimer){beep();soundTimer=setInterval(beep,1800);}updateSoundPill();}
 function stopSound(){if(soundTimer){clearInterval(soundTimer);soundTimer=null;}updateSoundPill();}
 
 /* Alert shift section, timer, push (same backend as the live app) */

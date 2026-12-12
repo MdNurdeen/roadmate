@@ -242,6 +242,19 @@ Login uses the real RoadMate accounts.
   when dragged away. An invisible 3px halo keeps the tap target
   at 48px.
 
+- **r34 — urgent offer beep (Noor, Dec 12 17:26 AST):** r33 beep
+  confirmed working on Noor's phone, but too low and too slow.
+  Offer/Test chime (media WAV and WebAudio fallback, same pattern)
+  is now four quick high pulses — 1760 / 2349 / 1760 / 2637 Hz,
+  120ms each with 20ms gaps, done in ~0.54s, 5ms attack and
+  near full scale, ~0.91 peak (fundamental + quiet octave)
+  so it feels urgent without clipping. Repeat interval while an
+  offer is unanswered drops from 2.8s to 1.8s; vibration matches
+  the quicker pattern. Volume slider scaling and 35/60 floors
+  kept, stop on Accept/Ignore unchanged, mic/audio-session code
+  and r31 Decline removal untouched. Not proven until Noor hears
+  Test sound + a fresh offer on r34.
+
 - **r33 — Test sound still silent on r32, silent switch OFF
   (Noor, Dec 12 17:22 AST):** silent switch ruled out by Noor.
   Line-by-line vs old neardriver: beep oscillator/gain/interval,
