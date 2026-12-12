@@ -201,6 +201,7 @@ body.map-full #btn-home-tab{visibility:visible;pointer-events:auto}
 /* sheets + drawer */
 .scrim{position:fixed;inset:0;z-index:800;background:rgba(16,22,19,.45);opacity:0;pointer-events:none;transition:opacity .25s}
 .scrim.open{opacity:1;pointer-events:auto}
+.scrim.incoming{background:rgba(16,22,19,.12)}
 .sheet{position:fixed;left:0;right:0;bottom:0;width:min(var(--app-w),100%);margin-inline:auto;z-index:810;background:var(--surface);
   border-radius:22px 22px 0 0;padding:12px 20px calc(20px + var(--safe-b));
   max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;transform:translateY(105%);transition:transform .26s ease-out;
@@ -678,7 +679,7 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
   <div id="map-wrap">
     <div id="map" aria-label="Map of drivers near you"></div>
     <button class="map-pill" id="btn-offers" type="button">Offers<span class="count hidden" id="offers-count">0</span></button>
-    <button class="map-pill hidden" id="btn-close-preview" type="button" aria-label="Close route and back to offers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg><span>Close route</span></button>
+    <button class="map-pill hidden" id="btn-close-preview" type="button" aria-label="Close route"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg><span>Close route</span></button>
     <button class="map-pill" id="btn-help" type="button" aria-label="I need help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11.5V6a1.8 1.8 0 0 1 3.6 0v4M10.6 10V4.8a1.8 1.8 0 0 1 3.6 0V10M14.2 10V6a1.8 1.8 0 0 1 3.6 0v6.5c0 4.5-3 7.5-7 7.5-3.2 0-4.9-1.4-6.6-4.6L3 12.6c-.5-1.2.9-2.3 2-1.6l2 1.3"/></svg><span id="help-label">Help</span></button>
     <button class="map-pill hidden" id="btn-golive" type="button" aria-pressed="false"><span class="live-dot" aria-hidden="true"></span><span id="golive-label">GO LIVE</span></button>
     <button id="btn-recenter" type="button" aria-label="Centre map on me">
@@ -738,7 +739,7 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
 <section class="sheet" id="sheet-offers" aria-hidden="true" aria-label="Offers near you">
   <div class="grab" aria-hidden="true"></div>
   <div class="sheet-head"><div><h2>Offers near you</h2>
-    <p class="lead" style="margin:4px 0 0">Drivers near you who need help right now. Tap a card to see their approximate area and distance on the map. Accept one to share live locations and start helping.</p></div>
+    <p class="lead" style="margin:4px 0 0">Drivers near you who need help right now. Tap Map on a card to see the road route to their approximate area. Accept one to share live locations and start helping.</p></div>
     <button class="icon-btn" data-close-sheet type="button" aria-label="Close">✕</button></div>
   <div id="offers-body"></div>
 </section>
@@ -1085,7 +1086,7 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r41";
+const APP_VERSION="r43";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 /* r24: safe storage — private-mode/quota errors must never break boot */
@@ -1249,6 +1250,7 @@ function renderSheetStack(){
   const dr=$("#drawer"),drOn=top==="drawer";
   dr.classList.toggle("open",drOn);dr.setAttribute("aria-hidden",drOn?"false":"true");
   $("#scrim").classList.toggle("open",!!top);
+  $("#scrim").classList.toggle("incoming",top==="sheet-incoming");
   const ob=$("#btn-offers");if(ob)ob.setAttribute("aria-expanded",top==="sheet-offers"?"true":"false");
   $("#tab-main").setAttribute("aria-expanded",top==="sheet-online"?"true":"false");
   const avb=$("#btn-avatar");if(avb)avb.setAttribute("aria-expanded",drOn?"true":"false");}
@@ -2247,11 +2249,17 @@ function persistOfferSets(){
       lsSet("rdm_suppressed_offers",list);
       lsSet("rdm_declined_offers",list);}catch(e){}}
 
-/* Offer location preview (r25, r37 road route, r39 Map-only): the
+/* Offer location preview (r25, r37 road route, r39 Map-only in the
+   Offers list, r42 incoming auto-route): in the Offers LIST the
    requester marker + solid road-following route line + fitBounds
-   show ONLY after an explicit Map button tap on an offer card.
-   Opening Offers, tapping a card body, the incoming offer sheet and
-   offer polls never auto-draw it (Noor, Dec 12 17:41 AST). PRIVACY: pre-accept this uses ONLY the approximate
+   show ONLY after an explicit Map button tap on an offer card
+   (multiple offers — Noor, Dec 12 17:41 AST). But when an offer
+   ARRIVES, the incoming offer sheet shows that same thin black
+   road route behind the sheet automatically, before accepting, so
+   the driver sees how far it is and what area of the city
+   (Noor, Dec 12 17:50 AST). Opening Offers, tapping a card body
+   and offer polls still never auto-draw a list route.
+   PRIVACY: pre-accept this uses ONLY the approximate
    area from open_requests_approx, re-rounded client-side to the same
    ~500 m grid (approx()) so even a misconfigured view could not put
    an exact pin on the map. Exact location + road route remain
@@ -2279,15 +2287,18 @@ function clearOfferPreview(){
 function previewTargetOffer(){
   if(!user||!termsAccepted()||!offersReachable())return null;
   if(activeRequest&&activeRequest.status==="accepted")return null;
-  /* r39: no route behind the incoming offer sheet. An explicit Map
-     selection is kept, so it can redraw once that sheet is gone. */
-  if(sheetStack.includes("sheet-incoming"))return null;
-  /* r39: explicit Map tap only. Opening Offers, card-body taps,
-     incoming alerts and polls never select a preview target. An
+  const rows=visibleOffers().filter(o=>offerApproxPos(o));
+  /* r42: an arriving offer shows its road route behind the incoming
+     sheet automatically (before Accept), fit padded for the sheet.
+     This wins over any explicit Map selection while the sheet is
+     open; the explicit selection is kept and can redraw after. */
+  if(sheetStack.includes("sheet-incoming")){
+    return rows.find(o=>o.id===incomingId)||null;}
+  /* r39: in the Offers list, explicit Map tap only. Opening Offers,
+     card-body taps and polls never select a preview target. An
      explicit selection still wins for Ignored (suppressed) offers:
      suppression stops beeps/alerts, never the Map preview. */
   if(!selectedOfferExplicit||!selectedOfferId)return null;
-  const rows=visibleOffers().filter(o=>offerApproxPos(o));
   const sel=rows.find(o=>o.id===selectedOfferId);
   if(sel)return sel;
   selectedOfferExplicit=false;selectedOfferId=null;
@@ -2394,10 +2405,13 @@ function syncOfferPreview(forceFit){
   updatePreviewCloseBtn();
   if(changed&&live)drawDriverPins(nearbyRows);}
 function updateOfferPreviewLine(){
-  /* r39: location updates only maintain an explicit Map route,
-     never draw one, and never behind the incoming sheet. */
-  if(!offerPreviewFor||!selectedOfferExplicit)return;
-  if(sheetStack.includes("sheet-incoming"))return;
+  /* Location updates only maintain a route already showing: an
+     explicit Map route (r39) or the incoming offer's auto-route
+     behind its sheet (r42). They never draw a new list route. */
+  if(!offerPreviewFor)return;
+  const incomingShowing=sheetStack.includes("sheet-incoming")
+    &&offerPreviewFor===incomingId;
+  if(!selectedOfferExplicit&&!incomingShowing)return;
   const o=openOffers.find(x=>x.id===offerPreviewFor);
   if(o)drawOfferPreview(o,false);else syncOfferPreview(false);}
 function selectOfferOnMap(id,closePanel){
@@ -2418,13 +2432,16 @@ function openOffersPanel(){
   $("#btn-offers").setAttribute("aria-expanded","true");
   updateOfferCounts();
   if(offersReachable())pollOffers().catch(()=>{});}
-/* r40: Close route clears marker/line/label and reopens Offers.
-   Tapping the Offers pill does the same clear (r39, unchanged). */
+/* r43 (Noor, Dec 12 17:55 AST): Close route clears marker/line/label
+   and stays on the clean map — it must NOT reopen the Offers card.
+   The Offers pill with its count stays; tapping it reopens Offers
+   (and clears any route, r39, unchanged). */
 $("#btn-close-preview").addEventListener("click",()=>{
   selectedOfferId=null;selectedOfferExplicit=false;
   clearOfferPreview();
   if(live)drawDriverPins(nearbyRows);
-  openOffersPanel();});
+  $("#btn-offers").setAttribute("aria-expanded","false");
+  updateOfferCounts();});
 async function pollOffers(){
   if(offersInFlight){offersRerun=true;return;}
   if(!sb||!user||loggingOut)return;
@@ -2477,16 +2494,30 @@ async function pollOffersOnce(){
     +" · sound "+(soundOn?"on":"off")+" "+alertVolume+"%"
     +(activeRequest?" · own request active (beep paused)":"")
     +(callState||incomingCall?" · in call (beep paused)":"");
-  /* r39: polls/new offers never auto-select or auto-draw a route;
-     sync only maintains an explicit Map selection. */
+  /* Polls never auto-draw an Offers-list route (r39); sync only
+     maintains an explicit Map selection or the incoming route. */
   syncOfferPreview(false);
   if(fresh&&!activeRequest&&!callState&&!incomingCall){
-    if(incomingId!==fresh.id){incomingId=fresh.id;renderIncoming(fresh);}
-    if(!sheetStack.includes("sheet-incoming")){clearOfferPreview();
-      openSheet("sheet-incoming");}
+    const incomingChanged=incomingId!==fresh.id;
+    if(incomingChanged){incomingId=fresh.id;renderIncoming(fresh);
+      offerRouteKey="";/* fresh road route for the arriving offer */}
+    if(!sheetStack.includes("sheet-incoming")){
+      openSheet("sheet-incoming");
+      /* r42: route behind the sheet at once, refit once it settles
+         so the fit padding matches the sheet height. */
+      syncOfferPreview(true);
+      setTimeout(()=>syncOfferPreview(true),350);
+    }else if(incomingChanged){
+      syncOfferPreview(true);
+      setTimeout(()=>syncOfferPreview(true),350);
+    }else syncOfferPreview(false);
     startSound();
   }else{
-    if(!fresh){incomingId=null;removeFromStack("sheet-incoming");}
+    if(!fresh){incomingId=null;removeFromStack("sheet-incoming");
+      /* r42: no orphan incoming route when the offer expires/is
+         taken; an explicit Map selection redraws instead. */
+      if(selectedOfferExplicit)syncOfferPreview(false);
+      else clearOfferPreview();}
     stopSound();}}
 function renderIncoming(o){
   const name=o._requester?o._requester.first_name:"Nearby driver";
@@ -3708,7 +3739,7 @@ function renderAlertSection(){
     +`<ul class="alert-points">${ALERT_POINTS.map(pt=>
       `<li><span class="pt-icon">${icon(pt[0])}</span>
        <span><strong>${pt[1]}</strong><span class="pt-sub">${pt[2]}</span></span></li>`).join("")}</ul>`
-    +`<p class="small" style="margin:0 0 16px">On iPhone, add RoadMate to your Home Screen and allow notifications so alerts can reach you with the app closed.</p>`
+    +`<p class="small" style="margin:0 0 16px">On iPhone, add RoadMate to your Home Screen and allow notifications so alerts can reach you with the app closed. If a closed-app alert arrives with no sound, check iPhone Settings, Notifications, RoadMate: Sounds must be on (and no Focus/Do Not Disturb, silent switch off) — iPhone plays its own notification sound for closed-app alerts.</p>`
     +`<div class="alert-actions">
        <button class="btn${on?" destructive":""}" id="btn-alert-toggle" type="button"
          aria-pressed="${on}" ${alertsEnabling?"disabled":""}>${alertsEnabling

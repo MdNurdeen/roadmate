@@ -63,6 +63,35 @@ cache is `roadmate-design-rN`, isolated from the live app.
   No map-style options.
 - Phase 6 — Cutover decision (only on Noor's word, after phone proof).
 
+- **r43 — Close route stays on map + push-sound audit (Noor,
+  Dec 12 17:55 AST):** Tapping Close route after Offers, Map now
+  clears the line/marker/label and stays on the clean map; it no
+  longer reopens the Offers card. The Offers pill and its count
+  remain, and tapping it still reopens Offers (clearing any route).
+  Push-sound audit: the service worker already forces
+  `silent:false`, `renotify:true`, a per-request tag and a vibrate
+  pattern, and the server payload cannot override those options, so
+  nothing in code suppresses closed-app sound. If the banner
+  arrives silent on iPhone, the cause is phone-side: Settings,
+  Notifications, RoadMate, Sounds on; Focus/Do Not Disturb off;
+  silent switch off. That check is now written in the Alert shift
+  section. iOS limit unchanged: closed app = Apple default
+  notification sound once per push, never the custom repeating
+  chime (native app only). Incoming-offer auto-route (r42), silent
+  unlock and the very thin black line unchanged.
+- **r42 — incoming offer auto-route (Noor, Dec 12 17:50 AST):**
+  When an offer arrives, the incoming offer sheet now shows the
+  thin black (weight 2, no casing) road route to the requester's
+  approximate area behind the sheet automatically, before
+  accepting, with the km/min label and the map fit padded for the
+  sheet (lighter scrim so the area/route stays readable), so the
+  driver sees how far it is and what part of the city. This
+  partially reverses r39: the Offers LIST still shows a route only
+  on an explicit Map tap (multiple offers), card-body taps still
+  only highlight, and reopening Offers still clears the route.
+  Close-route button remains only for explicit Map previews, never
+  on the incoming sheet. Route clears on Ignore/Accept/expiry.
+  Silent unlock (r41), cancel/re-accept and audio unchanged.
 - **r41 — silent audio prime + cancelled helper can re-accept
   (Noor, Dec 12 17:44/17:48 AST):** Fixes the random beep once after
   every refresh on the first tap (no offer present): iOS ignores
