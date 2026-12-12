@@ -1,8 +1,8 @@
-// RoadMate redesign service worker (r43).
+// RoadMate redesign service worker (r44).
 // Isolated cache series "roadmate-design-*" so the redesign can never
 // poison the live app's cache or update checks, and vice versa.
 // Shell files are network-first; live data always comes from network.
-const CACHE = "roadmate-design-r43";
+const CACHE = "roadmate-design-r44";
 const SHELL = ["./", "./index.html", "./manifest.json", "./icon.svg", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./favicon.png"];
 
 async function fetchNoStore(url) {
@@ -86,7 +86,20 @@ function safeNotificationUrl(raw) {
 
 self.addEventListener("push", (e) => {
   let data = { title: "RoadMate", body: "A driver near you needs help.", url: "./?view=offers" };
-  try { data = { ...data, ...e.data.json() }; } catch (_) {}
+  try {
+    const raw = e.data.json();
+    // Hybrid declarative payload: nested notification is the iOS
+    // rendering; classic fields alongside it are ours. Merge nested
+    // first so top-level requestId/kind/url win.
+    const nested = raw && raw.notification ? raw.notification : {};
+    data = { ...data, ...nested, ...raw };
+    if (nested.data) {
+      data.requestId = data.requestId || nested.data.requestId || null;
+      data.kind = data.kind || nested.data.kind || null;
+      if (!raw.url && nested.data.url) data.url = nested.data.url;
+    }
+    delete data.notification; delete data.web_push; delete data.mutable;
+  } catch (_) {}
   data.title = String(data.title || "RoadMate").slice(0, 80);
   data.body = String(data.body || "A driver near you needs help.").slice(0, 240);
   data.url = safeNotificationUrl(data.url);

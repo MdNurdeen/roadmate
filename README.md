@@ -63,6 +63,23 @@ cache is `roadmate-design-rN`, isolated from the live app.
   No map-style options.
 - Phase 6 — Cutover decision (only on Noor's word, after phone proof).
 
+- **r44 — Declarative Web Push for background sound (Noor,
+  Dec 12 18:01 AST):** Push banner arrived silent with the app in
+  background (notifications all on, Focus off, silent switch off);
+  opening the app played the urgent chime and showed the incoming
+  route line, so in-app alerting was correct and only background
+  presentation was mute. Root cause candidate: MDN lists the
+  `silent` showNotification option as unsupported on iOS, so
+  `silent:false` in sw.js does not guarantee sound there. Fix is
+  server-side: push-alerts now sends a hybrid Declarative Web
+  Push payload (`web_push:8030`, `notification.silent:false`,
+  absolute navigate URL, `mutable:false`, app badge) that Safari
+  18.4+ renders itself with sound; classic top-level fields remain
+  for Chrome/Firefox/older Safari, and sw.js parses the nested
+  form when delivered classically. Requires redeploying the
+  push-alerts Edge Function; publishing r44 alone does not change
+  the payload. Closed-app sound remains Apple's default once per
+  push, never the custom repeating chime.
 - **r43 — Close route stays on map + push-sound audit (Noor,
   Dec 12 17:55 AST):** Tapping Close route after Offers, Map now
   clears the line/marker/label and stays on the clean map; it no
