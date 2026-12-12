@@ -205,6 +205,49 @@ body.map-full #btn-help-float{display:flex}
   bottom:calc(var(--tab-h) + var(--safe-b) + 18px);background:var(--ink);color:#fff;
   padding:13px 18px;border-radius:999px;font-size:15px;font-weight:600;text-align:center;
   box-shadow:0 6px 24px rgba(16,22,19,.28)}
+/* offers (Phase 2) */
+.offer-card{border:1.5px solid var(--line);border-radius:16px;padding:16px;margin:0 0 14px;background:var(--surface)}
+.offer-main{display:flex;gap:14px;align-items:flex-start}
+.offer-text{flex:1;min-width:0}
+.offer-name{font-weight:700;font-size:17px;line-height:1.3}
+.offer-help{font-weight:600;margin-top:2px}
+.offer-distance{color:var(--muted);font-size:14px;margin-top:2px;font-variant-numeric:tabular-nums}
+.offer-note{color:var(--muted);font-size:14px;margin-top:6px}
+.declined-pill{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--paper);
+  border:1.5px solid var(--line);color:var(--muted);font-size:12px;font-weight:800;vertical-align:2px}
+.offer-actions{display:flex;gap:12px;margin-top:14px}
+.offer-actions .btn{flex:1;height:52px}
+.offers-note{background:var(--amber-bg);color:var(--amber);border-radius:12px;
+  padding:12px 14px;font-size:14px;font-weight:600;margin:0 0 14px}
+#sheet-incoming{background:var(--ink);color:#fff}
+#sheet-incoming .lead{color:rgba(255,255,255,.78)}
+.incoming-main{display:flex;gap:16px;align-items:center;margin:6px 0 4px}
+.incoming-amount{font-size:34px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.15}
+.incoming-actions{display:flex;gap:12px;margin-top:18px}
+.incoming-actions .btn{flex:1;height:54px}
+#sheet-incoming .quiet{color:#fff}
+#btn-enable-sound{position:fixed;left:50%;transform:translateX(-50%);z-index:850;
+  bottom:calc(var(--tab-h) + var(--safe-b) + 18px);height:52px;padding:0 22px;border-radius:999px;
+  background:var(--ink);color:var(--lime);font-weight:800;font-size:15px;
+  box-shadow:0 6px 24px rgba(16,22,19,.28)!important}
+/* alert shift (Phase 2) */
+.timer-card{background:var(--ink);color:#fff;border-radius:16px;padding:18px;margin:0 0 18px}
+.timer-card .caption{color:rgba(255,255,255,.66)}
+.timer-value{font-size:36px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.2;margin:4px 0 12px}
+.timer-bar{height:8px;border-radius:999px;background:rgba(255,255,255,.18);overflow:hidden}
+.timer-bar i{display:block;height:100%;background:var(--lime);border-radius:999px}
+.timer-sub{color:rgba(255,255,255,.78);font-size:14px;margin-top:10px;font-variant-numeric:tabular-nums}
+.alert-points{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:10px}
+.alert-points li{display:flex;gap:14px;align-items:flex-start;background:var(--lime-soft);
+  border-radius:16px;padding:14px 16px}
+.alert-points .pt-icon{width:44px;height:44px;flex:none;border-radius:50%;background:var(--surface);
+  display:grid;place-items:center;color:var(--lime-ink)}
+.alert-points .pt-icon svg{width:21px;height:21px}
+.alert-points strong{display:block}
+.alert-points .pt-sub{display:block;color:#43524b;font-size:14.5px;margin-top:2px}
+.alert-actions{display:grid;gap:12px;margin-top:6px}
+.mini-bar{display:block;height:6px;border-radius:999px;background:var(--line);overflow:hidden;margin-top:8px}
+.mini-bar i{display:block;height:100%;background:var(--lime);border-radius:999px}
 @media (prefers-reduced-motion:reduce){
   .pin-circle.need{animation:none;background:var(--red)}
   #bottom-tab.online .tab-line i{animation:none;width:100%}
@@ -339,17 +382,45 @@ body.map-full #btn-help-float{display:flex}
   <p class="small" id="online-note" style="margin:12px 0 0;text-align:center"></p>
 </section>
 
-<!-- offers (Phase 2 shell) -->
+<!-- offers (Phase 2) -->
 <section class="sheet" id="sheet-offers" aria-hidden="true" aria-label="Offers near you">
   <div class="grab" aria-hidden="true"></div>
   <div class="sheet-head"><div><h2>Offers near you</h2>
     <p class="lead" style="margin:4px 0 0">Drivers near you who need help right now. Accept one to share live locations and start helping.</p></div>
     <button class="icon-btn" data-close-sheet type="button" aria-label="Close">✕</button></div>
-  <div class="empty" id="offers-body">
-    <p>No offers right now.</p>
-    <p>Offers appear here when you are live, or when Alert shift is on. Your own request never appears as your own offer.</p>
-  </div>
+  <div id="offers-body"></div>
 </section>
+
+<!-- incoming offer alert (Phase 2) -->
+<section class="sheet" id="sheet-incoming" aria-hidden="true" aria-label="A driver near you needs help">
+  <div class="grab" aria-hidden="true"></div>
+  <h2>A driver near you needs help</h2>
+  <div id="incoming-body"></div>
+  <p class="lead" style="margin:12px 0 0">Exact location is shared only if you accept, and only with this driver.</p>
+  <div class="incoming-actions">
+    <button class="btn lime" id="btn-incoming-accept" type="button">Accept</button>
+    <button class="btn destructive" id="btn-incoming-decline" type="button">Decline</button>
+  </div>
+  <button class="quiet" id="btn-incoming-ignore" type="button">Ignore for now</button>
+</section>
+
+<!-- alert shift (Phase 2) -->
+<section class="sheet" id="sheet-alert" aria-hidden="true" aria-label="Alert shift">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sheet-head"><div><h2>Alert shift</h2>
+    <p class="lead" style="margin:4px 0 0">Alert shift notifies you about nearby help requests even when the app is closed. You will not appear live on the map.</p></div>
+    <button class="icon-btn" data-close-sheet type="button" aria-label="Close">✕</button></div>
+  <div id="alert-body"></div>
+</section>
+
+<!-- accepted bridge until Phase 3 matched screen -->
+<section class="sheet" id="sheet-accepted" aria-hidden="true" aria-label="Request accepted">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sheet-head"><div><h2>Help is on the way</h2></div>
+    <button class="icon-btn" data-close-sheet type="button" aria-label="Close">✕</button></div>
+  <div id="accepted-body"></div>
+</section>
+<button id="btn-enable-sound" class="hidden" type="button">Tap to enable sound</button>
 
 <!-- drivers near you -->
 <section class="sheet" id="sheet-nearby" aria-hidden="true" aria-label="Drivers near you">
@@ -419,11 +490,12 @@ body.map-full #btn-help-float{display:flex}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 "use strict";
-/* RoadMate redesign r1 — Phase 0 shell/auth + Phase 1 home/map/pin.
+/* RoadMate redesign r2 — Phase 0 shell/auth + Phase 1 home/map/pin
+   + Phase 2 offers/alert shift.
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r1";
+const APP_VERSION="r2";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 const HALIFAX=[44.6488,-63.5752];
@@ -440,11 +512,38 @@ let map=null,myMarker=null,driverLayers=new Map(),myPos=null,watchId=null;
 let live=false,heartbeat=null,pollTimer=null,autoCenterTimer=null;
 let lastPresenceAt=0,lastPresenceCell="",presenceInFlight=false;
 let nearbyRows=[],hiddenDrivers=new Set();
-let alertShift={active:false,expires_at:null,paused_until:null};
+let alertShift={active:false,expires_at:null,paused_until:null,area:null};
+let openOffers=[],incomingId=null,offersPollSeq=0,offersLoadError="",ownOpenOffer=false;
+let acceptedRequest=null,acceptedProfile=null;
+let soundTimer=null,alertCountdownTimer=null,alertCountdownState="";
+let alertRenewedFor=null,alertAreaAt=0,alertsEnabling=false;
+let pendingOffers=false,pendingNotifAction=null;
+let soundOn=localStorage.getItem("rdm_sound")!=="0";
+let alertVolume=Math.min(100,Math.max(0,Number(localStorage.getItem("rdm_alert_volume"))||80));
+let suppressedOffers=new Set(),declinedOffers=new Set();
+try{suppressedOffers=new Set(JSON.parse(localStorage.getItem("rdm_suppressed_offers")||"[]"));}catch(e){}
+try{declinedOffers=new Set(JSON.parse(localStorage.getItem("rdm_declined_offers")||"[]"));}catch(e){}
 let radiusKm=[2,5,10,15,999].includes(Number(localStorage.getItem("rdm_radius")))?Number(localStorage.getItem("rdm_radius")):5;
 let wakeLockSentinel=null,audioCtx=null,openSheetId=null;
 try{const p=JSON.parse(localStorage.getItem("rdm_last_pos")||"null");if(p&&p[0])myPos=p;}catch(e){}
 
+function clearOffersRoute(){
+  try{const url=new URL(location.href);
+    if(url.searchParams.get("view")!=="offers")return;
+    url.searchParams.delete("view");url.searchParams.delete("action");
+    url.searchParams.delete("request");
+    history.replaceState(history.state,"",url.href);}catch(e){}}
+(function readPushRoute(){
+  try{const q=new URLSearchParams(location.search);
+    if(q.get("view")==="offers"){
+      const nav=performance.getEntriesByType&&performance.getEntriesByType("navigation")[0];
+      if(!(nav&&nav.type==="reload")){
+        pendingOffers=true;
+        const act=q.get("action"),rid=q.get("request");
+        if(rid)pendingNotifAction={action:(act==="accept"||act==="ignore")?act:null,requestId:rid};
+      }
+      clearOffersRoute();
+    }}catch(e){}})();
 function toast(msg){$$(".toast").forEach(x=>x.remove());const t=document.createElement("div");
   t.className="toast";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2800);}
 function esc(s){return String(s??"").replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -486,12 +585,16 @@ async function ensureSupabase(){if(createSupabaseClient())return sb;
 function openSheet(id){closeSheets();openSheetId=id;
   const el=document.getElementById(id);if(!el)return;
   el.classList.add("open");el.setAttribute("aria-hidden","false");$("#scrim").classList.add("open");}
-function closeSheets(){openSheetId=null;
+function closeSheets(){openSheetId=null;clearOffersRoute();
+  const ob=$("#btn-offers");if(ob)ob.setAttribute("aria-expanded","false");
   $$(".sheet").forEach(el=>{el.classList.remove("open");el.setAttribute("aria-hidden","true");});
   $("#drawer").classList.remove("open");$("#drawer").setAttribute("aria-hidden","true");
   $("#scrim").classList.remove("open");
   $("#tab-main").setAttribute("aria-expanded","false");}
-$("#scrim").addEventListener("click",()=>{if(openSheetId!=="sheet-gate")closeSheets();});
+$("#scrim").addEventListener("click",()=>{
+  if(openSheetId==="sheet-gate")return;
+  if(openSheetId==="sheet-incoming"&&incomingId){ignoreOffer(incomingId,false,true);return;}
+  closeSheets();});
 $$("[data-close-sheet]").forEach(b=>b.addEventListener("click",closeSheets));
 function openDrawer(){renderDrawer();closeSheets();
   $("#drawer").classList.add("open");$("#drawer").setAttribute("aria-hidden","false");
@@ -516,7 +619,7 @@ function renderDrawer(){
   const items=[
     ["home","Home","",()=>{closeSheets();exitFullMap();window.scrollTo({top:0,behavior:"smooth"});}],
     ["drivers","Drivers near you",live?nearbyRows.length+" live within "+(radiusKm===999?"any distance":radiusKm+" km"):"Go live to see who is near",openNearby],
-    ["offers","Offers","",()=>openSheet("sheet-offers")],
+    ["offers","Offers",offersReachable()&&visibleOffers().length?visibleOffers().length+" near you right now":"",openOffersPanel,offersReachable()?visibleOffers().length:0],
     ["history","Help History","",()=>toast("Help History arrives in a later phase of the redesign.")],
     ["settings","App Settings","",()=>toast("App Settings arrive in a later phase of the redesign.")],
     ["refresh","Refresh RoadMate","",refreshApp],
@@ -524,7 +627,7 @@ function renderDrawer(){
   $("#drawer-items").innerHTML=items.map((it,i)=>
     `<button type="button" class="row" data-drawer="${i}"><span class="row-icon">${icon(it[0])}</span>
      <span class="grow"><strong>${it[1]}</strong>${it[2]?`<span class="row-sub">${esc(it[2])}</span>`:""}</span>
-     <span class="chev" aria-hidden="true">›</span></button>`).join("");
+     ${it[4]?`<span class="badge">${it[4]}</span>`:""}<span class="chev" aria-hidden="true">›</span></button>`).join("");
   $$("#drawer-items [data-drawer]").forEach(b=>b.addEventListener("click",()=>items[Number(b.dataset.drawer)][3]()));
 }
 $("#btn-menu").addEventListener("click",openDrawer);
@@ -535,20 +638,19 @@ function phaseToast(){toast("Asking for help arrives in the next phase of the re
 $("#btn-help").addEventListener("click",phaseToast);
 $("#btn-help-float").addEventListener("click",phaseToast);
 $("#btn-offers").addEventListener("click",()=>{
-  if(openSheetId==="sheet-offers")closeSheets();else openSheet("sheet-offers");});
-$("#alert-line").addEventListener("click",()=>
-  toast("Alert shift controls arrive in the next phase of the redesign."));
+  if(openSheetId==="sheet-offers")closeSheets();else openOffersPanel();});
+$("#alert-line").addEventListener("click",openAlertShift);
 
 /* ---------- refresh: newest build, keep login + live state ---------- */
 async function refreshApp(){
-  toast("Refreshing RoadMate…");
+  toast("Refreshing RoadMate…");clearOffersRoute();
   try{
     if("serviceWorker" in navigator){
       const reg=await navigator.serviceWorker.getRegistration();
       if(reg)await reg.update().catch(()=>{});
     }
     if(window.caches){const keys=await caches.keys();
-      await Promise.all(keys.filter(k=>k.startsWith("roadmate-design-")).map(k=>caches.delete(k)));}
+      await Promise.all(keys.filter(k=>k.startsWith("roadmate-design-")&&k!=="roadmate-design-declined").map(k=>caches.delete(k)));}
   }catch(e){}
   const url=new URL(location.href);url.searchParams.set("rdm_refresh",Date.now());
   location.replace(url.href);
@@ -676,17 +778,30 @@ function renderAvatar(){const b=$("#btn-avatar");if(!profile)return;
 async function loadHiddenDrivers(){if(!sb||!user)return;
   try{const {data,error}=await sb.rpc("list_hidden_drivers");
     if(!error&&data)hiddenDrivers=new Set(data.map(r=>r.driver_id));}catch(e){}}
+function alertShiftOn(){return !!alertShift.active&&!!alertShift.expires_at
+  &&Date.now()<new Date(alertShift.expires_at).getTime();}
+function alertPaused(){return alertShiftOn()&&!!alertShift.paused_until
+  &&Date.now()<new Date(alertShift.paused_until).getTime();}
+function alertShiftActive(){return alertShiftOn()&&!alertPaused();}
+function offersReachable(){return live||alertShiftActive();}
 async function restoreAlertShift(){renderAlertLine();if(!sb||!user)return;
   try{const {data,error}=await sb.from("alert_shifts").select("*").eq("driver_id",user.id).maybeSingle();
     if(error||!data)return;
-    if(data.active&&data.expires_at&&Date.now()<new Date(data.expires_at).getTime())
-      alertShift={active:true,expires_at:data.expires_at,paused_until:data.paused_until||null};
-    else alertShift={active:false,expires_at:null,paused_until:null};
+    if(data.active&&data.expires_at&&Date.now()<new Date(data.expires_at).getTime()){
+      alertShift={active:true,expires_at:data.expires_at,paused_until:data.paused_until||null,
+        area:(data.approx_lat!=null&&data.approx_lng!=null)?[Number(data.approx_lat),Number(data.approx_lng)]:null};
+      alertAreaAt=Date.now();
+      if(pushSupported()&&Notification.permission==="granted")
+        ensurePushSubscription().catch(()=>{});
+    }else{
+      const wasActive=!!data.active;
+      alertShift={active:false,expires_at:null,paused_until:null,area:null};
+      if(wasActive)sb.rpc("set_alert_shift",{p_active:false}).then(()=>{},()=>{});
+    }
   }catch(e){}
-  renderAlertLine();}
+  renderAlertLine();renderAlertSection();syncAlertCountdown();pollOffers();}
 function renderAlertLine(){const el=$("#alert-line-text");if(!el)return;
-  const on=alertShift.active&&alertShift.expires_at&&Date.now()<new Date(alertShift.expires_at).getTime();
-  const paused=on&&alertShift.paused_until&&Date.now()<new Date(alertShift.paused_until).getTime();
+  const on=alertShiftOn(),paused=alertPaused();
   el.textContent=on
     ?(paused?"Alert shift is paused until "+timeText(alertShift.paused_until)+". Your shift stays on until "+timeText(alertShift.expires_at)+"."
       :"Alert shift is on until "+timeText(alertShift.expires_at)+". You will be notified about nearby requests, even with the app closed.")
@@ -696,9 +811,20 @@ async function enterApp(){
   $("#view-auth").classList.add("hidden");$("#view-home").classList.remove("hidden");
   $("#bottom-tab").classList.remove("hidden");document.body.classList.remove("no-tab");
   initMap();startWatching();renderLive();maybeShowTermsGate();
-  await restoreAlertShift();
-  if(localStorage.getItem("rdm_live")==="1")await setLive(true,true);
-  startPolling();}
+  await restoreAlertShift();await mergeDeclinedFromNotification();
+  await restoreAccepted();
+  if("serviceWorker" in navigator)navigator.serviceWorker.getRegistration().then(async reg=>{
+    if(!reg||!reg.getNotifications)return;
+    (await reg.getNotifications()).forEach(n=>{
+      if(n.tag&&n.tag.startsWith("roadmate-request-")&&Date.now()-n.timestamp>30*60*1000)n.close();});
+  }).catch(()=>{});
+  if(localStorage.getItem("rdm_live")==="1"||pendingOffers&&pendingNotifAction&&pendingNotifAction.action==="accept")
+    await setLive(true,true);
+  startPolling();pollOffers();
+  if(pendingOffers){pendingOffers=false;primeAudio();
+    await pollOffers();openOffersPanel();
+    if(pendingNotifAction){const a=pendingNotifAction;pendingNotifAction=null;
+      handleNotificationAction(a.action,a.requestId);}}}
 let loggingOut=false;
 async function logout(){if(loggingOut)return;loggingOut=true;closeSheets();toast("Logging out…");
   try{
@@ -709,8 +835,12 @@ async function logout(){if(loggingOut)return;loggingOut=true;closeSheets();toast
     await Promise.all(jobs);
     if(sb)await withTimeout(sb.auth.signOut(),4000).catch(()=>{});
   }catch(e){}
-  clearInterval(heartbeat);clearInterval(pollTimer);
+  clearInterval(heartbeat);clearInterval(pollTimer);stopSound();
+  if(alertShift.active)await disableAlerts(true).catch(()=>{});
   live=false;user=null;profile=null;nearbyRows=[];drawDriverPins([]);
+  openOffers=[];incomingId=null;acceptedRequest=null;acceptedProfile=null;
+  alertShift={active:false,expires_at:null,paused_until:null,area:null};
+  updateOfferCounts();renderAlertLine();
   try{localStorage.removeItem("rdm_live");}catch(e){}
   $("#view-home").classList.add("hidden");$("#bottom-tab").classList.add("hidden");
   document.body.classList.add("no-tab");document.body.classList.remove("map-full");
@@ -810,6 +940,7 @@ async function syncWakeLock(){
   }catch(e){wakeLockSentinel=null;}}
 async function setLive(on,silent){
   if(on&&!user){toast("Log in first to go live.");return;}
+  if(!on&&acceptedRequest){if(!silent)toast("You cannot go offline while a request is in process. Finish or resolve it first.");renderLive();return;}
   const changed=live!==on;
   if(changed&&!silent)primeAudio();
   live=on;
@@ -819,7 +950,7 @@ async function setLive(on,silent){
     heartbeat=setInterval(()=>pushPresence(true,true),20000);
     if(myPos&&map)recenter();pollNearby();}
   else{await pushPresence(false,true);nearbyRows=[];drawDriverPins([]);renderNearbyList();}
-  syncWakeLock();renderLive();
+  syncWakeLock();renderLive();pollOffers();
   if(changed&&!silent)playLiveTone(on);
   if(on&&!myPos)toast("Finding your location… allow location if your phone asks.");}
 $("#btn-golive").addEventListener("click",async()=>{
@@ -835,8 +966,10 @@ function renderLive(){
   const fresh=live&&lastPresenceAt&&Date.now()-lastPresenceAt<50000&&navigator.onLine!==false;
   tab.classList.toggle("online",live&&fresh);
   tab.classList.toggle("warn",live&&!fresh);
-  $("#tab-title").textContent=live?(fresh?"You're online":"You're online · reconnecting"):"You're offline";
-  $("#tab-sub").textContent=live?"Swipe up to go offline"
+  $("#tab-title").textContent=acceptedRequest?"Helping now"
+    :live?(fresh?"You're online":"You're online · reconnecting"):"You're offline";
+  $("#tab-sub").textContent=acceptedRequest?"Tap to see the request you accepted"
+    :live?"Swipe up to go offline"
     :"Tap GO LIVE on the map to be seen by nearby drivers";
   $("#tab-main").setAttribute("aria-label",live
     ?"You're online. Swipe up or tap for online options."
@@ -848,7 +981,7 @@ function renderLive(){
   $("#online-sub").textContent=live
     ?"Nearby drivers can see your nearby area and send you offers."
     :"Nobody can see you on the map.";
-  const alertOn=alertShift.active&&alertShift.expires_at&&Date.now()<new Date(alertShift.expires_at).getTime();
+  const alertOn=alertShiftOn(),alertP=alertPaused();
   $("#online-rows").innerHTML=
     `<div class="row"><span class="row-icon">${icon("live")}</span><span class="grow">
        <strong>${live?"Live now":"Not live"}</strong>
@@ -856,7 +989,10 @@ function renderLive(){
          :"Tap GO LIVE when you are ready to help drivers near you."}</span></span></div>`
     +`<button type="button" class="row" id="row-alert-shift"><span class="row-icon">${icon("bell")}</span>
        <span class="grow"><strong>Alert shift</strong>
-       <span class="row-sub">${alertOn?"On until "+timeText(alertShift.expires_at)+". You will be notified about nearby requests, even with the app closed."
+       <span class="row-sub">${alertOn
+         ?(alertP?"Paused · <span data-alert-pause-countdown>"+countdownText(alertShift.paused_until)+"</span> of pause · shift <span data-alert-countdown>"+countdownText(alertShift.expires_at)+"</span> left, until "+timeText(alertShift.expires_at)+"."
+           :"On · <span data-alert-countdown>"+countdownText(alertShift.expires_at)+"</span> left, until "+timeText(alertShift.expires_at)+". You will be notified about nearby requests, even with the app closed.")
+           +'<span class="mini-bar" aria-hidden="true"><i data-alert-bar style="width:'+alertShiftBarPct().toFixed(2)+'%"></i></span>'
          :"Off. Turn it on to be notified about nearby requests with the app closed."}</span></span>
        <span class="chev" aria-hidden="true">›</span></button>`
     +`<button type="button" class="row" id="row-nearby"><span class="row-icon">${icon("drivers")}</span>
@@ -864,20 +1000,21 @@ function renderLive(){
        <span class="row-sub">${live?nearbyRows.length+" live within "+(radiusKm===999?"any distance":radiusKm+" km")
          :"Go live to see who is near you."}</span></span>
        <span class="chev" aria-hidden="true">›</span></button>`;
-  const as=$("#row-alert-shift");if(as)as.addEventListener("click",()=>
-    toast("Alert shift controls arrive in the next phase of the redesign."));
+  const as=$("#row-alert-shift");if(as)as.addEventListener("click",openAlertShift);
   const nb=$("#row-nearby");if(nb)nb.addEventListener("click",openNearby);
   const sheetBtn=$("#btn-sheet-golive");
   sheetBtn.textContent=live?"GO OFFLINE":"GO LIVE";
   sheetBtn.className="btn"+(live?" destructive":"");
-  $("#online-note").textContent=live
-    ?"Keep RoadMate open while you are online."
+  $("#online-note").textContent=acceptedRequest
+    ?"You cannot go offline while a request is in process. Finish or resolve it first."
+    :live?"Keep RoadMate open while you are online."
     :"Going live shows your nearby area to drivers near you. Exact location is shared only after a match.";
-  renderAlertLine();}
+  renderAlertLine();syncAlertCountdown();}
 let tabTouchY=null,tabSwipeSuppress=false;
 $("#tab-main").addEventListener("click",e=>{
   if(e.target.closest("#btn-settings"))return;
   if(tabSwipeSuppress){tabSwipeSuppress=false;return;}
+  if(acceptedRequest&&openSheetId!=="sheet-accepted"){renderAccepted();openSheet("sheet-accepted");return;}
   if(openSheetId==="sheet-online")closeSheets();
   else{renderLive();openSheet("sheet-online");
     $("#tab-main").setAttribute("aria-expanded","true");}});
@@ -981,19 +1118,590 @@ $$("#radius-seg button").forEach(b=>b.addEventListener("click",()=>{
   try{localStorage.setItem("rdm_radius",String(radiusKm));}catch(e){}
   renderNearbyList();pollNearby();}));
 function startPolling(){clearInterval(pollTimer);
-  pollTimer=setInterval(()=>{if(live)pollNearby();else renderLive();},6000);}
+  pollTimer=setInterval(async()=>{
+    checkAlertExpiry();maybeRenewAlertShift();maybeRefreshAlertArea();
+    if(live)pollNearby();else renderLive();
+    pollOffers();
+  },6000);}
 document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState==="visible"&&user){
     startWatching(true);if(live){pushPresence(true,true);pollNearby();}
+    restoreAlertShift().catch(()=>{});pollOffers();
     syncWakeLock();renderLive();}
   else syncWakeLock();});
-window.addEventListener("online",()=>{if(user&&live){pushPresence(true,true);pollNearby();}renderLive();});
+window.addEventListener("online",()=>{if(user){if(live){pushPresence(true,true);pollNearby();}pollOffers();}renderLive();});
 window.addEventListener("offline",renderLive);
+
+
+/* ---------- Offers + Alert shift (Phase 2, same engine) ---------- */
+function kmText(km){return km<900?"~"+km.toFixed(1)+" km away":"Nearby";}
+function visibleOffers(){return openOffers.filter(o=>(!user||o.requester_id!==user.id)
+  &&!hiddenDrivers.has(o.requester_id));}
+function updateOfferCounts(){
+  const n=offersReachable()?visibleOffers().length:0;
+  const el=$("#offers-count");if(el){el.textContent=n;el.classList.toggle("hidden",!n);}}
+function persistOfferSets(){
+  try{localStorage.setItem("rdm_suppressed_offers",JSON.stringify([...suppressedOffers].slice(-200)));
+      localStorage.setItem("rdm_declined_offers",JSON.stringify([...declinedOffers].slice(-200)));}catch(e){}}
+function openOffersPanel(){
+  renderOffers();openSheet("sheet-offers");
+  $("#btn-offers").setAttribute("aria-expanded","true");
+  updateOfferCounts();
+  if(offersReachable())pollOffers().catch(()=>{});}
+async function pollOffers(){
+  if(!sb||!user||!offersReachable()){
+    offersPollSeq++;openOffers=[];ownOpenOffer=false;offersLoadError="";
+    if(incomingId){incomingId=null;if(openSheetId==="sheet-incoming")closeSheets();}
+    updateOfferCounts();stopSound();renderOffers();return;}
+  const seq=++offersPollSeq;
+  let res;
+  try{res=await sb.from("open_requests_approx").select("*").order("created_at",{ascending:false});}
+  catch(e){res={data:null,error:e};}
+  if(seq!==offersPollSeq)return;
+  if(res.error){
+    offersLoadError="Offers could not load. Check your connection. RoadMate will keep retrying automatically.";
+    renderOffers();return;}
+  offersLoadError="";
+  const origin=myPos||alertShift.area||null;
+  const rows=(res.data||[]).filter(o=>{
+    const t=new Date(o.created_at).getTime();
+    return isNaN(t)||Date.now()-t<30*60*1000;});
+  ownOpenOffer=rows.some(o=>user&&o.requester_id===user.id);
+  openOffers=rows.map(o=>{
+      const known=!!origin&&o.approx_lat!=null&&o.approx_lng!=null;
+      return {...o,_kmKnown:known,
+        km:known?distKm(origin,[Number(o.approx_lat),Number(o.approx_lng)]):999};})
+    .filter(o=>!o._kmKnown||(live?o.km<=25:o.km<=5))
+    .sort((a,b)=>(a._kmKnown===b._kmKnown?a.km-b.km:a._kmKnown?-1:1));
+  const reqIds=[...new Set(openOffers.map(o=>o.requester_id))];
+  if(reqIds.length){
+    const {data:profs}=await sb.from("profiles")
+      .select("id,first_name,photo_data,rating,helps_given").in("id",reqIds);
+    if(seq!==offersPollSeq)return;
+    const byId={};(profs||[]).forEach(pr=>byId[pr.id]=pr);
+    openOffers.forEach(o=>o._requester=byId[o.requester_id]||null);}
+  updateOfferCounts();renderOffers();
+  const fresh=visibleOffers().find(o=>!suppressedOffers.has(o.id));
+  if(fresh&&!acceptedRequest){
+    if(incomingId!==fresh.id){incomingId=fresh.id;renderIncoming(fresh);
+      if(openSheetId!=="sheet-gate")openSheet("sheet-incoming");}
+    startSound();
+  }else{
+    if(!fresh){incomingId=null;
+      if(openSheetId==="sheet-incoming")closeSheets();}
+    stopSound();}}
+function renderIncoming(o){
+  const name=o._requester?o._requester.first_name:"Nearby driver";
+  $("#incoming-body").innerHTML=
+    `<div class="incoming-main">${avatarHtml(o._requester||{first_name:name})}
+       <div><strong style="font-size:18px">${esc(name)}</strong>
+       <div style="color:rgba(255,255,255,.78)">${esc(o.help_type)} · ${kmText(o.km)}</div>
+       <div class="incoming-amount">$${esc(o.offer_amount??0)} offer</div></div></div>`
+    +(o.note?`<p style="margin:8px 0 0;color:rgba(255,255,255,.85)">“${esc(o.note)}”</p>`:"");}
+function renderOffers(){
+  const el=$("#offers-body");if(!el)return;
+  if(!offersReachable()){
+    el.innerHTML=`<div class="empty">
+      <p>Offers are hidden while you are offline with Alert shift off.</p>
+      <p>Tap GO LIVE on the map, or turn on Alert shift, and nearby help requests will appear here. Your own request never appears as your own offer.</p></div>`;
+    return;}
+  const rows=visibleOffers();
+  const notes=(offersLoadError?`<div class="offers-note" role="alert">${esc(offersLoadError)}</div>`:"")
+    +(ownOpenOffer&&!rows.length
+      ?`<div class="empty"><p>Your own open request is not shown as an offer here.</p>
+        <p>Other drivers see it in their Offers. It will disappear from here when it is taken, cancelled, or expired.</p></div>`:"");
+  el.innerHTML=rows.length?notes+rows.map(o=>{
+    const declined=declinedOffers.has(o.id);
+    const name=o._requester?o._requester.first_name:"Nearby driver";
+    return `<article class="offer-card"><div class="offer-main">
+      ${avatarHtml(o._requester||{first_name:name})}
+      <div class="offer-text">
+        <div class="offer-name">${esc(name)}${declined?' <span class="declined-pill">Declined</span>':""}</div>
+        <div class="offer-help">${esc(o.help_type)} · $${esc(o.offer_amount??0)} offer</div>
+        <div class="offer-distance">${kmText(o.km)}</div>
+        ${o.note?`<div class="offer-note">“${esc(o.note)}”</div>`:""}
+      </div></div>
+      <div class="offer-actions">
+        <button class="btn" type="button" data-accept="${esc(o.id)}">Accept</button>
+        ${declined?"":`<button class="btn secondary" type="button" data-decline="${esc(o.id)}">Decline</button>`}
+      </div></article>`;}).join("")
+    :notes||`<div class="empty"><p>No offers near you right now.</p>
+      <p>When a driver near you asks for help, the request will appear here with the distance and the cash offer. Declining is silent and never affects your rating.</p></div>`;
+  el.querySelectorAll("[data-accept]").forEach(b=>
+    b.addEventListener("click",()=>acceptOffer(b.dataset.accept,b)));
+  el.querySelectorAll("[data-decline]").forEach(b=>
+    b.addEventListener("click",()=>ignoreOffer(b.dataset.decline,true,false)));}
+function ignoreOffer(id,declined,quiet){
+  suppressedOffers.add(id);
+  if(declined)declinedOffers.add(id);
+  persistOfferSets();
+  if(incomingId===id){incomingId=null;
+    if(openSheetId==="sheet-incoming")closeSheets();}
+  stopSound();renderOffers();updateOfferCounts();
+  if(!quiet)toast(declined
+    ?"Declined quietly. The other driver is not told, and it stays in Offers if you change your mind."
+    :"Ignored for now. It stays in Offers if you change your mind.");
+  pollOffers();}
+$("#btn-incoming-decline").addEventListener("click",()=>{
+  if(incomingId)ignoreOffer(incomingId,true,false);});
+$("#btn-incoming-ignore").addEventListener("click",()=>{
+  if(incomingId)ignoreOffer(incomingId,false,false);});
+$("#btn-incoming-accept").addEventListener("click",e=>{
+  if(incomingId)acceptOffer(incomingId,e.currentTarget);});
+let acceptingId=null;
+async function acceptOffer(id,btn){
+  if(acceptingId)return;
+  if(acceptedRequest){toast("Finish your current request first.");return;}
+  acceptingId=id;stopSound();
+  const label=btn?btn.textContent:"";
+  if(btn){btn.disabled=true;btn.innerHTML='<span class="spin"></span>Accepting…';}
+  try{
+    if(!live){await setLive(true);
+      if(!live){toast("Go live first to accept this offer.");return;}}
+    const {data,error}=await sb.rpc("accept_help_request",{p_id:id});
+    const row=Array.isArray(data)?data[0]:data;
+    if(error||!row){
+      suppressedOffers.delete(id);declinedOffers.delete(id);persistOfferSets();
+      toast(error&&/blocked/i.test(error.message||"")
+        ?"You cannot match with this driver."
+        :"That offer was already taken or expired.");
+      pollOffers();return;}
+    suppressedOffers.delete(id);declinedOffers.delete(id);persistOfferSets();
+    acceptedRequest=row;incomingId=null;
+    const {data:rp}=await sb.from("profiles").select("*")
+      .eq("id",row.requester_id).maybeSingle();
+    acceptedProfile=rp||null;
+    openOffers=openOffers.filter(o=>o.id!==id);
+    updateOfferCounts();renderOffers();renderLive();renderAccepted();
+    openSheet("sheet-accepted");
+    toast("Accepted. Your exact location is now shared only with this driver. Drive safe.");
+  }finally{
+    acceptingId=null;
+    if(btn&&document.body.contains(btn)){btn.disabled=false;btn.textContent=label;}}}
+function renderAccepted(){
+  const el=$("#accepted-body");if(!el||!acceptedRequest)return;
+  const r=acceptedRequest,name=acceptedProfile?acceptedProfile.first_name:"the other driver";
+  el.innerHTML=
+    `<div style="display:flex;gap:16px;align-items:center">${avatarHtml(acceptedProfile||{first_name:name})}
+       <div><strong style="font-size:18px">${esc(name)}</strong>
+       <div class="small">${esc(r.help_type)} · $${esc(r.offer_amount??0)} offer</div>
+       <div class="small">★ ${(acceptedProfile&&acceptedProfile.rating)||"New"} · ${(acceptedProfile&&acceptedProfile.helps_given)||0} helps given</div></div></div>`
+    +(r.note?`<p style="margin:16px 0 0">“${esc(r.note)}”</p>`:"")
+    +`<p class="small" style="margin-top:16px">You are live, and your exact location is shared only with ${esc(name)}, only until this request ends. Chat, call, and directions arrive in the next phase of the redesign, so keep the current RoadMate app handy for this match.</p>`;}
+async function restoreAccepted(){
+  if(!sb||!user||acceptedRequest)return;
+  try{
+    const cutoff=new Date(Date.now()-30*60*1000).toISOString();
+    const {data}=await sb.from("help_requests").select("*")
+      .eq("helper_id",user.id).eq("status","accepted")
+      .gte("created_at",cutoff).order("created_at",{ascending:false}).limit(1);
+    if(data&&data.length){
+      acceptedRequest=data[0];
+      const {data:rp}=await sb.from("profiles").select("*")
+        .eq("id",acceptedRequest.requester_id).maybeSingle();
+      acceptedProfile=rp||null;renderLive();}
+  }catch(e){}}
+function handleNotificationAction(action,requestId){
+  if(!requestId||!action)return;
+  if(action==="ignore"){ignoreOffer(requestId,true,true);
+    toast("Declined quietly. The other driver is not told, and it stays in Offers if you change your mind.");
+    return;}
+  if(action==="accept"){
+    if(acceptedRequest){toast("Finish your current request first.");return;}
+    if(!visibleOffers().some(o=>o.id===requestId)){
+      toast("That offer is no longer available near you.");pollOffers();return;}
+    acceptOffer(requestId,null);}}
+async function mergeDeclinedFromNotification(){
+  try{
+    const cache=await caches.open("roadmate-design-declined");
+    const res=await cache.match("declined");
+    if(!res)return;
+    const list=await res.json().catch(()=>[]);
+    let changed=false;
+    (list||[]).forEach(id=>{
+      if(!suppressedOffers.has(id)){suppressedOffers.add(id);changed=true;}
+      if(!declinedOffers.has(id)){declinedOffers.add(id);changed=true;}});
+    if(changed){persistOfferSets();renderOffers();updateOfferCounts();}
+  }catch(e){}}
+
+/* offer alert sound + vibration (volume follows the saved setting) */
+function updateSoundPill(){
+  const el=$("#btn-enable-sound");if(!el)return;
+  const blocked=!audioCtx||audioCtx.state!=="running";
+  el.classList.toggle("hidden",!(soundOn&&blocked&&!!soundTimer));}
+function unlockAudio(){
+  if(audioCtx&&audioCtx.state==="running")return;
+  primeAudio();updateSoundPill();}
+document.addEventListener("pointerdown",unlockAudio);
+$("#btn-enable-sound").addEventListener("click",()=>{
+  primeAudio();
+  const done=()=>{updateSoundPill();
+    if(audioCtx&&audioCtx.state==="running"){toast("Sound on");if(soundTimer)beep();}};
+  if(audioCtx&&audioCtx.state!=="running"&&audioCtx.resume){
+    const pr=audioCtx.resume();if(pr&&pr.then)pr.then(done).catch(done);else done();
+  }else done();});
+function beep(){
+  try{if(navigator.vibrate)navigator.vibrate([250,100,250]);}catch(e){}
+  if(!soundOn)return;
+  try{
+    unlockAudio();if(!audioCtx){updateSoundPill();return;}
+    if(audioCtx.state!=="running"){
+      updateSoundPill();
+      const pr=audioCtx.resume();
+      if(pr&&pr.then)pr.then(()=>{updateSoundPill();
+        if(audioCtx.state==="running")beep();}).catch(updateSoundPill);
+      return;}
+    const t0=audioCtx.currentTime+.02;
+    [784,988,1319].forEach((f,i)=>{
+      const o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=t0+i*.16;
+      o.type="triangle";o.frequency.value=f;
+      g.gain.setValueAtTime(.0001,t);
+      g.gain.exponentialRampToValueAtTime(Math.max(.01,.6*(alertVolume/100)),t+.03);
+      g.gain.exponentialRampToValueAtTime(.0001,t+.55);
+      o.connect(g);g.connect(audioCtx.destination);
+      o.start(t);o.stop(t+.6);});
+  }catch(e){}}
+function startSound(){if(!soundTimer){beep();soundTimer=setInterval(beep,2800);}updateSoundPill();}
+function stopSound(){if(soundTimer){clearInterval(soundTimer);soundTimer=null;}updateSoundPill();}
+
+/* Alert shift section, timer, push (same backend as the live app) */
+const SHIFT_HOURS=8,ALERT_RADIUS_KM=5;
+function isStandalone(){return window.matchMedia("(display-mode: standalone)").matches
+  ||window.navigator.standalone===true;}
+function isIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)
+  ||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);}
+function pushSupported(){return "serviceWorker" in navigator
+  &&"PushManager" in window&&"Notification" in window;}
+function countdownText(ts){
+  const ms=new Date(ts).getTime()-Date.now();
+  if(!(ms>0))return "0s";
+  const total=Math.ceil(ms/1000),h=Math.floor(total/3600),
+    m=Math.floor(total%3600/60),sec=total%60;
+  if(h>0)return h+"h "+String(m).padStart(2,"0")+"m "+String(sec).padStart(2,"0")+"s";
+  if(m>0)return m+"m "+String(sec).padStart(2,"0")+"s";
+  return sec+"s";}
+function alertShiftBarPct(){
+  const ms=new Date(alertShift.expires_at).getTime()-Date.now();
+  if(!(ms>0))return 0;
+  return Math.min(100,Math.max(0,ms/(SHIFT_HOURS*60*60*1000)*100));}
+function tickAlertCountdown(){
+  const state=alertShiftOn()?(alertPaused()?"paused":"on"):"off";
+  if(state!==alertCountdownState){
+    alertCountdownState=state;
+    if(state==="off"&&alertCountdownTimer){
+      clearInterval(alertCountdownTimer);alertCountdownTimer=null;}
+    checkAlertExpiry();renderLive();renderAlertSection();pollOffers();
+    return;}
+  if(state==="off")return;
+  $$("[data-alert-countdown]").forEach(el=>
+    el.textContent=countdownText(alertShift.expires_at));
+  $$("[data-alert-pause-countdown]").forEach(el=>
+    el.textContent=countdownText(alertShift.paused_until));
+  $$("[data-alert-bar]").forEach(el=>{
+    el.style.width=alertShiftBarPct().toFixed(2)+"%";
+    const bar=el.closest("[role=progressbar]");
+    if(bar)bar.setAttribute("aria-valuenow",String(Math.round(alertShiftBarPct())));});}
+function syncAlertCountdown(){
+  alertCountdownState=alertShiftOn()?(alertPaused()?"paused":"on"):"off";
+  if(alertShiftOn()&&!alertCountdownTimer)
+    alertCountdownTimer=setInterval(tickAlertCountdown,1000);
+  if(!alertShiftOn()&&alertCountdownTimer){
+    clearInterval(alertCountdownTimer);alertCountdownTimer=null;}}
+function checkAlertExpiry(){
+  if(alertShift.active&&alertShift.expires_at
+     &&Date.now()>new Date(alertShift.expires_at).getTime()){
+    alertShift={active:false,expires_at:null,paused_until:null,area:null};
+    if(sb&&user)sb.rpc("set_alert_shift",{p_active:false}).then(()=>{},()=>{});
+    renderAlertLine();renderAlertSection();renderLive();pollOffers();
+    toast("Alert shift ended. Turn it on again for your next shift.");}
+  else if(alertShift.paused_until
+     &&Date.now()>new Date(alertShift.paused_until).getTime()
+     &&alertCountdownState==="paused"){
+    alertShift.paused_until=null;renderAlertLine();renderAlertSection();pollOffers();}}
+const ALERT_POINTS=[
+  ["bell","You can close the app",
+   "If a driver within about 5 kilometres asks for help, RoadMate sends a notification to your phone. Tap it to open the request."],
+  ["pin","Your exact location stays private",
+   "Only your approximate area is kept. Your location is rounded to an area of about 500 metres, so other drivers cannot see exactly where you are."],
+  ["clock","It runs for 8 hours",
+   "Alert shift turns off by itself after 8 hours. If you open RoadMate near the end, it may renew for another shift."],
+  ["eye","You are not shown on the map",
+   "Other drivers can only see you on the map when you tap GO LIVE."],
+  ["live","Accepting shares your exact location",
+   "When you accept a request, your exact location is shared only with that driver, and only until the request ends."],
+  ["shield","Pause or turn it off anytime",
+   "Declining a request is silent and never affects your rating."]];
+ICONS.pin='<path d="M12 21s-6.5-5.4-6.5-10.2A6.5 6.5 0 0 1 12 4a6.5 6.5 0 0 1 6.5 6.8C18.5 15.6 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.3"/>';
+ICONS.clock='<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>';
+ICONS.eye='<path d="M3 12s3.2-5.5 9-5.5S21 12 21 12s-3.2 5.5-9 5.5S3 12 3 12z"/><circle cx="12" cy="12" r="2.8"/>';
+ICONS.shield='<path d="M12 3.5 5 6v5c0 4.6 3 7.7 7 9.5 4-1.8 7-4.9 7-9.5V6l-7-2.5z"/><path d="m9.3 11.8 2 2 3.4-3.8"/>';
+function renderAlertSection(){
+  const el=$("#alert-body");if(!el)return;
+  const on=alertShiftOn(),paused=alertPaused();
+  const timer=on?`<div class="timer-card">
+      <div class="caption">${paused?"Alerts paused":"Alert shift remaining"}</div>
+      <div class="timer-value" ${paused?"data-alert-pause-countdown":"data-alert-countdown"}>${countdownText(paused?alertShift.paused_until:alertShift.expires_at)}</div>
+      <div class="timer-bar" role="progressbar" aria-label="Alert shift time left"
+        aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(alertShiftBarPct())}">
+        <i data-alert-bar style="width:${alertShiftBarPct().toFixed(2)}%"></i></div>
+      <div class="timer-sub">${paused
+        ?'Pause left · shift <span data-alert-countdown>'+countdownText(alertShift.expires_at)+"</span> left, until "+timeText(alertShift.expires_at)+"."
+        :"Until "+timeText(alertShift.expires_at)+". You can close the app."}</div>
+    </div>`:"";
+  el.innerHTML=timer
+    +`<ul class="alert-points">${ALERT_POINTS.map(pt=>
+      `<li><span class="pt-icon">${icon(pt[0])}</span>
+       <span><strong>${pt[1]}</strong><span class="pt-sub">${pt[2]}</span></span></li>`).join("")}</ul>`
+    +`<p class="small" style="margin:0 0 16px">On iPhone, add RoadMate to your Home Screen and allow notifications so alerts can reach you with the app closed.</p>`
+    +`<div class="alert-actions">
+       <button class="btn${on?" destructive":""}" id="btn-alert-toggle" type="button"
+         aria-pressed="${on}" ${alertsEnabling?"disabled":""}>${alertsEnabling
+           ?'<span class="spin"></span>Turning on Alert shift…'
+           :on?"Turn off Alert shift":"Turn on Alert shift"}</button>
+       <div class="btn-row">
+         <button class="btn secondary" id="btn-alert-pause" type="button" ${on?"":"disabled"}>
+           ${paused?"Resume alerts":"Pause 1 hour"}</button>
+         <button class="btn secondary" id="btn-alert-test" type="button" ${on?"":"disabled"}>
+           Send test notification</button>
+       </div></div>`;
+  const tg=$("#btn-alert-toggle");
+  if(tg)tg.addEventListener("click",()=>alertShift.active?disableAlerts(false):enableAlerts());
+  const pz=$("#btn-alert-pause");
+  if(pz)pz.addEventListener("click",()=>{
+    if(pz.disabled){toast("Turn on Alert shift first.");return;}togglePauseAlerts();});
+  const ts=$("#btn-alert-test");
+  if(ts)ts.addEventListener("click",()=>{
+    if(ts.disabled){toast("Turn on Alert shift first.");return;}sendTestNotification();});
+  syncAlertCountdown();}
+function openAlertShift(){renderAlertSection();openSheet("sheet-alert");}
+function appBasePath(){
+  let path=location.pathname;
+  if(/\.html?$/i.test(path))path=path.replace(/[^/]*$/,"");
+  else if(!path.endsWith("/"))path+="/";
+  return path;}
+function registerServiceWorker(){
+  const base=appBasePath();
+  return navigator.serviceWorker.register(
+    base+"sw.js?rdmv="+encodeURIComponent(APP_VERSION),
+    {scope:base,updateViaCache:"none"});}
+function urlB64ToUint8(b64){
+  const pad="=".repeat((4-b64.length%4)%4);
+  const raw=atob((b64+pad).replace(/-/g,"+").replace(/_/g,"/"));
+  return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)));}
+function stageError(stage,message,cause){
+  const e=new Error(message);e.stage=stage;
+  if(cause&&(cause.message||cause.name))e.serverMessage=String(cause.message||cause.name);
+  return e;}
+async function fetchPushConfig(){
+  let last=null;
+  for(let attempt=0;attempt<2;attempt++){
+    try{
+      const r=await fetch(SB_URL+"/functions/v1/push-alerts?action=config",
+        {headers:{apikey:SB_KEY}});
+      if(!r.ok)throw new Error("config HTTP "+r.status);
+      const cfg=await r.json();
+      if(!cfg||!cfg.publicKey)throw new Error("no public key in config");
+      return cfg;
+    }catch(e){last=e;if(attempt===0)await new Promise(r=>setTimeout(r,800));}}
+  throw stageError("config","not-configured",last);}
+function keyBytesEqual(a,b){
+  if(!a||!b||a.length!==b.length)return false;
+  for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;
+  return true;}
+async function subscribePush(reg,appKey){
+  let sub=await reg.pushManager.getSubscription();
+  if(sub&&sub.options&&sub.options.applicationServerKey){
+    const existing=new Uint8Array(sub.options.applicationServerKey);
+    if(!keyBytesEqual(existing,appKey)){
+      await sub.unsubscribe().catch(()=>{});sub=null;}}
+  if(sub)return sub;
+  try{return await reg.pushManager.subscribe(
+    {userVisibleOnly:true,applicationServerKey:appKey});}
+  catch(e){
+    if(e&&(e.name==="InvalidStateError"
+      ||/different applicationServerKey|already exists/i.test(e.message||""))){
+      const stale=await reg.pushManager.getSubscription().catch(()=>null);
+      if(stale)await stale.unsubscribe().catch(()=>{});
+      return reg.pushManager.subscribe(
+        {userVisibleOnly:true,applicationServerKey:appKey});}
+    throw e;}}
+async function ensurePushSubscription(){
+  const cfg=await fetchPushConfig();
+  const appKey=urlB64ToUint8(cfg.publicKey);
+  let reg;
+  try{reg=await registerServiceWorker();}
+  catch(e){throw stageError("service-worker","service worker registration failed",e);}
+  await Promise.race([navigator.serviceWorker.ready,
+    new Promise(r=>setTimeout(r,5000))]).catch(()=>{});
+  let sub=null,lastSubError=null;
+  for(let attempt=0;attempt<2&&!sub;attempt++){
+    try{sub=await subscribePush(reg,appKey);}
+    catch(e){lastSubError=e;
+      if(attempt===0)await new Promise(r=>setTimeout(r,800));}}
+  if(!sub)throw stageError("subscribe","push subscription failed",lastSubError);
+  const j=sub.toJSON();
+  if(!j.endpoint||!j.keys||!j.keys.p256dh||!j.keys.auth)
+    throw stageError("subscribe","push subscription incomplete");
+  let lastSaveError=null;
+  for(let attempt=0;attempt<2;attempt++){
+    const {error}=await sb.rpc("save_push_subscription",
+      {p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,
+       p_user_agent:navigator.userAgent});
+    if(!error)return sub;
+    lastSaveError=error;
+    if(attempt===0)await new Promise(r=>setTimeout(r,800));}
+  throw stageError("save-subscription","saving push subscription failed",lastSaveError);}
+function currentPosition(){
+  if(myPos)return Promise.resolve(myPos);
+  return new Promise((resolve,reject)=>{
+    if(!navigator.geolocation)return reject(new Error("no-location"));
+    navigator.geolocation.getCurrentPosition(
+      pos=>{myPos=[pos.coords.latitude,pos.coords.longitude];resolve(myPos);},
+      ()=>reject(new Error("no-location")),
+      {enableHighAccuracy:true,timeout:12000});});}
+async function enableAlerts(){
+  if(alertsEnabling)return;
+  if(!user){toast("Log in first to turn on Alert shift.");return;}
+  if(!pushSupported()){
+    toast(isIOS()&&!isStandalone()
+      ?"On iPhone, add RoadMate to your Home Screen first (Share, then Add to Home Screen), open it from there, then turn on Alert shift."
+      :"This browser cannot do notifications. Open RoadMate from your Home Screen app instead.");
+    return;}
+  alertsEnabling=true;renderAlertSection();
+  try{
+    if(Notification.permission==="denied"){
+      toast("Notifications are blocked for RoadMate. Allow notifications in your phone settings, then try again.");
+      return;}
+    if(Notification.permission!=="granted"){
+      const perm=await Notification.requestPermission().catch(()=>Notification.permission);
+      if(perm!=="granted"){
+        toast("Notifications were not allowed. Tap Turn on Alert shift and choose Allow, or allow notifications in your phone settings.");
+        return;}}
+    let pos;
+    try{pos=await currentPosition();}
+    catch(e){toast("RoadMate needs your location once to know your nearby area. Allow location for RoadMate, then try again.");return;}
+    try{await ensurePushSubscription();}
+    catch(e){
+      const detail=e&&e.serverMessage?" ("+e.serverMessage+")":"";
+      toast(e&&e.stage==="config"
+        ?"The alerts backend did not answer its setup check. Try again in a minute."+detail
+        :e&&e.stage==="service-worker"
+        ?"RoadMate could not start its background worker on this phone. Close and reopen the Home Screen app, then try again."+detail
+        :e&&e.stage==="save-subscription"
+        ?"Notifications are allowed, but saving this phone for alerts failed. Try again."+detail
+        :"Notifications are allowed, but this phone could not subscribe for push. Close and reopen the Home Screen app, then try again."+detail);
+      return;}
+    const a=approx(pos);
+    let row=null,lastShiftError=null;
+    for(let attempt=0;attempt<2&&!row;attempt++){
+      const {data,error}=await sb.rpc("set_alert_shift",
+        {p_active:true,p_lat:a[0],p_lng:a[1],
+         p_radius_km:ALERT_RADIUS_KM,p_hours:SHIFT_HOURS});
+      row=Array.isArray(data)?data[0]:data;
+      if(error||!row){lastShiftError=error;row=null;
+        if(attempt===0)await new Promise(r=>setTimeout(r,800));}}
+    if(!row){
+      toast("Notifications are set up, but starting your Alert shift failed. Try again."
+        +(lastShiftError&&lastShiftError.message?" ("+lastShiftError.message+")":""));
+      return;}
+    alertShift={active:true,expires_at:row.expires_at,
+      paused_until:row.paused_until||null,area:a};
+    alertAreaAt=Date.now();alertRenewedFor=null;
+    renderAlertLine();renderAlertSection();renderLive();pollOffers();
+    toast("Alert shift is on for "+SHIFT_HOURS+" hours. You can close the app now.");
+  }finally{alertsEnabling=false;renderAlertSection();}}
+async function disableAlerts(silent){
+  alertShift={active:false,expires_at:null,paused_until:null,area:null};
+  renderAlertLine();renderAlertSection();renderLive();pollOffers();
+  if(!silent)toast("Alert shift is off. Your nearby area is no longer kept.");
+  try{
+    const reg=await withTimeout(
+      navigator.serviceWorker.getRegistration(appBasePath()),3000).catch(()=>null);
+    const sub=reg?await withTimeout(
+      reg.pushManager.getSubscription(),3000).catch(()=>null):null;
+    if(sub){
+      if(sb&&user)await withTimeout(
+        sb.rpc("delete_push_subscription",{p_endpoint:sub.endpoint}),4000).catch(()=>{});
+      await withTimeout(sub.unsubscribe(),3000).catch(()=>{});}
+  }catch(e){}
+  if(sb&&user)await withTimeout(
+    sb.rpc("set_alert_shift",{p_active:false}),4000).catch(()=>{});}
+async function togglePauseAlerts(){
+  if(!sb||!user||!alertShift.active)return;
+  const paused=alertPaused();
+  const {data,error}=await sb.rpc("pause_alert_shift",{p_minutes:paused?0:60});
+  const row=Array.isArray(data)?data[0]:data;
+  if(error||!row){toast("Pause could not be changed. Check your connection and try again.");return;}
+  alertShift.paused_until=row.paused_until||null;
+  renderAlertLine();renderAlertSection();renderLive();pollOffers();
+  toast(paused?"Alerts resumed.":"Alerts paused for 1 hour. Your shift stays on.");}
+async function sendTestNotification(){
+  if(!sb||!user){toast("Log in first, then send a test notification.");return;}
+  toast("Sending test notification…");
+  try{
+    if(pushSupported()&&Notification.permission==="granted")
+      await withTimeout(ensurePushSubscription(),12000);
+    let res=await sb.functions.invoke("push-alerts",{body:{action:"test"}});
+    if((res.error||!res.data||!res.data.sent)
+       &&pushSupported()&&Notification.permission==="granted"){
+      await withTimeout(ensurePushSubscription(),12000).catch(()=>{});
+      res=await sb.functions.invoke("push-alerts",{body:{action:"test"}});}
+    if(res.error||!res.data||!res.data.sent){
+      const detail=res.error&&res.error.message?" ("+res.error.message+")"
+        :res.data&&res.data.error?" ("+res.data.error+")":"";
+      toast("The test did not go through. Turn Alert shift off and on again, then retry."+detail);
+    }else toast("Test sent. It should appear on this phone in a few seconds.");
+  }catch(e){
+    toast("The test did not go through. "
+      +(e&&e.serverMessage?"("+e.serverMessage+") ":"")
+      +"Close and reopen the Home Screen app, then retry.");}}
+let alertRenewing=false;
+async function maybeRenewAlertShift(){
+  if(alertRenewing||!sb||!user||!myPos||!alertShiftOn()||alertPaused())return;
+  if(document.visibilityState!=="visible")return;
+  const left=new Date(alertShift.expires_at).getTime()-Date.now();
+  if(left<=0||left>60*60*1000)return;
+  if(alertRenewedFor===alertShift.expires_at)return;
+  alertRenewing=true;
+  try{
+    const a=approx(myPos);
+    const {data,error}=await sb.rpc("set_alert_shift",
+      {p_active:true,p_lat:a[0],p_lng:a[1],
+       p_radius_km:ALERT_RADIUS_KM,p_hours:SHIFT_HOURS});
+    const row=Array.isArray(data)?data[0]:data;
+    if(!error&&row){
+      alertRenewedFor=alertShift.expires_at;
+      alertShift={active:true,expires_at:row.expires_at,
+        paused_until:row.paused_until||null,area:a};
+      alertAreaAt=Date.now();
+      renderAlertLine();renderAlertSection();renderLive();
+      toast("Alert shift renewed until "+timeText(row.expires_at)+". You stay reachable.");}
+  }catch(e){}
+  alertRenewing=false;}
+async function maybeRefreshAlertArea(){
+  if(!sb||!user||!myPos||!alertShiftOn())return;
+  if(Date.now()-alertAreaAt<5*60*1000)return;
+  alertAreaAt=Date.now();
+  const a=approx(myPos);
+  const {data}=await sb.rpc("set_alert_shift",
+    {p_active:true,p_lat:a[0],p_lng:a[1],
+     p_radius_km:ALERT_RADIUS_KM,p_hours:null});
+  const row=Array.isArray(data)?data[0]:data;
+  if(row)alertShift={active:true,expires_at:row.expires_at,
+    paused_until:row.paused_until||null,area:a};}
 
 /* ---------- boot ---------- */
 (async function init(){
   if("serviceWorker" in navigator){
-    try{await navigator.serviceWorker.register("sw.js");}catch(e){}}
+    navigator.serviceWorker.addEventListener("message",async e=>{
+      if(!e.data)return;
+      if(e.data.type==="push-resubscribe"&&user&&alertShift.active)
+        ensurePushSubscription().catch(()=>{});
+      if(e.data.type==="push-offer"&&user)pollOffers();
+      if(e.data.type==="notification-action"&&user){
+        primeAudio();await pollOffers();openOffersPanel();
+        handleNotificationAction(e.data.action,e.data.requestId);}});
+    try{await registerServiceWorker();}catch(e){}}
   if(!sb){setStatus("#login-status","Loading RoadMate services…");await ensureSupabase();}
   if(!sb){setStatus("#login-status",
     "RoadMate services could not load yet. Check your connection and tap Log in — RoadMate will retry automatically.");

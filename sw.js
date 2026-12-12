@@ -1,8 +1,8 @@
-// RoadMate redesign service worker (r1).
+// RoadMate redesign service worker (r2).
 // Isolated cache series "roadmate-design-*" so the redesign can never
 // poison the live app's cache or update checks, and vice versa.
 // Shell files are network-first; live data always comes from network.
-const CACHE = "roadmate-design-r1";
+const CACHE = "roadmate-design-r2";
 const SHELL = ["./", "./index.html", "./manifest.json", "./icon.svg"];
 
 async function fetchNoStore(url) {
@@ -29,7 +29,7 @@ self.addEventListener("activate", (e) => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(keys
-      .filter((k) => k.startsWith("roadmate-design-") && k !== CACHE)
+      .filter((k) => k.startsWith("roadmate-design-") && k !== CACHE && k !== "roadmate-design-declined")
       .map((k) => caches.delete(k)));
     await self.clients.claim();
   })());
@@ -66,4 +66,85 @@ self.addEventListener("fetch", (e) => {
       }
     })());
   }
+});
+
+// Push notifications (Phase 2 alert shifts). Payload carries help type,
+// offer and approximate distance only — never exact coordinates. The
+// redesign scope (/roadmate/) keeps its own subscription and declined
+// cache, isolated from the live app.
+self.addEventListener("push", (e) => {
+  let data = { title: "RoadMate", body: "A driver near you needs help.", url: "./?view=offers" };
+  try { data = { ...data, ...e.data.json() }; } catch (_) {}
+  const pingClients = clients.matchAll({ type: "window", includeUncontrolled: true })
+    .then((list) => list.forEach((c) => c.postMessage({
+      type: "push-offer", requestId: data.requestId || null, kind: data.kind || null
+    }))).catch(() => {});
+  e.waitUntil(Promise.all([pingClients, self.registration.showNotification(data.title, {
+    body: data.body,
+    icon: "icon.svg",
+    badge: "icon.svg",
+    tag: data.kind === "call" && data.requestId
+      ? "roadmate-call-" + data.requestId
+      : data.requestId ? "roadmate-request-" + data.requestId : "roadmate-alert",
+    renotify: true,
+    silent: false,
+    vibrate: [250, 100, 250, 100, 400],
+    actions: data.kind === "call" ? [] : data.requestId ? [
+      { action: "accept", title: "Accept" },
+      { action: "ignore", title: "Decline" }
+    ] : [],
+    data: { url: data.url || "./?view=offers", requestId: data.requestId || null, kind: data.kind || null }
+  })]));
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  // The service worker has no signed-in session, so it never accepts by
+  // itself: it hands the action + request id to the app, which runs the
+  // secure accept_help_request RPC with the driver's auth.
+  const action = e.action === "accept" || e.action === "ignore" ? e.action : null;
+  const requestId = e.notification.data.requestId || null;
+  let path = e.notification.data.url || "./?view=offers";
+  if (action && requestId) {
+    path = "./?view=offers&action=" + action + "&request=" + encodeURIComponent(requestId);
+  } else if (requestId && e.notification.data.kind !== "call") {
+    path = "./?view=offers&request=" + encodeURIComponent(requestId);
+  }
+  const target = new URL(path, self.registration.scope).href;
+  if (action === "ignore") {
+    // One-tap silent decline: do not open the app. Remember the declined
+    // id on-device so it never re-pops; nothing is sent to the server.
+    e.waitUntil((async () => {
+      try {
+        const cache = await caches.open("roadmate-design-declined");
+        const prev = await cache.match("declined");
+        const list = prev ? await prev.json().catch(() => []) : [];
+        if (requestId && !list.includes(requestId)) list.push(requestId);
+        await cache.put("declined", new Response(JSON.stringify(list.slice(-200)),
+          { headers: { "Content-Type": "application/json" } }));
+      } catch (_) {}
+      const list = await clients.matchAll({ type: "window", includeUncontrolled: true });
+      list.forEach((c) => c.postMessage({ type: "notification-action", action, requestId }));
+    })());
+    return;
+  }
+  e.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const client of list) {
+        if (client.url.startsWith(self.registration.scope) && "focus" in client) {
+          client.postMessage({ type: "notification-action", action, requestId });
+          return client.focus();
+        }
+      }
+      return clients.openWindow(target);
+    })
+  );
+});
+
+self.addEventListener("pushsubscriptionchange", (e) => {
+  e.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      list.forEach((client) => client.postMessage({ type: "push-resubscribe" }));
+    })
+  );
 });

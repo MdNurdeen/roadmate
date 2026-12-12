@@ -10,7 +10,7 @@ push — no backend migration, no new secrets (public anon key only).
 
 ## Version
 
-Redesign builds use their own series: **r1**, r2, …
+Redesign builds use their own series: r1, **r2**, …
 Version label beside the RoadMate name matches the build; service-worker
 cache is `roadmate-design-rN`, isolated from the live app.
 
@@ -25,15 +25,23 @@ cache is `roadmate-design-rN`, isolated from the live app.
   lime-only travelling line, online sheet, drawer, locate-me,
   full-screen map, radius (2/5/10/15 km/All), drivers-near-you list and
   driver card.
-- Phase 2 — Offers + Alert shift (next).
+- **Phase 2 — Offers + Alert shift (r2):** Offers sheet with clean cards
+  (profile, name, help · offer, distance, note, Declined pill, full-width
+  Accept/Decline row), live + alert-shift reachability, incoming offer
+  alert with repeating sound/vibration and Accept/Decline/Ignore, silent
+  decline that stays listed, push-tap routing that never reopens Offers
+  on refresh, and the Alert shift section (dark timer card, depleting
+  lime bar, six full-sentence points, turn on/off, pause 1 hour/resume,
+  send test notification) on the same push backend. Accepting goes live
+  and runs the secure accept RPC; the matched/chat/directions screen is
+  Phase 3, so the accepted sheet says so plainly.
 - Phase 3 — Request + matched.
 - Phase 4 — Chat, call, directions, share trip, rating, history.
 - Phase 5 — Settings, profile, polish, accessibility pass.
 - Phase 6 — Cutover decision (only on Noor's word, after phone proof).
 
-Until their phase lands, Offers shows its empty state and Alert shift /
-I need help / Help History / App Settings say plainly that they arrive
-in a later phase — no dead taps, nothing fake.
+Until their phase lands, I need help / Help History / App Settings say
+plainly that they arrive in a later phase — no dead taps, nothing fake.
 
 ## Privacy (unchanged)
 
