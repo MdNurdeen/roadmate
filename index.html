@@ -1080,7 +1080,7 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r37";
+const APP_VERSION="r38";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 /* r24: safe storage — private-mode/quota errors must never break boot */
@@ -1112,10 +1112,10 @@ let lastPresenceAt=0,lastPresenceCell="",presenceInFlight=false,presenceGen=0,pr
 let nearbyRows=[],hiddenDrivers=new Set(),hiddenLoadedFor=null,hiddenRetryAt=0,nearbyInFlight=false,offersInFlight=false,offersRerun=false,activeInFlight=false,chatInFlight=null;
 let alertShift={active:false,expires_at:null,paused_until:null,area:null};
 let openOffers=[],incomingId=null,offersPollSeq=0,offersLoadError="",ownOpenOffer=false;
-let selectedOfferId=null,selectedOfferExplicit=false,offerMarker=null,offerLine=null,offerLineCasing=null,offerDistMarker=null,offerPreviewFor=null,offerFittedKey="";
+let selectedOfferId=null,selectedOfferExplicit=false,offerMarker=null,offerLine=null,offerDistMarker=null,offerPreviewFor=null,offerFittedKey="";
 let offerRoute=null,offerRouteSeq=0,offerRouteKey="",offerOriginRetryAt=0;
 let activeRequest=null,otherProfile=null,iAmHelper=false;
-let otherPos=null,otherPosAt=0,exactMarker=null,routeCasing=null,routeLine=null,roadRoute=null,routeSeq=0,lastRouteAt=0,routeInFlight=false;
+let otherPos=null,otherPosAt=0,exactMarker=null,routeLine=null,roadRoute=null,routeSeq=0,lastRouteAt=0,routeInFlight=false;
 let liveLocTimer=null,liveLocFor=null,lastExactAt=0,lastExactPos=null,matchFittedFor=null,matchedVehicle=null,tripShareToken=null;
 let guidanceOn=false,voiceOn=false,voiceChoiceFor=null,navDismissed=false,spokenNav=new Set(),arrivedShownFor=null;
 let selectedHelp="General help",selectedOffer=20,histTab="helped",histRows={helped:[],got:[]};
@@ -2258,9 +2258,9 @@ function offerApproxPos(o){
 function offerOrigin(){return myPos||alertShift.area||null;}
 function clearOfferPreview(){
   offerPreviewFor=null;offerFittedKey="";offerRouteSeq++;
-  if(map){[offerMarker,offerLine,offerLineCasing,offerDistMarker].forEach(l=>{
+  if(map){[offerMarker,offerLine,offerDistMarker].forEach(l=>{
     if(l)map.removeLayer(l);});}
-  offerMarker=null;offerLine=null;offerLineCasing=null;offerDistMarker=null;}
+  offerMarker=null;offerLine=null;offerDistMarker=null;}
 function previewTargetOffer(){
   if(!user||!termsAccepted()||!offersReachable())return null;
   if(activeRequest&&activeRequest.status==="accepted")return null;
@@ -2335,7 +2335,6 @@ function drawOfferPreview(o,forceFit){
   if(!origin){
     /* r37: never show nothing. Marker + approximate area at once,
        then one local location fix (not shared) to draw the route. */
-    if(offerLineCasing){map.removeLayer(offerLineCasing);offerLineCasing=null;}
     if(offerLine){map.removeLayer(offerLine);offerLine=null;}
     const label="approx area";
     if(offerDistMarker){offerDistMarker.setLatLng(pos);
@@ -2354,13 +2353,10 @@ function drawOfferPreview(o,forceFit){
     return;}
   const rr=offerRoute&&offerRoute.id===o.id?offerRoute:null;
   const latlngs=rr?rr.coords:[origin,pos];
-  if(offerLineCasing){offerLineCasing.setLatLngs(latlngs);
-    offerLineCasing.setStyle({dashArray:null});}
-  else offerLineCasing=L.polyline(latlngs,{color:"#b6e62e",weight:9,opacity:.95,
-    lineCap:"round",lineJoin:"round",interactive:false}).addTo(map);
+  /* r38 (Noor): sleek very thin black line only, no lime casing/outline */
   if(offerLine){offerLine.setLatLngs(latlngs);
-    offerLine.setStyle({dashArray:null});}
-  else offerLine=L.polyline(latlngs,{color:"#101613",weight:5,opacity:.95,
+    offerLine.setStyle({color:"#101613",weight:2,dashArray:null});}
+  else offerLine=L.polyline(latlngs,{color:"#101613",weight:2,opacity:.95,
     lineCap:"round",lineJoin:"round",interactive:false}).addTo(map);
   const km=rr?rr.distKm:distKm(origin,pos);
   const mid=latlngs[Math.floor(latlngs.length/2)];
@@ -3016,8 +3012,7 @@ function stopLiveLocation(clearServer,reqId){
   otherPos=null;otherPosAt=0;lastExactAt=0;lastExactPos=null;matchFittedFor=null;
   roadRoute=null;routeSeq++;routeInFlight=false;lastRouteAt=0;
   if(map){if(exactMarker){map.removeLayer(exactMarker);exactMarker=null;}
-    if(routeLine){map.removeLayer(routeLine);routeLine=null;}
-    if(routeCasing){map.removeLayer(routeCasing);routeCasing=null;}}
+    if(routeLine){map.removeLayer(routeLine);routeLine=null;}}
   if(clearServer&&sb&&user&&id)
     try{sb.rpc("clear_request_location",{p_request:id}).then(()=>{},()=>{});}catch(e){}}
 function drawOtherMarker(){
@@ -3036,15 +3031,9 @@ function drawRoute(){
   if(!map||!myPos||!otherPos||!activeRequest||activeRequest.status!=="accepted")return;
   const rr=roadRoute&&roadRoute.reqId===activeRequest.id?roadRoute:null;
   const latlngs=rr?rr.coords:[myPos,otherPos];
-  if(rr){
-    if(routeCasing)routeCasing.setLatLngs(latlngs);
-    else routeCasing=L.polyline(latlngs,{color:"#b6e62e",weight:9,opacity:.95,lineCap:"round",lineJoin:"round"}).addTo(map);
-    if(routeLine){routeLine.setLatLngs(latlngs);routeLine.setStyle({color:"#101613",weight:5,dashArray:null});}
-    else routeLine=L.polyline(latlngs,{color:"#101613",weight:5,opacity:.95,lineCap:"round",lineJoin:"round"}).addTo(map);
-  }else{
-    if(routeCasing){map.removeLayer(routeCasing);routeCasing=null;}
-    if(routeLine){routeLine.setLatLngs(latlngs);routeLine.setStyle({color:"#101613",weight:5,dashArray:null});}
-    else routeLine=L.polyline(latlngs,{color:"#101613",weight:5,opacity:.95,lineCap:"round",lineJoin:"round"}).addTo(map);}
+  /* r38 (Noor): sleek very thin black line only, road route + fallback alike */
+  if(routeLine){routeLine.setLatLngs(latlngs);routeLine.setStyle({color:"#101613",weight:2,dashArray:null});}
+  else routeLine=L.polyline(latlngs,{color:"#101613",weight:2,opacity:.95,lineCap:"round",lineJoin:"round"}).addTo(map);
   if(exactMarker)exactMarker.setZIndexOffset(900);
   if(myMarker)myMarker.setZIndexOffset(1000);}
 

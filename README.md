@@ -63,6 +63,12 @@ cache is `roadmate-design-rN`, isolated from the live app.
   No map-style options.
 - Phase 6 — Cutover decision (only on Noor's word, after phone proof).
 
+- **r38 — very thin black route line (Noor, Dec 12 17:40 AST):**
+  Green/lime outline casing removed entirely from every connecting
+  line (offer Map preview, incoming sheet preview, post-accept road
+  route and its fallback). Single solid very thin black polyline
+  (weight 2), no casing layer, never dashed. Km/min label, markers,
+  audio, cancel-with-reason and all-drivers default unchanged.
 - **r37 — offer Map road route (Noor, Dec 12 17:35 AST):** Map on an
   offer card now reliably shows the requester: explicit Map/card
   selection wins even for Ignored offers (before, suppressed offers
