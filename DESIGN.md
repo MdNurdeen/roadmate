@@ -301,6 +301,8 @@ Each phase: build locally → syntax/feature checks → publish to the NEW repo 
 - Refresh pulls newest version, preserves login/live state; version label matches build everywhere.
 - No glow/shadow on any button; no squeezed cards; bottom line lime only; red only where §3.1 allows.
 
+- **r7 — profile photo adjust:** choosing/changing a profile photo opens an adjust screen — drag to reposition, pinch or slider/+/- buttons to zoom (1x-4x, zoom-out floor is whole-circle cover), circular preview exactly as the photo will appear, Use this photo / Cancel. Saved as a cropped square JPEG (max 512x512, shrunk if needed to stay under the photo size limit) so it fills the whole profile circle the same in every view. An Adjust photo button also re-opens the adjuster for the existing photo.
+
 ## 10. Open decisions for Noor
 
 1. Approve this design list, or change any part of it before code starts.
@@ -311,3 +313,4 @@ Each phase: build locally → syntax/feature checks → publish to the NEW repo 
 ---
 
 *Preserved from the current app by design: every feature, privacy rule, and Noor design rule listed in §2. If anything in §§3–4 conflicts with §2, §2 wins and the design changes, not the rule.*
+

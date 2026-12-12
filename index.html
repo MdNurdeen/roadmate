@@ -389,6 +389,17 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
 .photo-edit{display:flex;align-items:center;gap:16px;margin:6px 0 18px}
 .photo-edit>div:last-child{min-width:0}
 .photo-edit .avatar{width:72px;height:72px;font-size:28px}
+#photo-adjust{position:fixed;inset:0;z-index:120;background:var(--paper);display:flex;flex-direction:column;align-items:center;padding:20px 20px calc(20px + env(safe-area-inset-bottom));overflow-y:auto}
+#photo-adjust.hidden{display:none}
+#photo-adjust h2{margin:8px 0 4px}
+#crop-view{position:relative;width:min(78vw,300px);height:min(78vw,300px);border-radius:50%;overflow:hidden;flex:none;margin:18px 0 6px;background:var(--ink-2);touch-action:none;cursor:grab;border:2px solid var(--line)}
+#crop-view:active{cursor:grabbing}
+#crop-img{position:absolute;left:0;top:0;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.crop-zoom{display:flex;align-items:center;gap:12px;width:min(88vw,340px)}
+.crop-zoom button{width:48px;height:48px;flex:none;border-radius:50%;background:var(--surface);border:1.5px solid var(--line);font-size:22px;font-weight:800;color:var(--ink)}
+.crop-zoom input[type=range]{flex:1;min-width:0}
+#photo-adjust .btn{width:min(88vw,340px);margin-top:12px}
+#photo-adjust .quiet{width:min(88vw,340px)}
 .chip-grid{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 16px}
 .chip{min-height:48px;padding:10px 16px;border-radius:999px;background:var(--surface);border:1.5px solid var(--line);font-weight:700}
 .chip.sel{background:var(--lime-soft);border-color:var(--lime-ink);color:var(--lime-ink)}
@@ -735,6 +746,7 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
   <div id="profile-edit" class="hidden">
     <div class="photo-edit"><div class="avatar" id="edit-photo-preview">?</div>
       <div><button class="btn secondary" id="btn-photo-pick" type="button" style="height:48px;width:auto;padding:0 18px">Add / change photo</button>
+      <button class="quiet hidden" id="btn-photo-adjust" type="button" style="justify-content:flex-start;width:auto">Adjust photo</button>
       <button class="quiet" id="btn-photo-remove" type="button" style="justify-content:flex-start;width:auto">Remove photo</button>
       <div class="small">Optional. Other drivers see your photo so they can recognise you.</div></div></div>
     <input type="file" id="edit-photo-file" accept="image/*" class="hidden">
@@ -757,6 +769,16 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
     <p class="small hidden" id="install-text" style="margin:0"></p>
     <button class="btn destructive" id="btn-profile-logout" type="button">Log out / Switch account</button>
   </div>
+</section>
+<section id="photo-adjust" class="hidden" aria-label="Adjust your photo">
+  <h2>Adjust your photo</h2>
+  <p class="small" style="margin:0;text-align:center">Drag to move. Pinch or use the slider to zoom.<br>This circle is exactly how your photo will look.</p>
+  <div id="crop-view"><img id="crop-img" alt="Your photo"></div>
+  <div class="crop-zoom"><button id="crop-zoom-out" type="button" aria-label="Zoom out">−</button>
+    <input type="range" id="crop-zoom" min="100" max="400" value="100" aria-label="Zoom">
+    <button id="crop-zoom-in" type="button" aria-label="Zoom in">+</button></div>
+  <button class="btn" id="btn-crop-save" type="button">Use this photo</button>
+  <button class="quiet" id="btn-crop-cancel" type="button">Cancel</button>
 </section>
 <div id="nav-banner" class="hidden" role="status">
   <div class="arrow" id="nav-arrow" aria-hidden="true">⬆</div>
@@ -848,7 +870,7 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r6";
+const APP_VERSION="r7";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 const HALIFAX=[44.6488,-63.5752];
@@ -3452,6 +3474,7 @@ function openProfileEdit(){
     const o=b.dataset.editOffer;
     editOffers.has(o)?editOffers.delete(o):editOffers.add(o);
     b.classList.toggle("sel",editOffers.has(o));b.setAttribute("aria-pressed",editOffers.has(o));}));
+  syncAdjustBtn();
   $("#profile-edit").classList.remove("hidden");
   $("#profile-edit").scrollIntoView({behavior:"smooth",block:"start"});}
 $("#btn-cancel-edit").addEventListener("click",()=>{
@@ -3461,33 +3484,102 @@ $("#btn-photo-remove").addEventListener("click",()=>{
   pendingPhoto=null;
   $("#edit-photo-preview").outerHTML=
     `<div class="avatar" id="edit-photo-preview">${esc(((profile&&profile.first_name)||"?")[0].toUpperCase())}</div>`;
+  syncAdjustBtn();
   toast("Your photo will be removed when you save.");});
+/* ---- photo adjust: drag + zoom, circular preview, cropped-square save (r7) ---- */
+let cropImg=null,cropScale=1,cropBase=1,cropX=0,cropY=0,cropObjUrl=null;
+function syncAdjustBtn(){
+  const has=pendingPhoto!==undefined?!!pendingPhoto:validPhoto(profile);
+  $("#btn-photo-adjust").classList.toggle("hidden",!has);}
+function cropViewSize(){return $("#crop-view").clientWidth;}
+function clampCrop(){
+  const V=cropViewSize(),w=cropImg.naturalWidth*cropScale,h=cropImg.naturalHeight*cropScale;
+  cropX=Math.min(0,Math.max(V-w,cropX));cropY=Math.min(0,Math.max(V-h,cropY));}
+function drawCrop(){
+  const im=$("#crop-img");
+  im.style.width=(cropImg.naturalWidth*cropScale)+"px";
+  im.style.height=(cropImg.naturalHeight*cropScale)+"px";
+  im.style.transform=`translate(${cropX}px,${cropY}px)`;
+  $("#crop-zoom").value=Math.round(cropScale/cropBase*100);}
+function setCropZoom(zoom,cx,cy){
+  const V=cropViewSize();cx=cx===undefined?V/2:cx;cy=cy===undefined?V/2:cy;
+  const next=cropBase*Math.min(4,Math.max(1,zoom)),ratio=next/cropScale;
+  cropX=cx-(cx-cropX)*ratio;cropY=cy-(cy-cropY)*ratio;cropScale=next;
+  clampCrop();drawCrop();}
+function openPhotoAdjust(src,objUrl){
+  const img=new Image();
+  img.onload=()=>{
+    cropImg=img;cropObjUrl=objUrl||null;
+    $("#crop-img").src=src;
+    $("#photo-adjust").classList.remove("hidden");
+    const V=cropViewSize();
+    cropBase=Math.max(V/img.naturalWidth,V/img.naturalHeight);
+    cropScale=cropBase;
+    cropX=(V-img.naturalWidth*cropScale)/2;
+    cropY=(V-img.naturalHeight*cropScale)/2;
+    clampCrop();drawCrop();};
+  img.onerror=()=>{if(objUrl)URL.revokeObjectURL(objUrl);
+    toast("RoadMate could not read that photo. Try another one.");};
+  img.src=src;}
+function closePhotoAdjust(){
+  $("#photo-adjust").classList.add("hidden");
+  if(cropObjUrl){URL.revokeObjectURL(cropObjUrl);cropObjUrl=null;}
+  cropImg=null;}
+$("#btn-photo-adjust").addEventListener("click",()=>{
+  const src=pendingPhoto!==undefined?pendingPhoto:(validPhoto(profile)?profile.photo_data:null);
+  if(src)openPhotoAdjust(src,null);});
+$("#btn-crop-cancel").addEventListener("click",closePhotoAdjust);
+$("#crop-zoom").addEventListener("input",e=>setCropZoom(+e.target.value/100));
+$("#crop-zoom-in").addEventListener("click",()=>setCropZoom(cropScale/cropBase*1.25));
+$("#crop-zoom-out").addEventListener("click",()=>setCropZoom(cropScale/cropBase/1.25));
+(function(){
+  const view=$("#crop-view"),pointers=new Map();let lastDist=0;
+  view.addEventListener("pointerdown",e=>{
+    view.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size===2){const[a,b]=[...pointers.values()];
+      lastDist=Math.hypot(a.x-b.x,a.y-b.y);}});
+  view.addEventListener("pointermove",e=>{
+    if(!pointers.has(e.pointerId)||!cropImg)return;
+    const prev=pointers.get(e.pointerId);
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size===1){
+      cropX+=e.clientX-prev.x;cropY+=e.clientY-prev.y;
+      clampCrop();drawCrop();}
+    else if(pointers.size===2){
+      const[a,b]=[...pointers.values()],dist=Math.hypot(a.x-b.x,a.y-b.y);
+      const rect=view.getBoundingClientRect();
+      if(lastDist>0&&dist>0)setCropZoom(cropScale/cropBase*dist/lastDist,
+        (a.x+b.x)/2-rect.left,(a.y+b.y)/2-rect.top);
+      lastDist=dist;}});
+  const end=e=>{pointers.delete(e.pointerId);lastDist=0;};
+  view.addEventListener("pointerup",end);
+  view.addEventListener("pointercancel",end);})();
+$("#btn-crop-save").addEventListener("click",()=>{
+  if(!cropImg)return;
+  const V=cropViewSize(),sx=-cropX/cropScale,sy=-cropY/cropScale,ss=V/cropScale;
+  let size=512,quality=.85,dataUrl="";
+  for(let attempt=0;attempt<6;attempt++){
+    const canvas=document.createElement("canvas");
+    canvas.width=size;canvas.height=size;
+    canvas.getContext("2d").drawImage(cropImg,sx,sy,ss,ss,0,0,size,size);
+    dataUrl=canvas.toDataURL("image/jpeg",quality);
+    if(dataUrl.length<=90000)break;
+    size=Math.round(size*.75);quality=Math.max(.5,quality-.12);}
+  if(!dataUrl.startsWith("data:image/jpeg;base64,")||dataUrl.length>120000){
+    toast("RoadMate could not prepare that photo. Try a smaller one.");return;}
+  pendingPhoto=dataUrl;
+  $("#edit-photo-preview").outerHTML=
+    `<div class="avatar" id="edit-photo-preview"><img src="${dataUrl}" alt="Your photo"></div>`;
+  closePhotoAdjust();syncAdjustBtn();
+  toast("Photo ready. Tap Save profile.");});
 $("#edit-photo-file").addEventListener("change",e=>{
   const file=e.target.files&&e.target.files[0];e.target.value="";
   if(!file)return;
   if(!/^image\//.test(file.type)){toast("Please choose an image file.");return;}
   if(file.size>12*1024*1024){toast("That photo is too large. Choose one under 12 MB.");return;}
-  const img=new Image(),objUrl=URL.createObjectURL(file);
-  img.onload=()=>{
-    URL.revokeObjectURL(objUrl);
-    let size=256,quality=.82,dataUrl="";
-    for(let attempt=0;attempt<6;attempt++){
-      const scale=Math.min(1,size/Math.max(img.width,img.height));
-      const canvas=document.createElement("canvas");
-      canvas.width=Math.max(1,Math.round(img.width*scale));
-      canvas.height=Math.max(1,Math.round(img.height*scale));
-      canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
-      dataUrl=canvas.toDataURL("image/jpeg",quality);
-      if(dataUrl.length<=90000)break;
-      size=Math.round(size*.75);quality=Math.max(.5,quality-.12);}
-    if(!dataUrl.startsWith("data:image/jpeg;base64,")||dataUrl.length>120000){
-      toast("RoadMate could not prepare that photo. Try a smaller one.");return;}
-    pendingPhoto=dataUrl;
-    $("#edit-photo-preview").outerHTML=
-      `<div class="avatar" id="edit-photo-preview"><img src="${dataUrl}" alt="Your photo"></div>`;
-    toast("Photo ready. Tap Save profile.");};
-  img.onerror=()=>{URL.revokeObjectURL(objUrl);toast("RoadMate could not read that photo. Try another one.");};
-  img.src=objUrl;});
+  const objUrl=URL.createObjectURL(file);
+  openPhotoAdjust(objUrl,objUrl);});
 $("#btn-save-profile").addEventListener("click",async()=>{
   if(!sb||!user)return;
   const row={first_name:$("#edit-name").value.trim(),
