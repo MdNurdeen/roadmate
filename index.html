@@ -316,13 +316,17 @@ body.map-full .toast{bottom:calc(var(--tab-h) + var(--safe-b) + 76px)}
 .offer-help{font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
 .offer-distance{color:var(--muted);font-size:14px;margin-top:2px;font-variant-numeric:tabular-nums}
 .offer-note{color:var(--muted);font-size:14px;margin-top:6px}
-.declined-pill{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--paper);
-  border:1.5px solid var(--line);color:var(--muted);font-size:12px;font-weight:800;vertical-align:2px}
+/* r31 (Noor): no Decline anywhere in the offer flow. Incoming sheet
+   is Accept + Ignore; the Offers list card is Accept + Map only.
+   .btn is width:100%, so every button in this row gets an explicit
+   flex-basis:0 share and width:auto (the old flex:none Map button
+   claimed the whole card and crushed Accept in Noor's screenshot). */
 .offer-actions{display:flex;gap:12px;margin-top:14px}
-.offer-actions .btn{flex:1}
+.offer-actions .btn{flex:1 1 0;min-width:0;width:auto}
+.offer-actions [data-accept]{flex:1.5 1 0}
 .offer-card{cursor:pointer}
 .offer-card.selected{border-color:var(--lime-ink);background:var(--lime-soft)}
-.offer-map-btn{flex:none!important;padding:0 16px}
+.offer-map-btn{flex:1 1 0!important}
 .offer-dist-label{transform:translate(-50%,-50%);width:max-content;max-width:120px;
   padding:3px 10px;border-radius:999px;background:var(--ink);color:var(--lime);
   font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;
@@ -403,7 +407,7 @@ body.map-full #nav-banner{top:calc(76px + env(safe-area-inset-top,0px))}
 .emergency-line{display:flex;gap:14px;align-items:center;background:var(--paper);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;margin:16px 0;font-size:14.5px}
 .emergency-line a{margin-left:auto;flex:none;color:var(--red);font-weight:800;text-decoration:none;min-height:48px;display:flex;align-items:center}
 .active-card{border:1.5px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
-.active-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.active-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:14px}
 .active-actions .btn{padding:10px 10px;font-size:14.5px}
 .active-actions .wide{grid-column:1/-1}
 .update-card{background:var(--ink);color:#fff;border-radius:16px;padding:18px;margin-top:14px;text-align:center}
@@ -742,9 +746,8 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
   <p class="lead" style="margin:12px 0 0">The map shows their approximate area and the distance to them. Exact location is shared only if you accept, and only with this driver.</p>
   <div class="incoming-actions">
     <button class="btn lime" id="btn-incoming-accept" type="button">Accept</button>
-    <button class="btn destructive" id="btn-incoming-decline" type="button">Decline</button>
+    <button class="btn secondary" id="btn-incoming-ignore" type="button">Ignore</button>
   </div>
-  <button class="quiet" id="btn-incoming-ignore" type="button">Ignore for now</button>
 </section>
 
 <!-- alert shift (Phase 2) -->
@@ -1020,7 +1023,7 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
     <p>RoadMate is not responsible for vehicle or property damage, personal injury, accidents during help, towing or a jump start, theft or fraud, wrong or incomplete help, delays, or no-shows. Meeting another driver is at your own risk, and your insurance is your own responsibility. There is no guarantee a helper will come, or of any user's identity or conduct. Meet in a safe, public place, use your judgement, and report or block anyone who makes you uncomfortable.</p>
     <h3 id="privacy-heading">Privacy Policy</h3>
     <p>Your approximate area (rounded to about 500 metres) is shared only while you are live, or kept for Alert shift matching within about 5 kilometres. You are not shown on the map unless you tap GO LIVE.</p>
-    <p>Your exact location, vehicle details, and licence plate are shared only with the driver you match with, only after a request is accepted, and only until that request ends. Declining an offer is silent and never affects your rating.</p>
+    <p>Your exact location, vehicle details, and licence plate are shared only with the driver you match with, only after a request is accepted, and only until that request ends. Ignoring an offer is silent and never affects your rating.</p>
     <p>Chat and call recording, where offered, is saved as a local file on the recording driver's phone only, with a notice in the chat. RoadMate does not store call audio. Matched exact coordinates are sent to the public OSRM router to draw road directions.</p>
   </div>
   <div style="height:16px"></div>
@@ -1064,7 +1067,7 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r30";
+const APP_VERSION="r31";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 /* r24: safe storage — private-mode/quota errors must never break boot */
@@ -1109,9 +1112,13 @@ let pendingOffers=false,pendingNotifAction=null;
 let soundOn=lsGet("rdm_sound")!=="0";
 const _volRaw=lsGet("rdm_alert_volume");
 let alertVolume=(_volRaw===null||_volRaw===""||isNaN(Number(_volRaw)))?80:Math.min(100,Math.max(0,Number(_volRaw)));
-let suppressedOffers=new Set(),declinedOffers=new Set();
-{const a=safeJson(lsGet("rdm_suppressed_offers"),[]);suppressedOffers=new Set(Array.isArray(a)?a:[]);}
-{const a=safeJson(lsGet("rdm_declined_offers"),[]);declinedOffers=new Set(Array.isArray(a)?a:[]);}
+/* suppressedOffers = ignored offers: dismissed alert, no repeat beep,
+   still listed in Offers and still acceptable. Legacy rdm_declined_offers
+   (pre-r31 Decline button) is merged in so those stay quiet too. */
+let suppressedOffers=new Set();
+{const a=safeJson(lsGet("rdm_suppressed_offers"),[]);
+ const b=safeJson(lsGet("rdm_declined_offers"),[]);
+ suppressedOffers=new Set([...(Array.isArray(a)?a:[]),...(Array.isArray(b)?b:[])]);}
 let radiusKm=[2,5,10,15,999].includes(Number(lsGet("rdm_radius")))?Number(lsGet("rdm_radius")):5;
 let wakeLockSentinel=null,audioCtx=null,openSheetId=null;
 /* audioUnlocked: context reached "running" at least once this session.
@@ -1252,12 +1259,12 @@ window.addEventListener("popstate",e=>{
   const depth=e.state&&typeof e.state.rdmDepth==="number"?e.state.rdmDepth:0;
   if(sheetStack.length&&depth<sheetStack.length){
     const top=sheetStack[sheetStack.length-1];
-    if(top==="sheet-incoming"&&incomingId){ignoreOffer(incomingId,false,true);return;}
+    if(top==="sheet-incoming"&&incomingId){ignoreOffer(incomingId,true);return;}
     if(top==="sheet-gate")return;
     closeTopSheet();}});
 $("#scrim").addEventListener("click",()=>{
   if(["sheet-gate","sheet-call","sheet-call-incoming","sheet-call-ended","sheet-call-failed"].includes(openSheetId))return;
-  if(openSheetId==="sheet-incoming"&&incomingId){ignoreOffer(incomingId,false,true);return;}
+  if(openSheetId==="sheet-incoming"&&incomingId){ignoreOffer(incomingId,true);return;}
   closeTopSheet();});
 $$("[data-close-sheet]").forEach(b=>b.addEventListener("click",closeTopSheet));
 /* Swipe a bottom sheet down to close it (r11). Dragging starts on the
@@ -1617,7 +1624,7 @@ async function runDeferredEnter(gen){
   const uid=user&&user.id;if(!uid)return;
   const alive=()=>gen===enterGen&&user&&user.id===uid&&termsAccepted();
   await restoreAlertShift();if(!alive())return;
-  await mergeDeclinedFromNotification();if(!alive())return;
+  await mergeIgnoredFromNotification();if(!alive())return;
   loadMyVehicle();
   await restoreActive();if(!alive())return;
   checkPendingRating();
@@ -1716,7 +1723,7 @@ async function logout(){if(loggingOut)return;loggingOut=true;
     const pf=$("#edit-photo-file");if(pf)pf.value="";
     closePhotoAdjust();setProfileEditing(false);
     hiddenDrivers=new Set();hiddenLoadedFor=null;
-    suppressedOffers=new Set();declinedOffers=new Set();
+    suppressedOffers=new Set();
     lsRemove("rdm_suppressed_offers");lsRemove("rdm_declined_offers");
     clearPendingRegistration();lsRemove("rdm_live");
     user=null;profile=null;nearbyRows=[];drawDriverPins([]);
@@ -2179,8 +2186,9 @@ function updateOfferCounts(){
   const n=offersReachable()?visibleOffers().length:0;
   const el=$("#offers-count");if(el){el.textContent=n;el.classList.toggle("hidden",!n);}}
 function persistOfferSets(){
-  try{lsSet("rdm_suppressed_offers",JSON.stringify([...suppressedOffers].slice(-200)));
-      lsSet("rdm_declined_offers",JSON.stringify([...declinedOffers].slice(-200)));}catch(e){}}
+  try{const list=JSON.stringify([...suppressedOffers].slice(-200));
+      lsSet("rdm_suppressed_offers",list);
+      lsSet("rdm_declined_offers",list);}catch(e){}}
 
 /* Offer location preview (r25): when an offer alert shows, the Offers
    panel is open, or an offer is selected, the map shows the requester
@@ -2189,7 +2197,7 @@ function persistOfferSets(){
    area from open_requests_approx, re-rounded client-side to the same
    ~500 m grid (approx()) so even a misconfigured view could not put
    an exact pin on the map. Exact location + road route remain
-   post-accept only (drawOtherMarker/drawRoute). Decline/ignore
+   post-accept only (drawOtherMarker/drawRoute). Ignoring
    removes the marker + line for that offer; it stays in Offers. */
 function offerApproxPos(o){
   if(!o||!validLatLng(o.approx_lat,o.approx_lng))return null;
@@ -2205,14 +2213,13 @@ function previewTargetOffer(){
   if(activeRequest&&activeRequest.status==="accepted")return null;
   const rows=visibleOffers().filter(o=>offerApproxPos(o));
   if(!rows.length)return null;
-  const pick=id=>rows.find(o=>o.id===id&&!declinedOffers.has(o.id)
-    &&!suppressedOffers.has(o.id))||null;
+  const pick=id=>rows.find(o=>o.id===id&&!suppressedOffers.has(o.id))||null;
   if(incomingId&&sheetStack.includes("sheet-incoming")){
     const inc=pick(incomingId);if(inc)return inc;}
   const sel=selectedOfferId?pick(selectedOfferId):null;
   if(sel)return sel;
   if(sheetStack.includes("sheet-offers"))
-    return rows.find(o=>!declinedOffers.has(o.id)&&!suppressedOffers.has(o.id))||null;
+    return rows.find(o=>!suppressedOffers.has(o.id))||null;
   return null;}
 function fitOfferPreview(origin,pos){
   if(!map)return;
@@ -2271,7 +2278,7 @@ function updateOfferPreviewLine(){
   if(o)drawOfferPreview(o,false);else syncOfferPreview(false);}
 function selectOfferOnMap(id,closePanel){
   const o=visibleOffers().find(x=>x.id===id);
-  if(!o||declinedOffers.has(id))return;
+  if(!o)return;
   selectedOfferId=id;
   if(closePanel)closeTopSheet();
   renderOffers();
@@ -2367,28 +2374,24 @@ function renderOffers(){
       ?offersEmpty("Your request is live",
         "Your own open request is not shown as an offer here. Other drivers see it in their Offers."):"");
   el.innerHTML=rows.length?notes+rows.map(o=>{
-    const declined=declinedOffers.has(o.id);
     const name=o._requester?o._requester.first_name:"Nearby driver";
     const need=(o.help_type==="Other"&&o.note)?o.note:o.help_type;
     const showNote=o.note&&need!==o.note;
     const rating=o._requester?` · ★ ${esc(o._requester.rating||"New")} · ${esc(o._requester.helps_given||0)} helps given`:"";
     return `<article class="offer-card${o.id===selectedOfferId?" selected":""}" data-offer-card="${esc(o.id)}">
-      <div class="offer-need">${esc(need)}${declined?' <span class="declined-pill">Declined</span>':""}</div>
+      <div class="offer-need">${esc(need)}</div>
       <div class="offer-help">$${esc(o.offer_amount??0)} offer · ${kmText(o.km)}</div>
       ${showNote?`<div class="offer-note">“${esc(o.note)}”</div>`:""}
       <div class="offer-who">${avatarHtml(o._requester||{first_name:name})}
         <div class="offer-text"><div class="offer-name">${esc(name)}${rating}</div></div></div>
       <div class="offer-actions">
         <button class="btn" type="button" data-accept="${esc(o.id)}">Accept</button>
-        ${declined?"":`<button class="btn secondary" type="button" data-decline="${esc(o.id)}">Decline</button>
-        <button class="btn secondary offer-map-btn" type="button" data-map="${esc(o.id)}">Map</button>`}
+        <button class="btn secondary offer-map-btn" type="button" data-map="${esc(o.id)}">Map</button>
       </div></article>`;}).join("")
     :notes||offersEmpty("No offers near you right now",
       "When a driver near you asks for help, the request will appear here with the distance and the cash offer.");
   el.querySelectorAll("[data-accept]").forEach(b=>
     b.addEventListener("click",()=>acceptOffer(b.dataset.accept,b)));
-  el.querySelectorAll("[data-decline]").forEach(b=>
-    b.addEventListener("click",()=>ignoreOffer(b.dataset.decline,true,false)));
   el.querySelectorAll("[data-map]").forEach(b=>
     b.addEventListener("click",e=>{e.stopPropagation();
       selectOfferOnMap(b.dataset.map,true);}));
@@ -2396,22 +2399,20 @@ function renderOffers(){
     card.addEventListener("click",e=>{
       if(e.target.closest("button"))return;
       selectOfferOnMap(card.dataset.offerCard,false);}));}
-function ignoreOffer(id,declined,quiet){
+/* Ignore (Noor, r31): dismisses the alert and stops the beep; the
+   offer stays in Offers, still acceptable, and never beeps again
+   (suppressedOffers excludes it from incoming alerts). */
+function ignoreOffer(id,quiet){
   if(selectedOfferId===id)selectedOfferId=null;
   if(offerPreviewFor===id)clearOfferPreview();
   suppressedOffers.add(id);
-  if(declined)declinedOffers.add(id);
   persistOfferSets();
   if(incomingId===id){incomingId=null;removeFromStack("sheet-incoming");}
   stopSound();renderOffers();updateOfferCounts();syncOfferPreview(false);
-  if(!quiet)toast(declined
-    ?"Declined. Still in Offers."
-    :"Ignored. Still in Offers.");
+  if(!quiet)toast("Ignored. Still in Offers.");
   pollOffers();}
-$("#btn-incoming-decline").addEventListener("click",()=>{
-  if(incomingId)ignoreOffer(incomingId,true,false);});
 $("#btn-incoming-ignore").addEventListener("click",()=>{
-  if(incomingId)ignoreOffer(incomingId,false,false);});
+  if(incomingId)ignoreOffer(incomingId,false);});
 $("#btn-incoming-accept").addEventListener("click",e=>{
   if(incomingId)acceptOffer(incomingId,e.currentTarget);});
 let acceptingId=null;
@@ -2428,12 +2429,12 @@ async function acceptOffer(id,btn){
     const {data,error}=await sb.rpc("accept_help_request",{p_id:id});
     const row=Array.isArray(data)?data[0]:data;
     if(error||!row){
-      suppressedOffers.delete(id);declinedOffers.delete(id);persistOfferSets();
+      suppressedOffers.delete(id);persistOfferSets();
       toast(error&&/blocked/i.test(error.message||"")
         ?"You cannot match with this driver."
         :"That offer was already taken or expired.");
       pollOffers();return;}
-    suppressedOffers.delete(id);declinedOffers.delete(id);persistOfferSets();
+    suppressedOffers.delete(id);persistOfferSets();
     activeRequest=row;iAmHelper=true;incomingId=null;
     const {data:rp}=await sb.from("profiles").select("*")
       .eq("id",row.requester_id).maybeSingle();
@@ -3170,15 +3171,15 @@ function handleNotificationAction(action,requestId){
   if(!requestId||!action)return;
   if(!termsAccepted()){pendingOffers=true;pendingNotifAction={action,requestId};
     maybeShowTermsGate();return;}
-  if(action==="ignore"){ignoreOffer(requestId,true,true);
-    toast("Declined quietly. The other driver is not told, and it stays in Offers if you change your mind.");
+  if(action==="ignore"){ignoreOffer(requestId,true);
+    toast("Ignored quietly. The other driver is not told, and it stays in Offers if you change your mind.");
     return;}
   if(action==="accept"){
     if(activeRequest){toast("Finish your current request first.");return;}
     if(!visibleOffers().some(o=>o.id===requestId)){
       toast("That offer is no longer available near you.");pollOffers();return;}
     acceptOffer(requestId,null);}}
-async function mergeDeclinedFromNotification(){
+async function mergeIgnoredFromNotification() {
   try{
     const cache=await caches.open("roadmate-design-declined");
     const res=await cache.match("declined");
@@ -3186,8 +3187,7 @@ async function mergeDeclinedFromNotification(){
     const list=await res.json().catch(()=>[]);
     let changed=false;
     (list||[]).forEach(id=>{
-      if(!suppressedOffers.has(id)){suppressedOffers.add(id);changed=true;}
-      if(!declinedOffers.has(id)){declinedOffers.add(id);changed=true;}});
+      if(!suppressedOffers.has(id)){suppressedOffers.add(id);changed=true;}});
     if(changed){persistOfferSets();renderOffers();updateOfferCounts();}
   }catch(e){}}
 
@@ -3301,7 +3301,7 @@ const ALERT_POINTS=[
   ["live","Accepting shares your exact location",
    "When you accept a request, your exact location is shared only with that driver, and only until the request ends."],
   ["shield","Pause or turn it off anytime",
-   "Declining a request is silent and never affects your rating."]];
+   "Ignoring a request is silent and never affects your rating."]];
 ICONS.pin='<path d="M12 21s-6.5-5.4-6.5-10.2A6.5 6.5 0 0 1 12 4a6.5 6.5 0 0 1 6.5 6.8C18.5 15.6 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.3"/>';
 ICONS.clock='<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>';
 ICONS.eye='<path d="M3 12s3.2-5.5 9-5.5S21 12 21 12s-3.2 5.5-9 5.5S3 12 3 12z"/><circle cx="12" cy="12" r="2.8"/>';
@@ -4397,7 +4397,7 @@ document.addEventListener("click",async e=>{
 window.addEventListener("pagehide",()=>{if(recState)stopRecording("page-hide").catch(()=>{});});
 document.addEventListener("keydown",e=>{
   if(e.key!=="Escape")return;
-  if(openSheetId==="sheet-incoming"&&incomingId){ignoreOffer(incomingId,false,true);return;}
+  if(openSheetId==="sheet-incoming"&&incomingId){ignoreOffer(incomingId,true);return;}
   if(["sheet-gate","sheet-call","sheet-call-incoming"].includes(openSheetId))return;
   if(sheetStack.length)closeTopSheet();});
 

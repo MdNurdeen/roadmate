@@ -2,7 +2,7 @@
 // Isolated cache series "roadmate-design-*" so the redesign can never
 // poison the live app's cache or update checks, and vice versa.
 // Shell files are network-first; live data always comes from network.
-const CACHE = "roadmate-design-r30";
+const CACHE = "roadmate-design-r31";
 const SHELL = ["./", "./index.html", "./manifest.json", "./icon.svg", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./favicon.png"];
 
 async function fetchNoStore(url) {
@@ -70,7 +70,7 @@ self.addEventListener("fetch", (e) => {
 
 // Push notifications (Phase 2 alert shifts). Payload carries help type,
 // offer and approximate distance only — never exact coordinates. The
-// redesign scope (/roadmate/) keeps its own subscription and declined
+// redesign scope (/roadmate/) keeps its own subscription and ignored
 // cache, isolated from the live app.
 function safeNotificationUrl(raw) {
   try {
@@ -112,7 +112,7 @@ self.addEventListener("push", (e) => {
     vibrate: [250, 100, 250, 100, 400],
     actions: data.kind === "call" ? [] : data.requestId ? [
       { action: "accept", title: "Accept" },
-      { action: "ignore", title: "Decline" }
+      { action: "ignore", title: "Ignore" }
     ] : [],
     data: { url: safeNotificationUrl(data.url), requestId: data.requestId || null, kind: data.kind || null }
   })]));
@@ -133,7 +133,7 @@ self.addEventListener("notificationclick", (e) => {
   }
   const target = safeNotificationUrl(path);
   if (action === "ignore") {
-    // One-tap silent decline: do not open the app. Remember the declined
+    // One-tap silent ignore: do not open the app. Remember the ignored
     // id on-device so it never re-pops; nothing is sent to the server.
     e.waitUntil((async () => {
       try {

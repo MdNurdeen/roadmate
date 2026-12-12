@@ -242,6 +242,31 @@ Login uses the real RoadMate accounts.
   when dragged away. An invisible 3px halo keeps the tap target
   at 48px.
 
+- **r31 — Decline removed, Ignore instead (Noor, Dec 12
+  17:11–17:13 AST):** Noor's r29 screenshot showed the Offers
+  card buttons broken (Accept a narrow oval, Decline a thin
+  circle, Map huge/off-edge — `.btn` is `width:100%` and the
+  old `flex:none` Map button claimed the whole card). Noor
+  clarified the break was the 3-button state, then decided:
+  remove Decline totally. Incoming offer sheet is now
+  **Accept + Ignore** (Ignore dismisses the sheet, stops the
+  beep, offer stays in Offers still acceptable, never beeps
+  again); Offers list card is **Accept + Map** only, explicit
+  flex-basis:0 shares (Accept 1.5, Map 1) with `width:auto`,
+  equal height inside the card at 320–430px. No Decline
+  anywhere in the offer flow: button, Declined pill, toasts,
+  terms/alert wording and the push-notification action
+  (now "Ignore") all renamed; call Decline is untouched.
+  Ignored-offer behaviour kept via the single suppressed set;
+  legacy `rdm_declined_offers` storage and the notification
+  ignore cache are merged in so previously declined offers
+  stay quiet. Audit of the same button-row pattern elsewhere:
+  `.btn-row`, incoming/safety/photo/call rows already use
+  flex-basis:0, active-actions is grid (hardened to
+  `minmax(0,1fr)`), Unblock already `width:auto` — the offer
+  Map button was the only identical case. r29 mic/audio and
+  r30 sound-pill removal untouched.
+
 - **r30 — sound on by default, no enable pill:** Noor confirmed
   (Dec 12, 17:09 AST) call/mic works in r29; remaining issue was
   the black "Tap to enable sound" pill on every offer, overlapping
