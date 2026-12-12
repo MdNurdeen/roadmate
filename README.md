@@ -153,3 +153,30 @@ Login uses the real RoadMate accounts.
   tappable when off and explain with a toast instead of looking dead;
   offer amount inputs shrink on narrow phones; profile stat cards
   tighten on small screens; long call names wrap.
+
+- **r19 — desktop column + audit polish + full-screen map to the top:**
+  the app is one centred 480px column on larger screens (home/header/
+  map, sheets, drawer aligned to the column edge, bottom tab, auth,
+  trip viewer, photo adjust), with hairline side borders and a deeper
+  backdrop past 521px; phone layout under 480px is unchanged. Offers/
+  Help/locate-me margins are symmetric 16px. Toasts sit higher so they
+  never cover sheet action buttons (GO LIVE). History Cancelled badge
+  is muted red-outline (Resolved stays lime). Offers empty states are
+  centred icon + title + short text. Blocked drivers sit in a matching
+  profile card. Profile photo controls are one uniform button row
+  (Change / Adjust / Remove) and the edit avatar + crop circle use the
+  single lime ring. Sidebar rows are uniform 72px with one-line
+  subtitles and stronger chevrons/icons. Sheet close ✕ is a 48px
+  bordered circle and the drag handle is thicker/darker. Home content
+  has bottom padding so "How RoadMate works" scrolls fully above the
+  bottom bar. Full-screen map is edge-to-edge: the map container is
+  fixed inset:0 at 100dvh (no header cut/gap at the top), Offers/Help
+  float over it with safe-area top padding, GO LIVE/locate-me sit
+  above the bottom tab, Home stays in the bottom tab; no close/expand
+  box, no zoom buttons, map attribution moved bottom-left clear of
+  locate-me. Home (non-full) map unchanged.
+  Extra judged tweaks in r19: faint text darkened for contrast,
+  chevrons uniform muted/bold everywhere, plain empty states centred,
+  chat/matched avatars get the same single lime ring, map pin name
+  labels slightly larger, lime-soft text selection and thin
+  sheet/drawer/chat scrollbars on desktop.

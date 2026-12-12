@@ -14,9 +14,9 @@
 :root{
   --ink:#101613;--ink-2:#1e2a26;--paper:#f7f8f4;--surface:#fff;
   --lime:#b6e62e;--lime-ink:#3f5c00;--lime-soft:#eff8da;
-  --muted:#5e6c66;--faint:#8b9791;--line:#e3e8df;--red:#d92323;
+  --muted:#5e6c66;--faint:#68766e;--line:#e3e8df;--red:#d92323;
   --green:#1d9e57;--amber:#b45309;--amber-bg:#fdf3d7;
-  --tab-h:76px;--safe-b:env(safe-area-inset-bottom,0px);
+  --tab-h:76px;--safe-b:env(safe-area-inset-bottom,0px);--app-w:480px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
@@ -53,7 +53,7 @@ h2{font-size:22px;font-weight:800;letter-spacing:-.01em;margin:0}
   animation:spin .7s linear infinite;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 /* auth */
-#view-auth{max-width:480px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) 20px 32px}
+#view-auth{max-width:var(--app-w);margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) 20px 32px}
 #view-auth .wordmark{margin-bottom:40px}
 #view-auth h1{margin-bottom:8px}
 #view-auth .lede{color:var(--muted);margin:0 0 28px}
@@ -80,7 +80,9 @@ h2{font-size:22px;font-weight:800;letter-spacing:-.01em;margin:0}
 .terms-check input{width:24px;height:24px;flex:none;margin:0;accent-color:var(--ink)}
 .terms-check a{color:var(--lime-ink);font-weight:700}
 .sticky-actions{position:sticky;bottom:calc(12px + var(--safe-b));margin-top:24px}
-/* header + home */
+/* header + home: one centred app column (480px) on larger screens;
+   phone layout is unchanged (column = full width under 480px) */
+#view-home{max-width:var(--app-w);margin:0 auto}
 header{position:relative;z-index:600;display:grid;grid-template-columns:48px 1fr 48px;align-items:center;width:100%;max-width:100vw;
   padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px;background:var(--paper);box-shadow:none}
 header .icon-btn{width:44px;height:44px}
@@ -98,7 +100,7 @@ header .wordmark .app-version{font-size:11px;line-height:1.15}
 #map-wrap{position:relative;height:55dvh;min-height:340px;background:#e8ece4}
 #map{position:absolute;inset:0;z-index:1}
 .leaflet-tile-pane{filter:saturate(.55) brightness(1.06) contrast(.94)}
-.leaflet-control-attribution{font-size:8px!important;line-height:1.3;background:rgba(255,255,255,.55)!important;color:#8a8a8a!important;padding:0 4px!important}
+.leaflet-control-attribution{box-shadow:none!important;font-size:8px!important;line-height:1.3;background:rgba(255,255,255,.55)!important;color:#8a8a8a!important;padding:0 4px!important}
 .leaflet-control-attribution a{color:#777!important}
 .map-pill{position:absolute;z-index:500;height:48px;padding:0 16px;border-radius:999px;
   display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;
@@ -110,31 +112,34 @@ header .wordmark .app-version{font-size:11px;line-height:1.15}
   background:var(--ink);color:var(--lime);letter-spacing:.02em;white-space:nowrap}
 #btn-golive:active{transform:translateX(-50%) scale(.99)}
 #btn-golive .live-dot{width:9px;height:9px;border-radius:50%;background:var(--lime);flex:none}
-#btn-recenter{position:absolute;z-index:500;right:12px;bottom:16px;width:48px;height:48px;border-radius:50%;
+#btn-recenter{position:absolute;z-index:500;right:16px;bottom:16px;width:48px;height:48px;border-radius:50%;
   background:var(--surface);border:1.5px solid var(--line);display:grid;place-items:center;box-shadow:none!important}
 #btn-recenter svg{width:22px;height:22px}
 body.map-full header,body.map-full .home-below{display:none}
-body.map-full #map-wrap{height:calc(100dvh - var(--tab-h) - var(--safe-b))}
-body.map-full #btn-recenter{bottom:16px}
-.home-below{max-width:640px;margin:0 auto;padding:4px 20px 28px}
+body.map-full #map-wrap{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:min(var(--app-w),100%);height:100dvh;z-index:600;margin:0}
+body.map-full #btn-offers,body.map-full #btn-help{top:calc(16px + env(safe-area-inset-top,0px))}
+body.map-full #btn-golive{bottom:calc(var(--tab-h) + var(--safe-b) + 16px)}
+body.map-full #btn-recenter{bottom:calc(var(--tab-h) + var(--safe-b) + 16px)}
+body.map-full .leaflet-control-attribution{margin-bottom:calc(var(--tab-h) + var(--safe-b))}
+.home-below{max-width:100%;margin:0 auto;padding:4px 20px calc(var(--tab-h) + 32px + var(--safe-b))}
 .alert-line{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:16px 0;
   border-bottom:1px solid var(--line);font-size:15px}
 .alert-line svg{width:22px;height:22px;flex:none;color:var(--muted)}
-.alert-line .chev{margin-left:auto;color:var(--faint);font-size:20px;flex:none}
+.alert-line .chev{margin-left:auto;color:var(--muted);font-size:22px;font-weight:700;flex:none}
 .plain{padding:18px 0 0}
 .plain p{margin:6px 0 0;color:var(--muted);font-size:15px}
 .plain ol{margin:8px 0 0;padding-left:22px;color:var(--muted);font-size:15px}
 .plain li{margin:4px 0}
 /* pin: 40px lime circle, sleek 1.5px ink outline, black car, pill half-overlap */
-.pin-wrap{width:76px;display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.pin-wrap{width:84px;display:flex;flex-direction:column;align-items:center;pointer-events:none}
 .pin-circle{position:relative;width:40px;height:40px;border-radius:50%;background:var(--lime);
   border:1.5px solid var(--ink);display:grid;place-items:center;flex:none}
 .pin-circle svg{width:32px;height:auto;display:block}
 .pin-signal{position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;
   background:var(--green);border:2px solid #fff}
 .pin-signal.offline{background:#9aa5a0}
-.pin-label{margin-top:-8px;max-width:76px;padding:2px 8px;border-radius:999px;background:var(--ink);
-  color:#fff;font-size:9.5px;font-weight:800;letter-spacing:.03em;white-space:nowrap;
+.pin-label{margin-top:-8px;max-width:84px;padding:2px 8px;border-radius:999px;background:var(--ink);
+  color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.03em;white-space:nowrap;
   overflow:hidden;text-overflow:ellipsis;position:relative;z-index:1}
 .pin-circle.need{background:var(--lime);animation:pinpulse 1.1s ease-in-out infinite}
 .pin-label.need{background:var(--red)}
@@ -142,7 +147,7 @@ body.map-full #btn-recenter{bottom:16px}
   70%{box-shadow:0 0 0 2px var(--red),0 0 0 13px rgba(217,35,35,0)}
   100%{box-shadow:0 0 0 2px var(--red),0 0 0 3px rgba(217,35,35,0)}}
 /* bottom tab */
-#bottom-tab{position:fixed;left:0;right:0;bottom:0;z-index:700;background:var(--ink);color:#fff;
+#bottom-tab{position:fixed;left:0;right:0;bottom:0;width:min(var(--app-w),100%);margin-inline:auto;z-index:700;background:var(--ink);color:#fff;
   padding-bottom:var(--safe-b);box-shadow:none}
 #bottom-tab .tab-line{height:3px;background:rgba(255,255,255,.14);overflow:hidden;position:relative}
 #bottom-tab.online .tab-line{background:transparent}
@@ -167,18 +172,20 @@ body.map-full #btn-home-tab{visibility:visible;pointer-events:auto}
 /* sheets + drawer */
 .scrim{position:fixed;inset:0;z-index:800;background:rgba(16,22,19,.45);opacity:0;pointer-events:none;transition:opacity .25s}
 .scrim.open{opacity:1;pointer-events:auto}
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:810;background:var(--surface);
+.sheet{position:fixed;left:0;right:0;bottom:0;width:min(var(--app-w),100%);margin-inline:auto;z-index:810;background:var(--surface);
   border-radius:22px 22px 0 0;padding:12px 20px calc(20px + var(--safe-b));
   max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;transform:translateY(105%);transition:transform .26s ease-out;
   border-top:1.5px solid var(--line)}
 .sheet.open{transform:none}
 .sheet.dragging{transition:none}
-.sheet .grab{width:72px;height:26px;margin:-10px auto 2px;position:relative;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-.sheet .grab::after{content:"";position:absolute;left:14px;right:14px;top:10px;height:5px;
-  border-radius:999px;background:var(--line)}
+.sheet .grab{width:88px;height:28px;margin:-10px auto 2px;position:relative;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.sheet .grab::after{content:"";position:absolute;left:20px;right:20px;top:11px;height:6px;
+  border-radius:999px;background:#aebbb1}
 .sheet-head>div{min-width:0}
 .sheet-head{display:flex;align-items:flex-start;gap:12px;padding-right:52px;position:relative;margin-bottom:6px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-.sheet-head .icon-btn{position:absolute;right:-8px;top:-10px}
+.sheet-head .icon-btn{position:absolute;right:-6px;top:-8px;width:48px;height:48px;font-size:19px;font-weight:700;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:50%}
+#btn-close-chat,#btn-nav-close{width:48px;height:48px;font-size:19px;font-weight:700}
+#btn-close-chat{background:var(--paper);border:1.5px solid var(--line);border-radius:50%}
 .sheet .lead{color:var(--muted);margin:0 0 16px;font-size:15px}
 .row{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:10px 0;text-align:left;
   border-bottom:1px solid var(--line);font-size:16px}
@@ -188,10 +195,10 @@ body.map-full #btn-home-tab{visibility:visible;pointer-events:auto}
 .row .row-icon svg{width:21px;height:21px}
 .row .grow{flex:1;min-width:0}
 .row .row-sub{display:block;font-size:14px;color:var(--muted);margin-top:1px}
-.row .chev{color:var(--faint);font-size:20px;flex:none}
+.row .chev{color:var(--muted);font-size:22px;font-weight:700;flex:none}
 .row .badge{min-width:26px;height:26px;padding:0 7px;border-radius:999px;background:var(--lime);
   color:var(--ink);display:grid;place-items:center;font-size:13px;font-weight:800}
-#drawer{position:fixed;top:0;bottom:0;left:0;z-index:820;width:min(320px,86vw);background:var(--paper);
+#drawer{position:fixed;top:0;bottom:0;left:max(0px,calc(50% - var(--app-w)/2));z-index:820;width:min(320px,86vw);background:var(--paper);
   transform:translateX(-105%);transition:transform .26s ease-out;overflow-y:auto;
   display:flex;flex-direction:column;padding:0;
   border-right:1.5px solid var(--line)}
@@ -220,8 +227,12 @@ body.map-full #btn-home-tab{visibility:visible;pointer-events:auto}
 #drawer .drawer-sec>h3{font-size:12.5px;font-weight:700;letter-spacing:.06em;
   text-transform:uppercase;color:var(--muted);margin:0 4px 8px}
 #drawer .drawer-card{border:1.5px solid var(--line);border-radius:16px;overflow:hidden;background:var(--surface)}
-#drawer .row{min-height:62px;padding:10px 14px}
+#drawer .row{height:72px;min-height:72px;padding:10px 14px}
+#drawer .row strong{white-space:nowrap}
+#drawer .row .row-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#drawer .row .chev{color:var(--muted);font-size:22px;font-weight:700}
 #drawer .row .row-icon{width:42px;height:42px}
+#drawer .row .row-icon svg{width:23px;height:23px}
 #drawer .row strong{font-size:15.5px}
 #drawer .drawer-logout{margin-top:auto;padding-top:6px}
 #drawer .drawer-logout .row{border:1.5px solid var(--red);border-radius:16px;background:var(--surface)}
@@ -243,9 +254,15 @@ body.map-full #btn-home-tab{visibility:visible;pointer-events:auto}
 .driver-row:last-child{border-bottom:0}
 .driver-row .grow{flex:1;min-width:0}
 .driver-row .dist{flex:none;font-weight:800;font-variant-numeric:tabular-nums}
+.live-pill.cancelled{background:var(--paper);border:1.5px solid #e0aaaa;color:#9b2c2c}
 .live-pill{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--lime-soft);
   color:var(--lime-ink);font-size:12px;font-weight:800;vertical-align:2px}
-.empty{padding:24px 0 8px;color:var(--muted);font-size:15px}
+.empty{padding:28px 16px;text-align:center;color:var(--muted);font-size:15px}
+.empty-state{text-align:center;padding:36px 24px 28px;color:var(--muted)}
+.empty-state .empty-icon{width:64px;height:64px;margin:0 auto 16px;border-radius:50%;background:var(--lime-soft);color:var(--lime-ink);display:grid;place-items:center}
+.empty-state .empty-icon svg{width:30px;height:30px}
+.empty-state strong{display:block;color:var(--ink);font-size:17px;margin-bottom:6px}
+.empty-state p{margin:0 auto;max-width:320px;font-size:14.5px;line-height:1.5}
 .empty p{margin:0 0 8px}
 .terms-body{font-size:16px;line-height:1.55}
 .terms-body h3{font-size:17px;margin:22px 0 6px}
@@ -254,7 +271,7 @@ body.map-full .toast{bottom:calc(var(--tab-h) + var(--safe-b) + 76px)}
 /* r14: routine feedback is a small subtle pill only — never a big pop-up,
    no overlay/scrim, never blocks taps, one at a time, auto-dismisses */
 .toast{position:fixed;left:50%;transform:translateX(-50%);z-index:900;width:max-content;
-  max-width:min(86vw,360px);bottom:calc(var(--tab-h) + var(--safe-b) + 12px);
+  max-width:min(86vw,360px);bottom:calc(var(--tab-h) + var(--safe-b) + 68px);
   background:rgba(16,22,19,.92);color:#fff;padding:8px 14px;border-radius:999px;
   font-size:13.5px;line-height:1.3;font-weight:600;text-align:center;pointer-events:none;
   animation:toast-in .18s ease-out}
@@ -346,7 +363,7 @@ body.map-full #nav-banner{top:calc(76px + env(safe-area-inset-top,0px))}
 .active-actions .wide{grid-column:1/-1}
 .update-card{background:var(--ink);color:#fff;border-radius:16px;padding:18px;margin-top:14px;text-align:center}
 .update-card .offer-amount{font-size:36px}.update-card .offer-amount input{width:min(150px,46vw)}
-#nav-banner{position:fixed;left:12px;right:12px;top:calc(136px + env(safe-area-inset-top,0px));z-index:760;background:var(--ink);color:#fff;border-radius:20px;padding:16px 18px;display:flex;gap:16px;align-items:center}
+#nav-banner{position:fixed;left:0;right:0;width:min(calc(var(--app-w) - 24px),calc(100% - 24px));margin-inline:auto;top:calc(136px + env(safe-area-inset-top,0px));z-index:760;background:var(--ink);color:#fff;border-radius:20px;padding:16px 18px;display:flex;gap:16px;align-items:center}
 #nav-banner .arrow{font-size:38px;line-height:1;color:var(--lime);flex:none;width:48px;text-align:center}
 #nav-banner .grow{flex:1;min-width:0;overflow-wrap:anywhere}#nav-banner strong{font-size:19px;line-height:1.25;display:block}
 #nav-banner .small{color:rgba(255,255,255,.76)}
@@ -360,7 +377,7 @@ body.map-full #nav-banner{top:calc(76px + env(safe-area-inset-top,0px))}
 .chat-msg{max-width:82%;padding:11px 14px;border-radius:16px;margin:8px 0;white-space:pre-wrap;word-break:break-word}
 .chat-msg.me{margin-left:auto;background:var(--lime-soft);border-bottom-right-radius:5px}
 .chat-msg.them{background:var(--surface);border:1.5px solid var(--line);border-bottom-left-radius:5px}
-#view-trip{max-width:720px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) 20px 32px}
+#view-trip{max-width:var(--app-w);margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) 20px 32px}
 #trip-map{height:58dvh;min-height:360px;border-radius:22px;overflow:hidden;background:#e8ece4;margin-top:18px}
 .safety-actions{display:flex;gap:12px;margin-top:18px}.safety-actions .btn{flex:1}
 
@@ -371,7 +388,7 @@ body.map-full #nav-banner{top:calc(76px + env(safe-area-inset-top,0px))}
 .sheet.full .grab{display:none}
 .chat-head{display:flex;align-items:center;gap:12px;padding:4px 0 14px;border-bottom:1px solid var(--line)}
 .chat-head-main{display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left;padding:0}
-.chat-head-main .avatar{width:48px;height:48px;font-size:19px}
+.chat-head-main .avatar{width:48px;height:48px;font-size:19px;border:2px solid var(--lime)}
 .chat-head-name{display:block;font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #chat-list{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 2px;display:flex;flex-direction:column}
 .chat-row{display:flex;flex-direction:column;margin:4px 0}
@@ -390,7 +407,7 @@ body.map-full #nav-banner{top:calc(76px + env(safe-area-inset-top,0px))}
 /* r14: matched card chat+call is one clean combined icon, no text,
    on the right of the driver name/rating row, vertically centred */
 .matched-row{display:flex;align-items:center;gap:10px}
-.matched-row .avatar{width:48px;height:48px;font-size:19px}
+.matched-row .avatar{width:48px;height:48px;font-size:19px;border:2px solid var(--lime)}
 #matched-driver{flex:1;min-width:0}
 #btn-open-chat{position:relative;flex:none;width:54px;height:54px;border-radius:50%;
   background:var(--surface);border:1.5px solid var(--line);display:grid;place-items:center;color:var(--ink)}
@@ -471,7 +488,7 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
 .prof-row .pr-label{display:block;font-size:13px;font-weight:700;color:var(--muted)}
 .prof-row .pr-value{display:block;font-size:16px;font-weight:600;overflow-wrap:anywhere}
 .prof-row .pr-sub{display:block;font-size:13.5px;color:var(--muted);margin-top:1px}
-.prof-row .chev{color:var(--faint);font-size:20px;flex:none}
+.prof-row .chev{color:var(--muted);font-size:22px;font-weight:700;flex:none}
 .prof-note{display:flex;gap:11px;align-items:flex-start;background:var(--lime-soft);padding:13px 14px;font-size:13.5px;color:#43524b}
 .prof-note svg{width:20px;height:20px;flex:none;color:var(--lime-ink);margin-top:1px}
 .prof-help-grid{display:flex;flex-wrap:wrap;gap:10px}
@@ -479,13 +496,17 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
 .prof-help-chip svg{width:19px;height:19px;color:var(--lime-ink);flex:none}
 .profile-email{font-size:clamp(12px,3.4vw,14px);line-height:1.35;overflow-wrap:anywhere}
 @media (max-width:360px){.profile-stat{padding:12px;gap:10px}.profile-stat .ps-icon{width:36px;height:36px}.profile-hero{gap:12px;padding:16px}.profile-hero .avatar{width:64px;height:64px;font-size:26px}.profile-hero-name{font-size:20px}}
-.photo-edit{display:flex;align-items:center;gap:16px;margin:6px 0 18px}
-.photo-edit>div:last-child{min-width:0}
-.photo-edit .avatar{width:72px;height:72px;font-size:28px}
-#photo-adjust{position:fixed;inset:0;z-index:1000;background:var(--paper);display:flex;flex-direction:column;align-items:center;padding:20px 20px calc(20px + env(safe-area-inset-bottom));overflow-y:auto}
+.photo-edit{margin:6px 0 18px}
+.photo-top{display:flex;align-items:center;gap:16px;margin-bottom:14px}
+.photo-top .small{min-width:0}
+.photo-edit .avatar{width:72px;height:72px;font-size:28px;border:2px solid var(--lime)}
+.photo-actions{display:flex;gap:10px}
+.photo-actions .btn{flex:1 1 0;min-width:0;min-height:48px;padding:8px 6px;font-size:14px;white-space:nowrap}
+.photo-actions .btn.danger{color:var(--red)}
+#photo-adjust{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:min(var(--app-w),100%);z-index:1000;background:var(--paper);display:flex;flex-direction:column;align-items:center;padding:20px 20px calc(20px + env(safe-area-inset-bottom));overflow-y:auto}
 #photo-adjust.hidden{display:none}
 #photo-adjust h2{margin:8px 0 4px}
-#crop-view{position:relative;width:min(78vw,300px);height:min(78vw,300px);border-radius:50%;overflow:hidden;flex:none;margin:18px 0 6px;background:var(--ink-2);touch-action:none;cursor:grab;border:2px solid var(--line)}
+#crop-view{position:relative;width:min(78vw,300px);height:min(78vw,300px);border-radius:50%;overflow:hidden;flex:none;margin:18px 0 6px;background:var(--ink-2);touch-action:none;cursor:grab;border:2px solid var(--lime)}
 #crop-view:active{cursor:grabbing}
 #crop-img{position:absolute;left:0;top:0;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
 .crop-zoom{display:flex;align-items:center;gap:12px;width:min(88vw,340px)}
@@ -496,10 +517,17 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
 .chip-grid{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 16px}
 .chip{min-height:48px;padding:10px 16px;border-radius:999px;background:var(--surface);border:1.5px solid var(--line);font-weight:700}
 .chip.sel{background:var(--lime-soft);border-color:var(--lime-ink);color:var(--lime-ink)}
-.blocked-row{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.blocked-row{display:flex;align-items:center;gap:14px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.blocked-row:last-child{border-bottom:0}
+.blocked-card .empty{padding:18px 14px}
 .blocked-row .grow{flex:1;min-width:0}
 :focus-visible{outline:3px solid var(--lime-ink);outline-offset:2px}
+::selection{background:var(--lime-soft)}
+.sheet,#drawer,#chat-list{scrollbar-width:thin;scrollbar-color:#c3cec5 transparent}
 @media (prefers-reduced-motion:reduce){.call-avatar.ringing .avatar,#btn-call-record.recording .rec-core,#btn-avatar.need img,#btn-avatar.need .avatar-letter{animation:none}}
+@media (min-width:521px){body{background:#ecefe8}
+  #view-home,#view-auth,.sheet,#bottom-tab{border-left:1.5px solid var(--line);border-right:1.5px solid var(--line)}
+  #view-auth{background:var(--paper);min-height:100dvh}}
 @media (prefers-reduced-motion:reduce){
   .pin-circle.need{animation:none;background:var(--lime);box-shadow:0 0 0 2.5px var(--red)}
   #bottom-tab.online .tab-line i{animation:none;width:100%}
@@ -835,11 +863,14 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
     <button class="icon-btn" data-close-sheet type="button" aria-label="Close">✕</button></div>
   <div id="profile-body"></div>
   <div id="profile-edit" class="hidden">
-    <div class="photo-edit"><div class="avatar" id="edit-photo-preview">?</div>
-      <div><button class="btn secondary" id="btn-photo-pick" type="button" style="width:auto;padding:10px 18px">Add / change photo</button>
-      <button class="quiet hidden" id="btn-photo-adjust" type="button" style="justify-content:flex-start;width:auto">Adjust photo</button>
-      <button class="quiet" id="btn-photo-remove" type="button" style="justify-content:flex-start;width:auto">Remove photo</button>
-      <div class="small">Optional. Other drivers see your photo so they can recognise you.</div></div></div>
+    <div class="photo-edit">
+      <div class="photo-top"><div class="avatar" id="edit-photo-preview">?</div>
+      <div class="small">Optional. Other drivers see your photo so they can recognise you.</div></div>
+      <div class="photo-actions">
+      <button class="btn secondary" id="btn-photo-pick" type="button">Change</button>
+      <button class="btn secondary hidden" id="btn-photo-adjust" type="button">Adjust</button>
+      <button class="btn secondary danger" id="btn-photo-remove" type="button">Remove</button>
+      </div></div>
     <input type="file" id="edit-photo-file" accept="image/*" class="hidden">
     <div class="field"><label for="edit-name">Your first name</label><input type="text" id="edit-name"></div>
     <div class="field"><label for="edit-platform">You drive for</label>
@@ -853,8 +884,9 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
     <button class="quiet" id="btn-cancel-edit" type="button">Cancel</button>
   </div>
   <div class="set-sec" id="profile-blocked-sec"><h3>Blocked drivers</h3>
-    <p class="small" style="margin:0">Blocked drivers cannot match or chat with you, and you will not see each other's offers.</p>
-    <div id="blocked-list"><div class="empty"><p>Loading blocked drivers…</p></div></div></div>
+    <div class="prof-card blocked-card">
+    <div class="prof-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 5 6v5.5c0 4.4 2.9 7.4 7 9 4.1-1.6 7-4.6 7-9V6z"/><path d="m9 11.8 2.2 2.2L15.5 9.7"/></svg><span>Blocked drivers cannot match or chat with you, and you will not see each other's offers.</span></div>
+    <div id="blocked-list"><div class="empty"><p>Loading blocked drivers…</p></div></div></div></div>
   <div class="set-actions" id="profile-actions">
     <button class="btn destructive" id="btn-profile-logout" type="button">Log out</button>
   </div>
@@ -964,7 +996,7 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r18";
+const APP_VERSION="r19";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 const HALIFAX=[44.6488,-63.5752];
@@ -1170,13 +1202,13 @@ function renderDrawer(){
      <span class="meta-pill rating">${icon("star")}${esc((profile&&profile.rating)||"New")}</span>
      <span class="meta-pill">${icon("hands")}${esc((profile&&profile.helps_given)||0)} helps given</span>`;
   const items=[
-    ["profile","My profile","Photo, vehicle, what you can help with",openProfile,0,"Menu"],
-    ["drivers","Drivers near you",live?nearbyRows.length+" live within "+(radiusKm===999?"any distance":radiusKm+" km"):"Go live to see who is near",openNearby,0,"Menu"],
-    ["offers","Offers",offersReachable()&&visibleOffers().length?visibleOffers().length+" near you right now":"",openOffersPanel,offersReachable()?visibleOffers().length:0,"Menu"],
-    ["history","Help History","",openHistory,0,"Menu"],
-    ["settings","App Settings","",openAppSettings,0,"App"],
-    ["refresh","Refresh RoadMate","Get the newest version",refreshApp,0,"App"],
-    ["logout","Log out","",()=>logout(),0,""]];
+    ["profile","My profile","Photo and vehicle",openProfile,0,"Menu"],
+    ["drivers","Drivers near you",live?nearbyRows.length+" live within "+(radiusKm===999?"any distance":radiusKm+" km"):"Go live to see nearby",openNearby,0,"Menu"],
+    ["offers","Offers",offersReachable()&&visibleOffers().length?visibleOffers().length+" near you now":"No offers right now",openOffersPanel,offersReachable()?visibleOffers().length:0,"Menu"],
+    ["history","Help History","Past requests",openHistory,0,"Menu"],
+    ["settings","App Settings","Alerts, sound and more",openAppSettings,0,"App"],
+    ["refresh","Refresh RoadMate","Get newest version",refreshApp,0,"App"],
+    ["logout","Log out","Sign out of RoadMate",()=>logout(),0,""]];
   const rowHtml=(it,i)=>
     `<button type="button" class="row" data-drawer="${i}"><span class="row-icon">${icon(it[0])}</span>
      <span class="grow"><strong>${it[1]}</strong>${it[2]?`<span class="row-sub">${esc(it[2])}</span>`:""}</span>
@@ -1430,7 +1462,7 @@ function pinIcon(name,need,signal){
   return L.divIcon({className:"",iconSize:[52,50],iconAnchor:[26,20],html:pinHtml(name,need,signal)});}
 function initMap(){if(map||typeof L==="undefined")return;
   map=L.map("map",{zoomControl:false,attributionControl:true}).setView(myPos||HALIFAX,13);
-  map.attributionControl.setPrefix(false);
+  map.attributionControl.setPrefix(false);map.attributionControl.setPosition("bottomleft");
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
     {maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
   map.on("moveend zoomend",scheduleAutoCenter);
@@ -1558,11 +1590,10 @@ function renderLive(){
   tab.classList.toggle("finding",finding);
   tab.classList.toggle("matched",matched);
   $("#btn-avatar").classList.toggle("need",finding&&!iAmHelper);
-  const helpBtn=$("#btn-help"),helpFloat=$("#btn-help-float");
-  [helpBtn,helpFloat].forEach(b=>{if(!b)return;b.classList.toggle("finding",finding);b.classList.toggle("matched",matched);});
+  const helpBtn=$("#btn-help");
+  if(helpBtn){helpBtn.classList.toggle("finding",finding);helpBtn.classList.toggle("matched",matched);}
   const helpLabel=$("#help-label");if(helpLabel)helpLabel.textContent=finding?"Finding…":matched?(iAmHelper?"Helping now":"Help coming"):"Help";
   if(helpBtn)helpBtn.setAttribute("aria-label",finding?"Finding helper":matched?(iAmHelper?"Helping now":"Help is on the way"):"I need help");
-  if(helpFloat)helpFloat.textContent=finding?"Finding helper…":matched?(iAmHelper?"Helping now":"Help is on the way"):"Help";
   $("#tab-title").textContent=finding?"Finding helper…":matched?(iAmHelper?"Helping now":"Help is on the way")
     :live?(fresh?"You're online":"You're online · reconnecting"):"You're offline";
   $("#tab-sub").textContent=finding?"Tap to see your request"
@@ -1814,18 +1845,18 @@ function renderIncoming(o){
        <div style="color:rgba(255,255,255,.78)">${esc(name)} · ${kmText(o.km)}</div>
        <div class="incoming-amount">$${esc(o.offer_amount??0)} offer</div></div></div>`
     +(o.note&&need!==o.note?`<p style="margin:8px 0 0;color:rgba(255,255,255,.85)">“${esc(o.note)}”</p>`:"");}
+function offersEmpty(title,text){return `<div class="empty-state"><div class="empty-icon">${icon("offers")}</div><strong>${title}</strong><p>${text}</p></div>`;}
 function renderOffers(){
   const el=$("#offers-body");if(!el)return;
   if(!offersReachable()){
-    el.innerHTML=`<div class="empty">
-      <p>Offers are hidden while you are offline with Alert shift off.</p>
-      <p>Tap GO LIVE on the map, or turn on Alert shift, and nearby help requests will appear here. Your own request never appears as your own offer.</p></div>`;
+    el.innerHTML=offersEmpty("Offers are hidden while you're offline",
+      "Tap GO LIVE on the map, or turn on Alert shift, and nearby help requests will appear here. Your own request never appears as your own offer.");
     return;}
   const rows=visibleOffers();
   const notes=(offersLoadError?`<div class="offers-note" role="alert">${esc(offersLoadError)}</div>`:"")
     +(ownOpenOffer&&!rows.length
-      ?`<div class="empty"><p>Your own open request is not shown as an offer here.</p>
-        <p>Other drivers see it in their Offers. It will disappear from here when it is taken, cancelled, or expired.</p></div>`:"");
+      ?offersEmpty("Your request is live",
+        "Your own open request is not shown as an offer here. Other drivers see it in their Offers."):"");
   el.innerHTML=rows.length?notes+rows.map(o=>{
     const declined=declinedOffers.has(o.id);
     const name=o._requester?o._requester.first_name:"Nearby driver";
@@ -1842,8 +1873,8 @@ function renderOffers(){
         <button class="btn" type="button" data-accept="${esc(o.id)}">Accept</button>
         ${declined?"":`<button class="btn secondary" type="button" data-decline="${esc(o.id)}">Decline</button>`}
       </div></article>`;}).join("")
-    :notes||`<div class="empty"><p>No offers near you right now.</p>
-      <p>When a driver near you asks for help, the request will appear here with the distance and the cash offer. Declining is silent and never affects your rating.</p></div>`;
+    :notes||offersEmpty("No offers near you right now",
+      "When a driver near you asks for help, the request will appear here with the distance and the cash offer.");
   el.querySelectorAll("[data-accept]").forEach(b=>
     b.addEventListener("click",()=>acceptOffer(b.dataset.accept,b)));
   el.querySelectorAll("[data-decline]").forEach(b=>
@@ -2365,7 +2396,7 @@ async function pollTripShare(token){
   $("#trip-map").classList.remove("hidden");
   if(!tripMap&&typeof L!=="undefined"){
     tripMap=L.map("trip-map",{zoomControl:false,attributionControl:true}).setView(pos,15);
-    tripMap.attributionControl.setPrefix(false);
+    tripMap.attributionControl.setPrefix(false);tripMap.attributionControl.setPosition("bottomleft");
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
       {maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(tripMap);}
   if(tripMap){
@@ -2455,7 +2486,7 @@ function renderHistory(){
     return `<button type="button" class="hist-row" data-hist="${i}">
       ${avatarHtml(r._otherProfile||{first_name:r._otherName})}
       <span class="grow" style="flex:1;min-width:0"><strong>${esc(r._otherName)}</strong>
-      <span class="live-pill">${r.status==="resolved"?"Resolved":"Cancelled"}</span>
+      <span class="live-pill${r.status==="resolved"?"":" cancelled"}">${r.status==="resolved"?"Resolved":"Cancelled"}</span>
       <span class="small" style="display:block">${esc(r.help_type)} · agreed offer $${esc(r.offer_amount??0)}</span>
       <span class="small" style="display:block">${esc(when)}</span></span>
       <span class="chev" aria-hidden="true">›</span></button>`;}).join("");
@@ -2913,7 +2944,7 @@ function chatMsgHtml(m,receipt){
   return `<div class="chat-row ${me?"me":"them"}"><div class="chat-msg ${me?"me":"them"}">${esc(m.body)}</div>${when?`<span class="chat-time">${esc(when)}</span>`:""}${rc}</div>`;}
 function updateUnreadBadge(){
   const b=$("#chat-badge");if(b){b.textContent=unread;b.classList.toggle("hidden",!unread);}
-  ["#btn-help","#btn-help-float"].forEach(sel=>{const el=$(sel);if(!el)return;
+  ["#btn-help"].forEach(sel=>{const el=$(sel);if(!el)return;
     el.classList.toggle("has-unread",!!unread);el.dataset.unread=unread;});}
 function renderChat(){
   const list=$("#chat-list");if(!list)return;
