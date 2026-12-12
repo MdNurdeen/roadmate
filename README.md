@@ -1,0 +1,49 @@
+# RoadMate — redesign (new repository)
+
+Whole-app design rebuild, approved by Noor on Dec 12, 2026.
+Design list: [DESIGN.md](DESIGN.md) — how everything looks and works.
+
+The current live app (`MdNurdeen/neardriver`) stays untouched while this
+redesign is built and proven separately. Same engine: same Supabase
+backend, accounts, presence, profiles, Terms, Cloudflare TURN calls and
+push — no backend migration, no new secrets (public anon key only).
+
+## Version
+
+Redesign builds use their own series: **r1**, r2, …
+Version label beside the RoadMate name matches the build; service-worker
+cache is `roadmate-design-rN`, isolated from the live app.
+
+## Phases
+
+- **Phase 0 — shell/auth (r1):** design tokens, header/bottom-tab/sheet
+  primitives, login, 2-step register, Terms & Privacy + acceptance gate,
+  refresh/update machinery.
+- **Phase 1 — home/map/pin (r1):** Home layout, sleek 40px pin (lime
+  circle, 1.5px ink outline, black car, YOU/name pill half-overlapping,
+  online signal dot), GO LIVE / GO OFFLINE, bottom-tab states with
+  lime-only travelling line, online sheet, drawer, locate-me,
+  full-screen map, radius (2/5/10/15 km/All), drivers-near-you list and
+  driver card.
+- Phase 2 — Offers + Alert shift (next).
+- Phase 3 — Request + matched.
+- Phase 4 — Chat, call, directions, share trip, rating, history.
+- Phase 5 — Settings, profile, polish, accessibility pass.
+- Phase 6 — Cutover decision (only on Noor's word, after phone proof).
+
+Until their phase lands, Offers shows its empty state and Alert shift /
+I need help / Help History / App Settings say plainly that they arrive
+in a later phase — no dead taps, nothing fake.
+
+## Privacy (unchanged)
+
+Exact location is shared only while GO LIVE, and after accepting, only
+with the matched driver, only until the request ends. Presence stores
+only the approximate area (rounded to about 500 metres). Offline and
+alert-only drivers never appear as map pins. Vehicle plate is revealed
+only after a match. Declining is silent.
+
+## Run locally
+
+Any static server, e.g. `python3 -m http.server` in this folder.
+Login uses the real RoadMate accounts.

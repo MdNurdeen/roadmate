@@ -1,0 +1,1018 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101613">
+<title>RoadMate — Drivers Helping Drivers</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{
+  --ink:#101613;--ink-2:#1e2a26;--paper:#f7f8f4;--surface:#fff;
+  --lime:#b6e62e;--lime-ink:#3f5c00;--lime-soft:#eff8da;
+  --muted:#5e6c66;--faint:#8b9791;--line:#e3e8df;--red:#d92323;
+  --green:#1d9e57;--amber:#b45309;--amber-bg:#fdf3d7;
+  --tab-h:76px;--safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--paper);color:var(--ink);font-size:16px;line-height:1.45;
+  padding-bottom:calc(var(--tab-h) + var(--safe-b))}
+body.no-tab{padding-bottom:var(--safe-b)}
+.hidden{display:none!important}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit;
+  box-shadow:none!important;-webkit-appearance:none;appearance:none}
+button:active{transform:scale(.99)}
+button:disabled{opacity:.45;cursor:default}
+h1{font-size:28px;font-weight:800;letter-spacing:-.02em;margin:0}
+h2{font-size:22px;font-weight:800;letter-spacing:-.01em;margin:0}
+.small{font-size:14px;color:var(--muted)}
+.caption{font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.wordmark{font-size:20px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:baseline;gap:6px}
+.wordmark .dot{width:8px;height:8px;border-radius:50%;background:var(--lime);align-self:center;flex:none}
+.app-version{font-size:12px;font-weight:600;color:var(--faint)}
+/* buttons: one flat family, no glow, no shadow, ever */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:54px;
+  border-radius:999px;background:var(--ink);color:var(--lime);font-size:15.5px;font-weight:700;padding:0 20px}
+.btn.lime{background:var(--lime);color:var(--ink)}
+.btn.secondary{background:var(--surface);color:var(--ink);border:1.5px solid var(--line)}
+.btn.destructive{background:var(--surface);color:var(--red);border:1.5px solid var(--red)}
+.btn-row{display:flex;gap:12px}.btn-row .btn{flex:1}
+.quiet{display:flex;align-items:center;justify-content:center;min-height:48px;width:100%;
+  color:var(--lime-ink);font-weight:700;font-size:15px}
+.icon-btn{width:48px;height:48px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--ink)}
+.icon-btn svg{width:22px;height:22px}
+.spin{width:18px;height:18px;border-radius:50%;border:2.5px solid currentColor;border-top-color:transparent;
+  animation:spin .7s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* auth */
+#view-auth{max-width:480px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) 20px 32px}
+#view-auth .wordmark{margin-bottom:40px}
+#view-auth h1{margin-bottom:8px}
+#view-auth .lede{color:var(--muted);margin:0 0 28px}
+.field{margin-bottom:16px}
+.field label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px}
+.field input,.field select,.field textarea{width:100%;height:56px;padding:0 16px;font:inherit;color:var(--ink);
+  background:var(--surface);border:1.5px solid var(--line);border-radius:12px;outline:none}
+.field textarea{height:auto;min-height:56px;padding:14px 16px;resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--ink)}
+.pass-wrap{position:relative}
+.pass-wrap input{padding-right:72px}
+.pass-wrap button{position:absolute;right:6px;top:50%;transform:translateY(-50%);height:44px;padding:0 12px;
+  font-size:14px;font-weight:700;color:var(--lime-ink)}
+.field-err{font-size:14px;color:var(--red);margin-top:6px;font-weight:600}
+.status-line{font-size:14px;font-weight:600;text-align:center;margin:14px 0 0;color:var(--muted)}
+.status-line.err{color:var(--red)}
+.progress{height:6px;border-radius:999px;background:var(--line);overflow:hidden;margin:14px 0 24px}
+.progress i{display:block;height:100%;background:var(--lime);border-radius:999px;transition:width .25s ease}
+.chip-grid{display:flex;flex-wrap:wrap;gap:10px}
+.chip{min-height:48px;padding:10px 16px;border-radius:999px;background:var(--surface);
+  border:1.5px solid var(--line);font-weight:600;font-size:15px}
+.chip.sel{background:var(--lime-soft);border-color:var(--lime-ink);color:var(--lime-ink)}
+.terms-check{display:flex;gap:12px;align-items:flex-start;margin:20px 0;font-size:15px}
+.terms-check input{width:24px;height:24px;flex:none;margin:0;accent-color:var(--ink)}
+.terms-check a{color:var(--lime-ink);font-weight:700}
+.sticky-actions{position:sticky;bottom:calc(12px + var(--safe-b));margin-top:24px}
+/* header + home */
+header{position:relative;z-index:600;display:flex;align-items:center;gap:4px;
+  padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;background:var(--paper)}
+header .wordmark{margin-right:auto;padding-left:4px}
+#btn-help{height:48px;padding:0 16px;border-radius:999px;background:var(--ink);color:var(--lime);
+  font-weight:700;font-size:15px;flex:none}
+#btn-avatar{width:48px;height:48px;flex:none;border-radius:50%;background:var(--ink-2);color:var(--lime);
+  font-weight:800;font-size:18px;display:grid;place-items:center;overflow:hidden}
+#btn-avatar img{width:100%;height:100%;object-fit:cover}
+#map-wrap{position:relative;height:55dvh;min-height:340px;background:#e8ece4}
+#map{position:absolute;inset:0;z-index:1}
+.leaflet-tile-pane{filter:saturate(.55) brightness(1.06) contrast(.94)}
+.leaflet-control-attribution{font-size:8px!important;line-height:1.3;background:rgba(255,255,255,.55)!important;color:#8a8a8a!important;padding:0 4px!important}
+.leaflet-control-attribution a{color:#777!important}
+.map-pill{position:absolute;z-index:500;height:48px;padding:0 16px;border-radius:999px;
+  display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;
+  box-shadow:0 2px 10px rgba(16,22,19,.18)!important}
+#btn-offers{top:12px;left:12px;background:var(--surface);color:var(--ink)}
+#btn-offers .count{min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:var(--lime);
+  color:var(--ink);display:grid;place-items:center;font-size:13px;font-weight:800}
+#btn-golive{top:12px;right:12px;background:var(--ink);color:var(--lime);letter-spacing:.02em}
+#btn-golive .live-dot{width:9px;height:9px;border-radius:50%;background:var(--lime);flex:none}
+#btn-golive.live{background:var(--surface);color:var(--red);border:1.5px solid var(--red)}
+#btn-golive.live .live-dot{background:var(--red)}
+#btn-recenter{position:absolute;z-index:500;right:12px;bottom:16px;width:48px;height:48px;border-radius:50%;
+  background:var(--surface);display:grid;place-items:center;box-shadow:0 2px 10px rgba(16,22,19,.18)!important}
+#btn-recenter svg{width:22px;height:22px}
+#btn-expand{position:absolute;z-index:500;left:12px;bottom:16px;width:48px;height:48px;border-radius:50%;
+  background:var(--surface);display:grid;place-items:center;box-shadow:0 2px 10px rgba(16,22,19,.18)!important}
+#btn-expand svg{width:20px;height:20px}
+body.map-full header,body.map-full .home-below{display:none}
+body.map-full #map-wrap{height:calc(100dvh - var(--tab-h) - var(--safe-b))}
+body.map-full #btn-help-float{display:flex}
+#btn-help-float{display:none;position:fixed;z-index:650;right:16px;
+  bottom:calc(var(--tab-h) + var(--safe-b) + 16px);height:52px;padding:0 20px;border-radius:999px;
+  background:var(--ink);color:var(--lime);font-weight:700;align-items:center;
+  box-shadow:0 2px 10px rgba(16,22,19,.25)!important}
+.home-below{max-width:640px;margin:0 auto;padding:4px 20px 28px}
+.alert-line{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:16px 0;
+  border-bottom:1px solid var(--line);font-size:15px}
+.alert-line svg{width:22px;height:22px;flex:none;color:var(--muted)}
+.alert-line .chev{margin-left:auto;color:var(--faint);font-size:20px;flex:none}
+.plain{padding:18px 0 0}
+.plain p{margin:6px 0 0;color:var(--muted);font-size:15px}
+.plain ol{margin:8px 0 0;padding-left:22px;color:var(--muted);font-size:15px}
+.plain li{margin:4px 0}
+/* pin: 40px lime circle, sleek 1.5px ink outline, black car, pill half-overlap */
+.pin-wrap{width:52px;display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.pin-circle{position:relative;width:40px;height:40px;border-radius:50%;background:var(--lime);
+  border:1.5px solid var(--ink);display:grid;place-items:center;flex:none}
+.pin-circle svg{width:32px;height:auto;display:block}
+.pin-signal{position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;
+  background:var(--green);border:2px solid #fff}
+.pin-signal.offline{background:#9aa5a0}
+.pin-label{margin-top:-8px;max-width:52px;padding:2px 8px;border-radius:999px;background:var(--ink);
+  color:#fff;font-size:9.5px;font-weight:800;letter-spacing:.03em;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;position:relative;z-index:1}
+.pin-circle.need{animation:pinpulse 1.1s ease-in-out infinite}
+.pin-label.need{background:var(--red)}
+@keyframes pinpulse{0%,100%{background:var(--lime);transform:scale(1)}50%{background:var(--red);transform:scale(1.06)}}
+/* bottom tab */
+#bottom-tab{position:fixed;left:0;right:0;bottom:0;z-index:700;background:var(--ink);color:#fff;
+  padding-bottom:var(--safe-b)}
+#bottom-tab .tab-line{height:3px;background:rgba(255,255,255,.14);overflow:hidden;position:relative}
+#bottom-tab.online .tab-line{background:transparent}
+#bottom-tab.online .tab-line i{position:absolute;top:0;left:0;height:100%;width:38%;
+  background:var(--lime);border-radius:999px;animation:tabline 2.6s ease-in-out infinite alternate}
+@keyframes tabline{from{transform:translateX(-10%)}to{transform:translateX(175%)}}
+#tab-main{display:flex;align-items:center;gap:12px;width:100%;height:var(--tab-h);padding:0 8px 0 20px;text-align:left;color:#fff}
+#tab-dot{width:11px;height:11px;border-radius:50%;background:#9aa5a0;flex:none}
+#bottom-tab.online #tab-dot{background:var(--lime)}
+#bottom-tab.warn #tab-dot{background:var(--amber)}
+#tab-text{flex:1;min-width:0}
+#tab-title{display:block;font-size:16px;font-weight:800;line-height:1.25}
+#tab-sub{display:block;font-size:13px;color:rgba(255,255,255,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tab-main .icon-btn{color:#fff}
+/* sheets + drawer */
+.scrim{position:fixed;inset:0;z-index:800;background:rgba(16,22,19,.45);opacity:0;pointer-events:none;transition:opacity .25s}
+.scrim.open{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:810;background:var(--surface);
+  border-radius:22px 22px 0 0;padding:12px 20px calc(20px + var(--safe-b));
+  max-height:88dvh;overflow-y:auto;transform:translateY(105%);transition:transform .26s ease-out;
+  box-shadow:0 -8px 32px rgba(16,22,19,.18)}
+.sheet.open{transform:none}
+.sheet .grab{width:44px;height:5px;border-radius:999px;background:var(--line);margin:0 auto 14px}
+.sheet-head{display:flex;align-items:flex-start;gap:12px;padding-right:52px;position:relative;margin-bottom:6px}
+.sheet-head .icon-btn{position:absolute;right:-8px;top:-10px}
+.sheet .lead{color:var(--muted);margin:0 0 16px;font-size:15px}
+.row{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:10px 0;text-align:left;
+  border-bottom:1px solid var(--line);font-size:16px}
+.row:last-child{border-bottom:0}
+.row .row-icon{width:44px;height:44px;flex:none;border-radius:50%;background:var(--lime-soft);
+  display:grid;place-items:center;color:var(--lime-ink)}
+.row .row-icon svg{width:21px;height:21px}
+.row .grow{flex:1;min-width:0}
+.row .row-sub{display:block;font-size:14px;color:var(--muted);margin-top:1px}
+.row .chev{color:var(--faint);font-size:20px;flex:none}
+.row .badge{min-width:26px;height:26px;padding:0 7px;border-radius:999px;background:var(--lime);
+  color:var(--ink);display:grid;place-items:center;font-size:13px;font-weight:800}
+#drawer{position:fixed;top:0;bottom:0;left:0;z-index:820;width:min(320px,86vw);background:var(--surface);
+  transform:translateX(-105%);transition:transform .26s ease-out;overflow-y:auto;
+  padding:calc(16px + env(safe-area-inset-top,0px)) 20px calc(20px + var(--safe-b));
+  box-shadow:8px 0 32px rgba(16,22,19,.16)}
+#drawer.open{transform:none}
+#drawer .drawer-head{padding:8px 0 18px;border-bottom:1px solid var(--line);margin-bottom:6px}
+#drawer .drawer-name{font-size:20px;font-weight:800;margin-top:10px}
+#drawer .drawer-email{font-size:14px;color:var(--muted);word-break:break-all}
+.avatar{width:56px;height:56px;border-radius:50%;background:var(--ink-2);color:var(--lime);
+  display:grid;place-items:center;font-weight:800;font-size:22px;overflow:hidden;flex:none}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.segmented{display:flex;background:var(--paper);border:1.5px solid var(--line);border-radius:999px;padding:4px;gap:4px;margin:12px 0 4px}
+.segmented button{flex:1;height:44px;border-radius:999px;font-weight:700;font-size:14px;color:var(--muted)}
+.segmented button.sel{background:var(--ink);color:var(--lime)}
+.driver-row{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 0;border-bottom:1px solid var(--line)}
+.driver-row:last-child{border-bottom:0}
+.driver-row .grow{flex:1;min-width:0}
+.driver-row .dist{font-weight:800;font-variant-numeric:tabular-nums}
+.live-pill{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--lime-soft);
+  color:var(--lime-ink);font-size:12px;font-weight:800;vertical-align:2px}
+.empty{padding:24px 0 8px;color:var(--muted);font-size:15px}
+.empty p{margin:0 0 8px}
+.terms-body{font-size:16px;line-height:1.55}
+.terms-body h3{font-size:17px;margin:22px 0 6px}
+.terms-body p{margin:0 0 10px;color:#2c3833}
+.toast{position:fixed;left:50%;transform:translateX(-50%);z-index:900;max-width:min(92vw,480px);
+  bottom:calc(var(--tab-h) + var(--safe-b) + 18px);background:var(--ink);color:#fff;
+  padding:13px 18px;border-radius:999px;font-size:15px;font-weight:600;text-align:center;
+  box-shadow:0 6px 24px rgba(16,22,19,.28)}
+@media (prefers-reduced-motion:reduce){
+  .pin-circle.need{animation:none;background:var(--red)}
+  #bottom-tab.online .tab-line i{animation:none;width:100%}
+  .sheet,#drawer{transition:opacity .15s}
+  .spin{animation-duration:1.4s}
+}
+</style>
+</head>
+<body class="no-tab">
+
+<!-- ===== Auth (Phase 0) ===== -->
+<section id="view-auth">
+  <div class="wordmark">RoadMate<span class="dot" aria-hidden="true"></span><span class="app-version"></span></div>
+
+  <div id="auth-login">
+    <h1>Welcome back</h1>
+    <p class="lede">Log in to see drivers near you and answer help requests. Only your nearby area is shown, and only while you are live.</p>
+    <div class="field"><label for="login-email">Email</label>
+      <input type="email" id="login-email" autocomplete="email" placeholder="you@example.com"></div>
+    <div class="field"><label for="login-pass">Password</label>
+      <div class="pass-wrap"><input type="password" id="login-pass" autocomplete="current-password" placeholder="Your password">
+      <button type="button" data-show-pass="login-pass">Show</button></div></div>
+    <button class="btn" id="btn-login" type="button">Log in</button>
+    <p class="status-line hidden" id="login-status" role="alert"></p>
+    <button class="quiet" id="btn-goto-register" type="button">New here?&nbsp;<strong>Register</strong></button>
+  </div>
+
+  <div id="auth-register" class="hidden">
+    <div class="caption" id="reg-step-label">Step 1 of 2</div>
+    <h1 style="margin-top:6px">Join RoadMate</h1>
+    <div class="progress" aria-hidden="true"><i id="reg-progress" style="width:50%"></i></div>
+    <div id="reg-step1">
+      <div class="field"><label for="reg-name">Your first name</label>
+        <input type="text" id="reg-name" autocomplete="given-name" placeholder="e.g. Noor"></div>
+      <div class="field"><label for="reg-email">Email</label>
+        <input type="email" id="reg-email" autocomplete="email" placeholder="you@example.com"></div>
+      <div class="field"><label for="reg-pass">Password</label>
+        <div class="pass-wrap"><input type="password" id="reg-pass" autocomplete="new-password" placeholder="At least 6 characters">
+        <button type="button" data-show-pass="reg-pass">Show</button></div></div>
+      <div class="field"><label for="reg-platform">You drive for</label>
+        <select id="reg-platform"><option>Uber</option><option>Lyft</option><option>DoorDash</option><option>Taxi</option><option>Other delivery</option></select></div>
+      <div class="field"><label for="reg-vehicle">Your vehicle</label>
+        <input type="text" id="reg-vehicle" placeholder="e.g. Grey Honda Civic">
+        <div class="small" style="margin-top:6px">Vehicle details are shown only to a driver you match with, after they accept.</div></div>
+      <p class="status-line err hidden" id="reg-status" role="alert"></p>
+      <div class="sticky-actions"><button class="btn" id="btn-reg-next" type="button">Next</button></div>
+    </div>
+    <div id="reg-step2" class="hidden">
+      <div class="field"><label>What can you help with?</label>
+        <div class="chip-grid" id="reg-offers"></div></div>
+      <label class="terms-check"><input type="checkbox" id="reg-terms-check">
+        <span>I agree to the <a href="#" data-open-terms="terms">Terms and Conditions</a> and
+        <a href="#" data-open-terms="privacy">Privacy Policy</a>, including that payments are between
+        drivers only, and RoadMate is not responsible for payments, damage, or safety risks.</span></label>
+      <p class="status-line err hidden" id="reg2-status" role="alert"></p>
+      <div class="sticky-actions"><div class="btn-row">
+        <button class="btn secondary" id="btn-reg-back" type="button">Back</button>
+        <button class="btn" id="btn-register" type="button">Join RoadMate</button>
+      </div></div>
+    </div>
+    <button class="quiet" id="btn-goto-login" type="button">Already registered?&nbsp;<strong>Log in</strong></button>
+  </div>
+</section>
+
+<!-- ===== Home (Phase 1) ===== -->
+<div id="view-home" class="hidden">
+  <header>
+    <button class="icon-btn" id="btn-menu" type="button" aria-label="Open menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <div class="wordmark">RoadMate<span class="dot" aria-hidden="true"></span><span class="app-version"></span></div>
+    <button class="icon-btn" id="btn-refresh" type="button" aria-label="Refresh RoadMate">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v4h-4"/></svg></button>
+    <button id="btn-help" type="button">I need help</button>
+    <button id="btn-avatar" type="button" aria-label="My account">?</button>
+  </header>
+
+  <div id="map-wrap">
+    <div id="map" aria-label="Map of drivers near you"></div>
+    <button class="map-pill" id="btn-offers" type="button">Offers<span class="count hidden" id="offers-count">0</span></button>
+    <button class="map-pill" id="btn-golive" type="button" aria-pressed="false"><span class="live-dot" aria-hidden="true"></span><span id="golive-label">GO LIVE</span></button>
+    <button id="btn-expand" type="button" aria-label="Full-screen map">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button>
+    <button id="btn-recenter" type="button" aria-label="Centre map on me">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg></button>
+  </div>
+  <button id="btn-help-float" type="button">I need help</button>
+
+  <div class="home-below">
+    <button class="alert-line" id="alert-line" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>
+      <span id="alert-line-text">Alert shift is off. Turn it on to be notified about nearby requests with the app closed.</span>
+      <span class="chev" aria-hidden="true">›</span>
+    </button>
+    <div class="plain">
+      <strong>Safety first</strong>
+      <p>Meet in a public, well-lit place. If it is an emergency, call 911 first. RoadMate connects drivers with drivers; it is not an emergency service.</p>
+    </div>
+    <div class="plain">
+      <strong>How RoadMate works</strong>
+      <ol>
+        <li>Go live so nearby drivers can see you.</li>
+        <li>Need help? Post what you need and your cash offer.</li>
+        <li>When a driver accepts, you share live locations and can chat or call.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<!-- bottom tab -->
+<nav id="bottom-tab" class="hidden" aria-label="Your live status">
+  <div class="tab-line" aria-hidden="true"><i></i></div>
+  <div id="tab-main" role="button" tabindex="0" aria-expanded="false" aria-label="You're offline. Tap for options.">
+    <span id="tab-dot" aria-hidden="true"></span>
+    <span id="tab-text"><span id="tab-title">You're offline</span>
+    <span id="tab-sub">Tap GO LIVE on the map to be seen by nearby drivers</span></span>
+    <button class="icon-btn" id="btn-settings" type="button" aria-label="App settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 7h9M18 7h1M5 12h3M12 12h7M5 17h11M20 17h-1"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg></button>
+  </div>
+</nav>
+
+<div class="scrim" id="scrim"></div>
+
+<!-- online sheet -->
+<section class="sheet" id="sheet-online" aria-hidden="true" aria-label="Online options">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sheet-head"><div><h2 id="online-title">You're offline</h2>
+    <p class="lead" id="online-sub" style="margin:4px 0 0">Nobody can see you on the map.</p></div>
+    <button class="icon-btn" data-close-sheet type="button" aria-label="Close">✕</button></div>
+  <div id="online-rows"></div>
+  <div style="height:16px"></div>
+  <button class="btn" id="btn-sheet-golive" type="button">GO LIVE</button>
+  <p class="small" id="online-note" style="margin:12px 0 0;text-align:center"></p>
+</section>
+
+<!-- offers (Phase 2 shell) -->
+<section class="sheet" id="sheet-offers" aria-hidden="true" aria-label="Offers near you">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sheet-head"><div><h2>Offers near you</h2>
+    <p class="lead" style="margin:4px 0 0">Drivers near you who need help right now. Accept one to share live locations and start helping.</p></div>
+    <button class="icon-btn" data-close-sheet type="button" aria-label="Close">✕</button></div>
+  <div class="empty" id="offers-body">
+    <p>No offers right now.</p>
+    <p>Offers appear here when you are live, or when Alert shift is on. Your own request never appears as your own offer.</p>
+  </div>
+</section>
+
+<!-- drivers near you -->
+<section class="sheet" id="sheet-nearby" aria-hidden="true" aria-label="Drivers near you">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sheet-head"><div><h2>Drivers near you</h2>
+    <p class="lead" style="margin:4px 0 0">Live drivers only. Offline and alert-only drivers are never shown on the map.</p></div>
+    <button class="icon-btn" data-close-sheet type="button" aria-label="Close">✕</button></div>
+  <div class="caption">Show drivers within</div>
+  <div class="segmented" id="radius-seg" role="group" aria-label="Distance">
+    <button type="button" data-radius="2">2 km</button><button type="button" data-radius="5">5 km</button>
+    <button type="button" data-radius="10">10 km</button><button type="button" data-radius="15">15 km</button>
+    <button type="button" data-radius="999">All</button>
+  </div>
+  <div id="nearby-list"><div class="empty"><p>Loading drivers near you…</p></div></div>
+</section>
+
+<!-- driver card -->
+<section class="sheet" id="sheet-driver" aria-hidden="true" aria-label="Driver">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sheet-head"><div><h2 id="driver-name">Driver</h2></div>
+    <button class="icon-btn" data-close-sheet type="button" aria-label="Close">✕</button></div>
+  <div id="driver-body"></div>
+</section>
+
+<!-- terms -->
+<section class="sheet" id="sheet-terms" aria-hidden="true" aria-label="Terms and Privacy">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sheet-head"><div><h2>Terms &amp; Privacy</h2></div>
+    <button class="icon-btn" data-close-sheet type="button" aria-label="Close">✕</button></div>
+  <div class="terms-body">
+    <h3 id="terms-heading">Terms and Conditions</h3>
+    <p>RoadMate connects drivers for peer-to-peer help. It is not an emergency service and not a tow company. In an emergency, call 911 first.</p>
+    <p>Payments are between the two drivers only. RoadMate does not process, hold, guarantee, or take responsibility for any payment, cash offer, non-payment, damage, or dispute between drivers.</p>
+    <p>RoadMate is not responsible for vehicle or property damage, personal injury, accidents during help, towing or a jump start, theft or fraud, wrong or incomplete help, delays, or no-shows. Meeting another driver is at your own risk, and your insurance is your own responsibility. There is no guarantee a helper will come, or of any user's identity or conduct. Meet in a safe, public place, use your judgement, and report or block anyone who makes you uncomfortable.</p>
+    <h3 id="privacy-heading">Privacy Policy</h3>
+    <p>Your approximate area (rounded to about 500 metres) is shared only while you are live, or kept for Alert shift matching within about 5 kilometres. You are not shown on the map unless you tap GO LIVE.</p>
+    <p>Your exact location, vehicle details, and licence plate are shared only with the driver you match with, only after a request is accepted, and only until that request ends. Declining an offer is silent and never affects your rating.</p>
+    <p>Chat and call recording, where offered, is saved as a local file on the recording driver's phone only, with a notice in the chat. RoadMate does not store call audio. Matched exact coordinates are sent to the public OSRM router to draw road directions.</p>
+  </div>
+  <div style="height:16px"></div>
+  <button class="btn" data-close-sheet type="button">Done</button>
+</section>
+
+<!-- terms gate -->
+<section class="sheet" id="sheet-gate" aria-hidden="true" aria-label="Accept Terms">
+  <div class="grab" aria-hidden="true"></div>
+  <h2>Before you continue</h2>
+  <p class="lead">Please read and accept the current Terms and Conditions and Privacy Policy. Payments are between drivers only, and RoadMate is not responsible for payments, damage, or safety risks.</p>
+  <label class="terms-check"><input type="checkbox" id="gate-check">
+    <span>I agree to the <a href="#" data-open-terms="terms">Terms and Conditions</a> and
+    <a href="#" data-open-terms="privacy">Privacy Policy</a>.</span></label>
+  <button class="btn" id="btn-gate-accept" type="button">Accept and continue</button>
+  <button class="quiet" id="btn-gate-logout" type="button">Log out instead</button>
+</section>
+
+<!-- drawer -->
+<aside id="drawer" aria-hidden="true" aria-label="Menu">
+  <div class="drawer-head">
+    <div class="wordmark">RoadMate<span class="dot" aria-hidden="true"></span><span class="app-version"></span></div>
+    <div class="avatar" id="drawer-avatar" style="margin-top:16px">?</div>
+    <div class="drawer-name" id="drawer-name">Driver</div>
+    <div class="drawer-email" id="drawer-email"></div>
+  </div>
+  <div id="drawer-items"></div>
+</aside>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+"use strict";
+/* RoadMate redesign r1 — Phase 0 shell/auth + Phase 1 home/map/pin.
+   Same engine as the live app: same Supabase project, accounts, presence,
+   profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const APP_VERSION="r1";
+$$(".app-version").forEach(el=>el.textContent=APP_VERSION);
+const TERMS_VERSION="v1-2026-12-12";
+const HALIFAX=[44.6488,-63.5752];
+const SB_URL="https://wyljntcvemegfogokwbi.supabase.co";
+const SB_KEY="sb_publishable_BCrY1y03auKd904Gxz9KdA_S2xg8pc4";
+const SUPABASE_CDNS=[
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js",
+  "https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js",
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js",
+  "https://unpkg.com/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"];
+const OFFER_TYPES=["General help","Jump start","Booster cables","Booster pack","Flat tire","Out of fuel","Need a tow","Tow strap","Translation help"];
+let sb=null,sbLoadPromise=null,user=null,profile=null;
+let map=null,myMarker=null,driverLayers=new Map(),myPos=null,watchId=null;
+let live=false,heartbeat=null,pollTimer=null,autoCenterTimer=null;
+let lastPresenceAt=0,lastPresenceCell="",presenceInFlight=false;
+let nearbyRows=[],hiddenDrivers=new Set();
+let alertShift={active:false,expires_at:null,paused_until:null};
+let radiusKm=[2,5,10,15,999].includes(Number(localStorage.getItem("rdm_radius")))?Number(localStorage.getItem("rdm_radius")):5;
+let wakeLockSentinel=null,audioCtx=null,openSheetId=null;
+try{const p=JSON.parse(localStorage.getItem("rdm_last_pos")||"null");if(p&&p[0])myPos=p;}catch(e){}
+
+function toast(msg){$$(".toast").forEach(x=>x.remove());const t=document.createElement("div");
+  t.className="toast";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2800);}
+function esc(s){return String(s??"").replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function withTimeout(p,ms){return Promise.race([Promise.resolve().then(()=>p),
+  new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),ms))]);}
+function distKm(a,b){if(!a||!b)return 999;const R=6371,dLa=(b[0]-a[0])*Math.PI/180,dLo=(b[1]-a[1])*Math.PI/180;
+  const x=Math.sin(dLa/2)**2+Math.cos(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.sin(dLo/2)**2;
+  return 2*R*Math.asin(Math.sqrt(x));}
+function approx(pos){return [Math.round(pos[0]/0.005)*0.005,Math.round(pos[1]/0.005)*0.005];}
+function timeText(ts){return new Date(ts).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});}
+function validPhoto(p){return p&&typeof p.photo_data==="string"&&p.photo_data.startsWith("data:image/jpeg;base64,")&&p.photo_data.length<=120000;}
+function avatarHtml(p){const name=(p&&p.first_name)||"Driver";
+  if(validPhoto(p))return `<div class="avatar"><img src="${p.photo_data}" alt="${esc(name)}"></div>`;
+  return `<div class="avatar">${esc(name[0].toUpperCase())}</div>`;}
+
+/* ---------- Supabase (same engine, CDN fallbacks) ---------- */
+function createSupabaseClient(){if(sb)return sb;
+  try{if(window.supabase&&typeof window.supabase.createClient==="function")
+    sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{storageKey:"rdm-auth"}});}catch(e){sb=null;}
+  return sb;}
+function loadExternalScript(src,timeoutMs){return new Promise((resolve,reject)=>{
+  const s=document.createElement("script");let done=false;
+  const finish=(fn,v)=>{if(done)return;done=true;clearTimeout(t);fn(v);};
+  const t=setTimeout(()=>{s.remove();finish(reject,new Error("script timeout"));},timeoutMs||9000);
+  s.src=src;s.async=true;s.onload=()=>finish(resolve,true);
+  s.onerror=()=>{s.remove();finish(reject,new Error("script load failed"));};
+  document.head.appendChild(s);});}
+async function ensureSupabase(){if(createSupabaseClient())return sb;
+  if(sbLoadPromise)return sbLoadPromise;
+  sbLoadPromise=(async()=>{for(let round=0;round<2;round++){
+    for(const base of SUPABASE_CDNS){if(createSupabaseClient())return sb;
+      try{await loadExternalScript(round?base+(base.includes("?")?"&":"?")+"rdm_retry="+Date.now():base,9000);}catch(e){}
+      if(createSupabaseClient())return sb;}
+    if(round===0)await new Promise(r=>setTimeout(r,700));}
+    return null;})().finally(()=>{sbLoadPromise=null;});
+  return sbLoadPromise;}
+
+/* ---------- sheets / drawer ---------- */
+function openSheet(id){closeSheets();openSheetId=id;
+  const el=document.getElementById(id);if(!el)return;
+  el.classList.add("open");el.setAttribute("aria-hidden","false");$("#scrim").classList.add("open");}
+function closeSheets(){openSheetId=null;
+  $$(".sheet").forEach(el=>{el.classList.remove("open");el.setAttribute("aria-hidden","true");});
+  $("#drawer").classList.remove("open");$("#drawer").setAttribute("aria-hidden","true");
+  $("#scrim").classList.remove("open");
+  $("#tab-main").setAttribute("aria-expanded","false");}
+$("#scrim").addEventListener("click",()=>{if(openSheetId!=="sheet-gate")closeSheets();});
+$$("[data-close-sheet]").forEach(b=>b.addEventListener("click",closeSheets));
+function openDrawer(){renderDrawer();closeSheets();
+  $("#drawer").classList.add("open");$("#drawer").setAttribute("aria-hidden","false");
+  $("#scrim").classList.add("open");}
+const ICONS={
+  home:'<path d="M4 11 12 4l8 7M6 9.5V20h12V9.5"/>',
+  drivers:'<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3 2.8-4.5 5.5-4.5S13.7 16 14.5 19M16 5.4a3.2 3.2 0 0 1 0 5.9M17.8 14.7c1.6.7 2.4 2 2.9 4.3"/>',
+  offers:'<path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/>',
+  history:'<path d="M4.5 12a7.5 7.5 0 1 1 2.2 5.3M4.5 12H2.8M4.5 12l1.7-1.7M12 8v4.5l3 1.8"/>',
+  settings:'<path d="M5 7h9M18 7h1M5 12h3M12 12h7M5 17h11M20 17h-1"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/>',
+  refresh:'<path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v4h-4"/>',
+  logout:'<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 8l-4 4 4 4M6 12h10"/>',
+  live:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/>',
+  bell:'<path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/>'};
+function icon(name){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]||""}</svg>`;}
+function renderDrawer(){
+  const name=(profile&&profile.first_name)||"Driver";
+  $("#drawer-name").textContent=name;
+  $("#drawer-email").textContent=(user&&user.email)||"";
+  const av=$("#drawer-avatar");
+  if(validPhoto(profile))av.innerHTML=`<img src="${profile.photo_data}" alt="">`;else av.textContent=name[0].toUpperCase();
+  const items=[
+    ["home","Home","",()=>{closeSheets();exitFullMap();window.scrollTo({top:0,behavior:"smooth"});}],
+    ["drivers","Drivers near you",live?nearbyRows.length+" live within "+(radiusKm===999?"any distance":radiusKm+" km"):"Go live to see who is near",openNearby],
+    ["offers","Offers","",()=>openSheet("sheet-offers")],
+    ["history","Help History","",()=>toast("Help History arrives in a later phase of the redesign.")],
+    ["settings","App Settings","",()=>toast("App Settings arrive in a later phase of the redesign.")],
+    ["refresh","Refresh RoadMate","",refreshApp],
+    ["logout","Log out / Switch account","",()=>logout()]];
+  $("#drawer-items").innerHTML=items.map((it,i)=>
+    `<button type="button" class="row" data-drawer="${i}"><span class="row-icon">${icon(it[0])}</span>
+     <span class="grow"><strong>${it[1]}</strong>${it[2]?`<span class="row-sub">${esc(it[2])}</span>`:""}</span>
+     <span class="chev" aria-hidden="true">›</span></button>`).join("");
+  $$("#drawer-items [data-drawer]").forEach(b=>b.addEventListener("click",()=>items[Number(b.dataset.drawer)][3]()));
+}
+$("#btn-menu").addEventListener("click",openDrawer);
+$("#btn-avatar").addEventListener("click",openDrawer);
+$("#btn-settings").addEventListener("click",e=>{e.stopPropagation();
+  toast("App Settings arrive in a later phase of the redesign.");});
+function phaseToast(){toast("Asking for help arrives in the next phase of the redesign. Going live and nearby drivers work now.");}
+$("#btn-help").addEventListener("click",phaseToast);
+$("#btn-help-float").addEventListener("click",phaseToast);
+$("#btn-offers").addEventListener("click",()=>{
+  if(openSheetId==="sheet-offers")closeSheets();else openSheet("sheet-offers");});
+$("#alert-line").addEventListener("click",()=>
+  toast("Alert shift controls arrive in the next phase of the redesign."));
+
+/* ---------- refresh: newest build, keep login + live state ---------- */
+async function refreshApp(){
+  toast("Refreshing RoadMate…");
+  try{
+    if("serviceWorker" in navigator){
+      const reg=await navigator.serviceWorker.getRegistration();
+      if(reg)await reg.update().catch(()=>{});
+    }
+    if(window.caches){const keys=await caches.keys();
+      await Promise.all(keys.filter(k=>k.startsWith("roadmate-design-")).map(k=>caches.delete(k)));}
+  }catch(e){}
+  const url=new URL(location.href);url.searchParams.set("rdm_refresh",Date.now());
+  location.replace(url.href);
+}
+$("#btn-refresh").addEventListener("click",refreshApp);
+
+/* ---------- terms ---------- */
+function openTerms(which){const wasGate=openSheetId==="sheet-gate";openSheet("sheet-terms");
+  const target=which==="privacy"?$("#privacy-heading"):$("#terms-heading");
+  setTimeout(()=>{const sh=$("#sheet-terms");if(target)sh.scrollTop=Math.max(0,target.offsetTop-16);},40);
+  if(wasGate)$("#sheet-terms").dataset.returnGate="1";}
+$$("[data-open-terms]").forEach(a=>a.addEventListener("click",e=>{
+  e.preventDefault();e.stopPropagation();openTerms(a.dataset.openTerms);}));
+async function recordTermsAcceptance(){if(!sb||!user)return false;
+  const {data,error}=await sb.rpc("accept_terms",{p_version:TERMS_VERSION});
+  if(error)return false;
+  const row=Array.isArray(data)?data[0]:data;
+  if(profile&&row){profile.terms_version=row.terms_version;profile.terms_accepted_at=row.terms_accepted_at;}
+  try{localStorage.removeItem("rdm_pending_terms");}catch(e){}
+  return true;}
+function maybeShowTermsGate(){
+  if(!profile||!("terms_version" in profile))return;
+  if(profile.terms_version===TERMS_VERSION)return;
+  $("#gate-check").checked=false;openSheet("sheet-gate");}
+$("#btn-gate-accept").addEventListener("click",async()=>{
+  if(!$("#gate-check").checked){toast("Please tick the box to accept the Terms and Conditions and Privacy Policy first.");return;}
+  const btn=$("#btn-gate-accept");btn.disabled=true;btn.innerHTML='<span class="spin"></span>Saving…';
+  const ok=await recordTermsAcceptance();
+  btn.disabled=false;btn.textContent="Accept and continue";
+  if(!ok){toast("Acceptance could not be saved yet. Check your connection and try again.");return;}
+  closeSheets();toast("Terms accepted. Welcome to RoadMate.");});
+$("#btn-gate-logout").addEventListener("click",()=>logout());
+
+/* ---------- auth ---------- */
+$$("[data-show-pass]").forEach(b=>b.addEventListener("click",()=>{
+  const input=document.getElementById(b.dataset.showPass);
+  const show=input.type==="password";input.type=show?"text":"password";
+  b.textContent=show?"Hide":"Show";input.focus();}));
+$("#btn-goto-register").addEventListener("click",()=>{
+  $("#auth-login").classList.add("hidden");$("#auth-register").classList.remove("hidden");});
+$("#btn-goto-login").addEventListener("click",()=>{
+  $("#auth-register").classList.add("hidden");$("#auth-login").classList.remove("hidden");});
+const regOffers=new Set(["General help"]);
+(function chipGrid(){const el=$("#reg-offers");
+  OFFER_TYPES.forEach(o=>{const b=document.createElement("button");b.type="button";
+    b.className="chip"+(regOffers.has(o)?" sel":"");b.textContent=o;
+    b.addEventListener("click",()=>{regOffers.has(o)?regOffers.delete(o):regOffers.add(o);
+      b.classList.toggle("sel");});
+    el.appendChild(b);});})();
+function setStatus(id,msg){const el=$(id);el.textContent=msg||"";el.classList.toggle("hidden",!msg);}
+$("#btn-reg-next").addEventListener("click",()=>{
+  const name=$("#reg-name").value.trim(),email=$("#reg-email").value.trim(),pass=$("#reg-pass").value;
+  if(!name){setStatus("#reg-status","Please enter your first name.");return;}
+  if(!email||!email.includes("@")){setStatus("#reg-status","Please enter a valid email address.");return;}
+  if(pass.length<6){setStatus("#reg-status","Please choose a password of at least 6 characters.");return;}
+  setStatus("#reg-status","");
+  $("#reg-step1").classList.add("hidden");$("#reg-step2").classList.remove("hidden");
+  $("#reg-step-label").textContent="Step 2 of 2";$("#reg-progress").style.width="100%";});
+$("#btn-reg-back").addEventListener("click",()=>{
+  $("#reg-step2").classList.add("hidden");$("#reg-step1").classList.remove("hidden");
+  $("#reg-step-label").textContent="Step 1 of 2";$("#reg-progress").style.width="50%";});
+let loggingIn=false;
+async function doLogin(){if(loggingIn)return;
+  const email=$("#login-email").value.trim(),pass=$("#login-pass").value,btn=$("#btn-login");
+  if(!email||!pass){setStatus("#login-status","Enter your email and password.");return;}
+  loggingIn=true;btn.disabled=true;btn.innerHTML='<span class="spin"></span>Logging in…';
+  try{
+    if(!sb){setStatus("#login-status","Loading RoadMate services…");await ensureSupabase();}
+    if(!sb){setStatus("#login-status","RoadMate services could not load yet. Check your connection and tap Log in again.");return;}
+    setStatus("#login-status","Logging in…");
+    const {data,error}=await withTimeout(sb.auth.signInWithPassword({email,password:pass}),15000);
+    if(error){setStatus("#login-status",/invalid login credentials/i.test(error.message||"")
+      ?"Email or password is not correct. Check both and try again.":"Login failed: "+error.message);return;}
+    if(!data||!data.user){setStatus("#login-status","Login did not finish. Please try again.");return;}
+    user=data.user;setStatus("#login-status","Welcome back — opening RoadMate…");
+    await withTimeout(enterApp(),20000);setStatus("#login-status","");
+  }catch(e){setStatus("#login-status",e&&e.message==="timeout"
+    ?"Login is taking too long. Check your connection and tap Log in again."
+    :"Login failed: "+((e&&e.message)||"something went wrong. Please try again."));}
+  finally{loggingIn=false;btn.disabled=false;btn.textContent="Log in";}}
+$("#btn-login").addEventListener("click",doLogin);
+["#login-email","#login-pass"].forEach(id=>$(id).addEventListener("keydown",e=>{
+  if(e.key==="Enter"){e.preventDefault();doLogin();}}));
+$("#btn-register").addEventListener("click",async()=>{
+  if(!$("#reg-terms-check").checked){
+    setStatus("#reg2-status","Please tick the box to accept the Terms and Conditions and Privacy Policy before joining.");
+    $("#reg-terms-check").focus();return;}
+  setStatus("#reg2-status","");
+  const email=$("#reg-email").value.trim(),pass=$("#reg-pass").value,btn=$("#btn-register");
+  localStorage.setItem("rdm_pending_name",$("#reg-name").value.trim());
+  localStorage.setItem("rdm_pending_platform",$("#reg-platform").value);
+  localStorage.setItem("rdm_pending_vehicle",$("#reg-vehicle").value.trim());
+  localStorage.setItem("rdm_pending_offers",JSON.stringify([...regOffers]));
+  localStorage.setItem("rdm_pending_terms",TERMS_VERSION);
+  btn.disabled=true;btn.innerHTML='<span class="spin"></span>Joining…';
+  try{
+    if(!sb)await ensureSupabase();
+    if(!sb){setStatus("#reg2-status","RoadMate services could not load yet. Check your connection and tap Join RoadMate again.");return;}
+    const {data,error}=await sb.auth.signUp({email,password:pass,
+      options:{emailRedirectTo:location.origin+location.pathname}});
+    if(error){setStatus("#reg2-status","Registration failed: "+error.message);return;}
+    if(data.session){user=data.user;await enterApp();}
+    else toast("Check your email and tap the verification link, then log in.");
+  }finally{btn.disabled=false;btn.textContent="Join RoadMate";}});
+async function loadProfile(){if(!sb||!user)return null;
+  const {data}=await sb.from("profiles").select("*").eq("id",user.id).maybeSingle();
+  if(data)profile=data;
+  else{
+    const nm=(localStorage.getItem("rdm_pending_name")||(user.email||"Driver").split("@")[0]).trim();
+    const row={id:user.id,first_name:nm,
+      platform:localStorage.getItem("rdm_pending_platform")||"Uber",vehicle:"",
+      help_offered:JSON.parse(localStorage.getItem("rdm_pending_offers")||'["General help"]')};
+    const {data:ins,error}=await sb.from("profiles").insert(row).select().single();
+    profile=error?row:ins;
+    const veh=(localStorage.getItem("rdm_pending_vehicle")||"").trim();
+    if(veh&&!error){try{await sb.rpc("save_my_vehicle",{p_make:veh,p_colour:null,p_plate:null});}catch(e){}}
+  }
+  renderAvatar();
+  try{if(localStorage.getItem("rdm_pending_terms")===TERMS_VERSION
+    &&profile&&profile.terms_version!==TERMS_VERSION)await recordTermsAcceptance();}catch(e){}
+  return profile;}
+function renderAvatar(){const b=$("#btn-avatar");if(!profile)return;
+  if(validPhoto(profile))b.innerHTML=`<img src="${profile.photo_data}" alt="My account">`;
+  else b.textContent=(profile.first_name||"?")[0].toUpperCase();}
+async function loadHiddenDrivers(){if(!sb||!user)return;
+  try{const {data,error}=await sb.rpc("list_hidden_drivers");
+    if(!error&&data)hiddenDrivers=new Set(data.map(r=>r.driver_id));}catch(e){}}
+async function restoreAlertShift(){renderAlertLine();if(!sb||!user)return;
+  try{const {data,error}=await sb.from("alert_shifts").select("*").eq("driver_id",user.id).maybeSingle();
+    if(error||!data)return;
+    if(data.active&&data.expires_at&&Date.now()<new Date(data.expires_at).getTime())
+      alertShift={active:true,expires_at:data.expires_at,paused_until:data.paused_until||null};
+    else alertShift={active:false,expires_at:null,paused_until:null};
+  }catch(e){}
+  renderAlertLine();}
+function renderAlertLine(){const el=$("#alert-line-text");if(!el)return;
+  const on=alertShift.active&&alertShift.expires_at&&Date.now()<new Date(alertShift.expires_at).getTime();
+  const paused=on&&alertShift.paused_until&&Date.now()<new Date(alertShift.paused_until).getTime();
+  el.textContent=on
+    ?(paused?"Alert shift is paused until "+timeText(alertShift.paused_until)+". Your shift stays on until "+timeText(alertShift.expires_at)+"."
+      :"Alert shift is on until "+timeText(alertShift.expires_at)+". You will be notified about nearby requests, even with the app closed.")
+    :"Alert shift is off. Turn it on to be notified about nearby requests with the app closed.";}
+async function enterApp(){
+  await loadProfile();await loadHiddenDrivers();
+  $("#view-auth").classList.add("hidden");$("#view-home").classList.remove("hidden");
+  $("#bottom-tab").classList.remove("hidden");document.body.classList.remove("no-tab");
+  initMap();startWatching();renderLive();maybeShowTermsGate();
+  await restoreAlertShift();
+  if(localStorage.getItem("rdm_live")==="1")await setLive(true,true);
+  startPolling();}
+let loggingOut=false;
+async function logout(){if(loggingOut)return;loggingOut=true;closeSheets();toast("Logging out…");
+  try{
+    const jobs=[];
+    if(user&&sb&&myPos)jobs.push(withTimeout(sb.from("presence").upsert(
+      {driver_id:user.id,available:false,approx_lat:approx(myPos)[0],approx_lng:approx(myPos)[1],
+       updated_at:new Date().toISOString()}),3000).catch(()=>{}));
+    await Promise.all(jobs);
+    if(sb)await withTimeout(sb.auth.signOut(),4000).catch(()=>{});
+  }catch(e){}
+  clearInterval(heartbeat);clearInterval(pollTimer);
+  live=false;user=null;profile=null;nearbyRows=[];drawDriverPins([]);
+  try{localStorage.removeItem("rdm_live");}catch(e){}
+  $("#view-home").classList.add("hidden");$("#bottom-tab").classList.add("hidden");
+  document.body.classList.add("no-tab");document.body.classList.remove("map-full");
+  $("#auth-login").classList.remove("hidden");$("#auth-register").classList.add("hidden");
+  $("#login-pass").value="";$("#view-auth").classList.remove("hidden");
+  loggingOut=false;toast("Logged out. Log in with any account to switch.");}
+
+/* ---------- map + sleek pin ---------- */
+function carSvg(){return '<svg viewBox="0 0 72 32" aria-hidden="true">'
+  +'<path d="M3 24.6Q2.4 19.8 7 18.8l11-1.7Q24.5 9.8 34 9h9Q52.5 9.7 58.5 16.2l7.5 1.8q3.8 1 3.8 4.2v2.4h-8.3a6.8 6.8 0 0 0-13.6 0H23.8a6.8 6.8 0 0 0-13.6 0H3z" fill="#101613"/>'
+  +'<path d="M22.5 16.1Q27 11.2 33.5 10.7h3v5.4z" fill="#d7e6dc" opacity=".92"/>'
+  +'<path d="M38.5 10.7h4.2q6 .6 10.8 5.4h-15z" fill="#d7e6dc" opacity=".92"/>'
+  +'<path d="M63.5 19.4q3 .8 4.2 2.4l-4.6.4z" fill="#f4f8e8"/>'
+  +'<path d="M3.6 20.2l3.8-.7-.4 2.5-3.3-.4z" fill="#c7433a"/>'
+  +'<circle cx="17" cy="24.6" r="5.2" fill="#050807"/><circle cx="17" cy="24.6" r="1.6" fill="#8a958e"/>'
+  +'<circle cx="54.7" cy="24.6" r="5.2" fill="#050807"/><circle cx="54.7" cy="24.6" r="1.6" fill="#8a958e"/>'
+  +'</svg>';}
+function pinHtml(name,need,signal){
+  return `<div class="pin-wrap"><div class="pin-circle${need?" need":""}">${carSvg()}`
+    +(signal?`<span class="pin-signal${signal==="offline"?" offline":""}" role="img" aria-label="${signal==="offline"?"Offline":"Online"}"></span>`:"")
+    +`</div><div class="pin-label${need?" need":""}">${esc(name)}</div></div>`;}
+function pinIcon(name,need,signal){
+  return L.divIcon({className:"",iconSize:[52,50],iconAnchor:[26,20],html:pinHtml(name,need,signal)});}
+function initMap(){if(map||typeof L==="undefined")return;
+  map=L.map("map",{zoomControl:false,attributionControl:true}).setView(myPos||HALIFAX,13);
+  map.attributionControl.setPrefix(false);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    {maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+  map.on("moveend zoomend",scheduleAutoCenter);
+  setMyMarker();
+  setTimeout(()=>map.invalidateSize(),80);}
+function setMyMarker(){if(!map||!myPos)return;
+  if(myMarker)myMarker.setLatLng(myPos);
+  else myMarker=L.marker(myPos,{icon:pinIcon("YOU",false,null),zIndexOffset:1000}).addTo(map);}
+function recenter(){if(map&&myPos)map.setView(myPos,Math.max(map.getZoom(),15));}
+$("#btn-recenter").addEventListener("click",recenter);
+function scheduleAutoCenter(){clearTimeout(autoCenterTimer);if(!live)return;
+  autoCenterTimer=setTimeout(()=>{if(live&&myPos&&map&&!map.getBounds().contains(myPos))recenter();},4000);}
+function exitFullMap(){if(!document.body.classList.contains("map-full"))return;
+  document.body.classList.remove("map-full");
+  setTimeout(()=>{if(map)map.invalidateSize();},60);}
+$("#btn-expand").addEventListener("click",()=>{
+  const full=document.body.classList.toggle("map-full");
+  $("#btn-expand").setAttribute("aria-label",full?"Exit full-screen map":"Full-screen map");
+  setTimeout(()=>{if(map){map.invalidateSize();if(full)recenter();}},60);});
+function startWatching(restart){
+  if(!navigator.geolocation)return;
+  if(watchId!==null&&!restart)return;
+  if(watchId!==null){try{navigator.geolocation.clearWatch(watchId);}catch(e){}watchId=null;}
+  watchId=navigator.geolocation.watchPosition(p=>{
+    myPos=[p.coords.latitude,p.coords.longitude];
+    try{localStorage.setItem("rdm_last_pos",JSON.stringify(myPos));}catch(e){}
+    setMyMarker();
+    if(live)pushPresence(true,false);
+  },err=>{if(err&&err.code===1)toast("Location is off for RoadMate. Allow location so nearby drivers can find you.");},
+  {enableHighAccuracy:true,maximumAge:10000});}
+
+/* ---------- live presence (approx area only) ---------- */
+async function pushPresence(on,force){
+  if(!sb||!user||!myPos)return false;
+  const a=approx(myPos),cell=a[0]+","+a[1],now=Date.now();
+  if(on&&!force&&presenceInFlight)return false;
+  if(on&&!force&&cell===lastPresenceCell&&now-lastPresenceAt<20000)return false;
+  presenceInFlight=true;
+  try{
+    const {error}=await sb.from("presence").upsert({driver_id:user.id,available:on,
+      approx_lat:a[0],approx_lng:a[1],updated_at:new Date().toISOString()});
+    if(error)throw error;
+    if(on){lastPresenceAt=Date.now();lastPresenceCell=cell;}
+    else{lastPresenceAt=0;lastPresenceCell="";}
+    renderLive();return true;
+  }catch(e){renderLive();return false;}
+  finally{presenceInFlight=false;}}
+function primeAudio(){try{
+  audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state!=="running")audioCtx.resume().catch(()=>{});
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  g.gain.value=0.0001;o.connect(g);g.connect(audioCtx.destination);
+  o.start();o.stop(audioCtx.currentTime+.01);}catch(e){}}
+function playLiveTone(on){
+  try{if(navigator.vibrate)navigator.vibrate(on?[40]:[20,40,20]);}catch(e){}
+  try{primeAudio();if(!audioCtx)return;
+    const notes=on?[659.25,880]:[880,587.33],t0=audioCtx.currentTime;
+    notes.forEach((f,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=t0+i*.13;
+      o.type="sine";o.frequency.value=f;
+      g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.18,t+.02);
+      g.gain.exponentialRampToValueAtTime(.0001,t+.16);
+      o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+.17);});
+  }catch(e){}}
+async function syncWakeLock(){
+  const want=live&&document.visibilityState==="visible"&&"wakeLock" in navigator;
+  try{
+    if(want&&!wakeLockSentinel){
+      wakeLockSentinel=await navigator.wakeLock.request("screen");
+      wakeLockSentinel.addEventListener("release",()=>{wakeLockSentinel=null;});
+    }else if(!want&&wakeLockSentinel){const wl=wakeLockSentinel;wakeLockSentinel=null;await wl.release();}
+  }catch(e){wakeLockSentinel=null;}}
+async function setLive(on,silent){
+  if(on&&!user){toast("Log in first to go live.");return;}
+  const changed=live!==on;
+  if(changed&&!silent)primeAudio();
+  live=on;
+  try{localStorage.setItem("rdm_live",on?"1":"0");}catch(e){}
+  clearInterval(heartbeat);
+  if(on){startWatching();await pushPresence(true,true);
+    heartbeat=setInterval(()=>pushPresence(true,true),20000);
+    if(myPos&&map)recenter();pollNearby();}
+  else{await pushPresence(false,true);nearbyRows=[];drawDriverPins([]);renderNearbyList();}
+  syncWakeLock();renderLive();
+  if(changed&&!silent)playLiveTone(on);
+  if(on&&!myPos)toast("Finding your location… allow location if your phone asks.");}
+$("#btn-golive").addEventListener("click",async()=>{
+  await setLive(!live);
+  if(live)closeSheets();});
+$("#btn-sheet-golive").addEventListener("click",async()=>{
+  await setLive(!live);
+  if(live)closeSheets();else renderLive();});
+
+/* ---------- bottom tab + online sheet (tap never goes live) ---------- */
+function renderLive(){
+  const tab=$("#bottom-tab");if(!tab)return;
+  const fresh=live&&lastPresenceAt&&Date.now()-lastPresenceAt<50000&&navigator.onLine!==false;
+  tab.classList.toggle("online",live&&fresh);
+  tab.classList.toggle("warn",live&&!fresh);
+  $("#tab-title").textContent=live?(fresh?"You're online":"You're online · reconnecting"):"You're offline";
+  $("#tab-sub").textContent=live?"Swipe up to go offline"
+    :"Tap GO LIVE on the map to be seen by nearby drivers";
+  $("#tab-main").setAttribute("aria-label",live
+    ?"You're online. Swipe up or tap for online options."
+    :"You're offline. Tap for options, or tap GO LIVE on the map to go live.");
+  const go=$("#btn-golive");
+  go.classList.toggle("live",live);go.setAttribute("aria-pressed",String(live));
+  $("#golive-label").textContent=live?"GO OFFLINE":"GO LIVE";
+  $("#online-title").textContent=live?"You're online":"You're offline";
+  $("#online-sub").textContent=live
+    ?"Nearby drivers can see your nearby area and send you offers."
+    :"Nobody can see you on the map.";
+  const alertOn=alertShift.active&&alertShift.expires_at&&Date.now()<new Date(alertShift.expires_at).getTime();
+  $("#online-rows").innerHTML=
+    `<div class="row"><span class="row-icon">${icon("live")}</span><span class="grow">
+       <strong>${live?"Live now":"Not live"}</strong>
+       <span class="row-sub">${live?"Nearby drivers can see you. Your exact location is shared only after a match."
+         :"Tap GO LIVE when you are ready to help drivers near you."}</span></span></div>`
+    +`<button type="button" class="row" id="row-alert-shift"><span class="row-icon">${icon("bell")}</span>
+       <span class="grow"><strong>Alert shift</strong>
+       <span class="row-sub">${alertOn?"On until "+timeText(alertShift.expires_at)+". You will be notified about nearby requests, even with the app closed."
+         :"Off. Turn it on to be notified about nearby requests with the app closed."}</span></span>
+       <span class="chev" aria-hidden="true">›</span></button>`
+    +`<button type="button" class="row" id="row-nearby"><span class="row-icon">${icon("drivers")}</span>
+       <span class="grow"><strong>Drivers near you</strong>
+       <span class="row-sub">${live?nearbyRows.length+" live within "+(radiusKm===999?"any distance":radiusKm+" km")
+         :"Go live to see who is near you."}</span></span>
+       <span class="chev" aria-hidden="true">›</span></button>`;
+  const as=$("#row-alert-shift");if(as)as.addEventListener("click",()=>
+    toast("Alert shift controls arrive in the next phase of the redesign."));
+  const nb=$("#row-nearby");if(nb)nb.addEventListener("click",openNearby);
+  const sheetBtn=$("#btn-sheet-golive");
+  sheetBtn.textContent=live?"GO OFFLINE":"GO LIVE";
+  sheetBtn.className="btn"+(live?" destructive":"");
+  $("#online-note").textContent=live
+    ?"Keep RoadMate open while you are online."
+    :"Going live shows your nearby area to drivers near you. Exact location is shared only after a match.";
+  renderAlertLine();}
+let tabTouchY=null,tabSwipeSuppress=false;
+$("#tab-main").addEventListener("click",e=>{
+  if(e.target.closest("#btn-settings"))return;
+  if(tabSwipeSuppress){tabSwipeSuppress=false;return;}
+  if(openSheetId==="sheet-online")closeSheets();
+  else{renderLive();openSheet("sheet-online");
+    $("#tab-main").setAttribute("aria-expanded","true");}});
+$("#tab-main").addEventListener("touchstart",e=>{tabTouchY=e.touches[0].clientY;},{passive:true});
+$("#tab-main").addEventListener("touchend",e=>{
+  if(tabTouchY===null)return;
+  const dy=tabTouchY-e.changedTouches[0].clientY;tabTouchY=null;
+  if(dy>36){tabSwipeSuppress=true;renderLive();openSheet("sheet-online");}
+  else if(dy<-36){tabSwipeSuppress=true;closeSheets();}
+},{passive:true});
+$("#tab-main").addEventListener("keydown",e=>{
+  if(e.key==="Enter"||e.key===" "){e.preventDefault();$("#tab-main").click();}});
+
+/* ---------- nearby drivers ---------- */
+async function fetchNearby(){
+  if(!sb||!user)return[];
+  const {data:pres}=await sb.from("presence").select("*").eq("available",true)
+    .neq("driver_id",user.id)
+    .gt("updated_at",new Date(Date.now()-150*1000).toISOString());
+  if(!pres||!pres.length)return[];
+  const freshest=new Map();
+  pres.forEach(p=>{if(hiddenDrivers.has(p.driver_id))return;
+    if(p.approx_lat==null||p.approx_lng==null)return;
+    const prev=freshest.get(p.driver_id);
+    if(!prev||new Date(p.updated_at)>new Date(prev.updated_at))freshest.set(p.driver_id,p);});
+  const rows=[...freshest.values()],ids=rows.map(p=>p.driver_id);
+  if(!ids.length)return[];
+  const {data:profs}=await sb.from("profiles")
+    .select("id,first_name,platform,help_offered,rating,helps_given,photo_data").in("id",ids);
+  const byId={};(profs||[]).forEach(p=>byId[p.id]=p);
+  return rows.map(p=>({driver_id:p.driver_id,
+      profile:byId[p.driver_id]||{first_name:"Driver"},
+      pos:[p.approx_lat,p.approx_lng],
+      km:distKm(myPos,[p.approx_lat,p.approx_lng]),
+      seenAt:new Date(p.updated_at).getTime()}))
+    .filter(d=>d.km<=radiusKm).sort((a,b)=>a.km-b.km);}
+function spreadPins(rows){
+  const groups=new Map();
+  rows.forEach(d=>{const k=d.pos[0].toFixed(5)+","+d.pos[1].toFixed(5);
+    if(!groups.has(k))groups.set(k,[]);groups.get(k).push(d);});
+  const myA=myPos?approx(myPos):null;
+  return rows.map(d=>{
+    const k=d.pos[0].toFixed(5)+","+d.pos[1].toFixed(5),g=groups.get(k);
+    const nearMe=myA&&Math.abs(d.pos[0]-myA[0])<0.001&&Math.abs(d.pos[1]-myA[1])<0.001;
+    if(g.length<2&&!nearMe)return{...d,displayPos:d.pos};
+    let h=0;for(const c of String(d.driver_id))h=(h*31+c.charCodeAt(0))>>>0;
+    const idx=g.indexOf(d);
+    const angle=g.length>1?(idx/g.length)*Math.PI*2+(h%60)*Math.PI/180:(h%360)*Math.PI/180;
+    const r=0.00075;
+    return{...d,displayPos:[d.pos[0]+Math.cos(angle)*r,
+      d.pos[1]+Math.sin(angle)*r/Math.max(0.3,Math.cos(d.pos[0]*Math.PI/180))]};});}
+function drawDriverPins(rows){
+  if(!map)return;
+  rows=spreadPins(rows);
+  const keep=new Set();
+  rows.forEach(d=>{keep.add(d.driver_id);
+    const name=d.profile.first_name||"Driver";
+    const existing=driverLayers.get(d.driver_id);
+    if(existing){existing.setLatLng(d.displayPos||d.pos);existing._profile=d.profile;
+      if(existing._pinName!==name){existing.setIcon(pinIcon(name,false,"online"));existing._pinName=name;}
+      return;}
+    const m=L.marker(d.displayPos||d.pos,{icon:pinIcon(name,false,"online")}).addTo(map);
+    m._profile=d.profile;m._pinName=name;
+    m.on("click",()=>openDriverCard(m._profile));
+    driverLayers.set(d.driver_id,m);});
+  [...driverLayers.entries()].forEach(([id,m])=>{
+    if(!keep.has(id)){map.removeLayer(m);driverLayers.delete(id);}});}
+function openDriverCard(p){if(!p)return;
+  $("#driver-name").textContent=p.first_name||"Driver";
+  $("#driver-body").innerHTML=
+    `<div style="display:flex;gap:16px;align-items:center">${avatarHtml(p)}
+       <div><strong>${esc(p.first_name||"Driver")}</strong> <span class="live-pill">Live</span>
+       <div class="small">${esc(p.platform||"")}</div>
+       <div class="small">★ ${p.rating||"New"} · ${p.helps_given||0} helps given</div></div></div>
+     <p style="margin:18px 0 4px"><strong>Can help with</strong></p>
+     <p class="small" style="margin:0">${esc((p.help_offered||[]).join(", ")||"General help")}</p>
+     <p class="small" style="margin-top:16px">Nearby area only. Exact location and vehicle details are shared after an accepted request.</p>`;
+  openSheet("sheet-driver");}
+function renderNearbyList(){
+  const el=$("#nearby-list");if(!el)return;
+  $$("#radius-seg button").forEach(b=>b.classList.toggle("sel",Number(b.dataset.radius)===radiusKm));
+  if(!live){el.innerHTML=`<div class="empty"><p>You are offline, so nearby drivers are hidden.</p>
+    <p>Tap GO LIVE on the map to see live drivers near you.</p></div>`;return;}
+  el.innerHTML=nearbyRows.length?nearbyRows.map((d,i)=>
+    `<button type="button" class="driver-row" data-near="${i}">${avatarHtml(d.profile)}
+       <span class="grow"><strong>${esc(d.profile.first_name||"Driver")}</strong> <span class="live-pill">Live</span>
+       <span class="row-sub" style="display:block;font-size:14px;color:var(--muted)">${esc(d.profile.platform||"")} · ★ ${d.profile.rating||"New"} · ${d.profile.helps_given||0} helps</span>
+       <span class="row-sub" style="display:block;font-size:14px;color:var(--muted)">Can help: ${esc((d.profile.help_offered||[]).join(", ")||"General help")}</span></span>
+       <span class="dist">~${d.km.toFixed(1)} km</span></button>`).join("")
+    :`<div class="empty"><p>No live drivers within ${radiusKm===999?"any distance":radiusKm+" km"} right now.</p>
+      <p>Drivers appear here only while they are live. Alert-only drivers are never shown on the map.</p></div>`;
+  el.querySelectorAll("[data-near]").forEach(node=>
+    node.addEventListener("click",()=>openDriverCard(nearbyRows[Number(node.dataset.near)].profile)));}
+async function pollNearby(){
+  if(!user||!live){nearbyRows=[];drawDriverPins([]);renderNearbyList();renderLive();return;}
+  try{nearbyRows=await fetchNearby();}catch(e){/* keep previous list */}
+  drawDriverPins(nearbyRows);renderNearbyList();renderLive();}
+function openNearby(){renderNearbyList();openSheet("sheet-nearby");pollNearby();}
+$$("#radius-seg button").forEach(b=>b.addEventListener("click",()=>{
+  radiusKm=Number(b.dataset.radius);
+  try{localStorage.setItem("rdm_radius",String(radiusKm));}catch(e){}
+  renderNearbyList();pollNearby();}));
+function startPolling(){clearInterval(pollTimer);
+  pollTimer=setInterval(()=>{if(live)pollNearby();else renderLive();},6000);}
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible"&&user){
+    startWatching(true);if(live){pushPresence(true,true);pollNearby();}
+    syncWakeLock();renderLive();}
+  else syncWakeLock();});
+window.addEventListener("online",()=>{if(user&&live){pushPresence(true,true);pollNearby();}renderLive();});
+window.addEventListener("offline",renderLive);
+
+/* ---------- boot ---------- */
+(async function init(){
+  if("serviceWorker" in navigator){
+    try{await navigator.serviceWorker.register("sw.js");}catch(e){}}
+  if(!sb){setStatus("#login-status","Loading RoadMate services…");await ensureSupabase();}
+  if(!sb){setStatus("#login-status",
+    "RoadMate services could not load yet. Check your connection and tap Log in — RoadMate will retry automatically.");
+    const retry=async()=>{if(sb||user||document.visibilityState!=="visible")return;
+      if(await ensureSupabase()){setStatus("#login-status","");
+        try{const {data}=await sb.auth.getSession();
+          if(data.session&&!user){user=data.session.user;await enterApp();}}catch(e){}}};
+    window.addEventListener("focus",retry);
+    window.addEventListener("online",retry);
+    document.addEventListener("visibilitychange",retry);
+    return;}
+  setStatus("#login-status","");
+  try{const {data}=await sb.auth.getSession();
+    if(data.session){user=data.session.user;await enterApp();}
+  }catch(e){setStatus("#login-status",
+    "RoadMate could not check your login. Check your connection and tap Log in to retry.");}
+  sb.auth.onAuthStateChange(async(event,session)=>{
+    if(event==="SIGNED_IN"&&session&&!user){user=session.user;await enterApp();}});
+})();
+</script>
+</body>
+</html>
