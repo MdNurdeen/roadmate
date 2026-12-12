@@ -233,3 +233,11 @@ Login uses the real RoadMate accounts.
   local read_at updates on success, an RPC failure logs and toasts
   once, and the sender's 2s poll re-renders ✓✓ Seen from backend
   read_at only (no fake Seen).
+
+- **r23 — locate-me smaller, no outline:** locate-me button is now
+  42px (was 48px) with no border/ring outline at all, white
+  background kept, in home and full map. In-view vs dragged-away is
+  shown by icon colour only (dark ink in view, grey away), and the
+  small centre circle is lime green when centred/in view and grey
+  when dragged away. An invisible 3px halo keeps the tap target
+  at 48px.

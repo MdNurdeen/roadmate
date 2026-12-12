@@ -118,10 +118,13 @@ header .wordmark .app-version{font-size:11px;line-height:1.15}
   background:var(--ink);color:var(--lime);letter-spacing:.02em;white-space:nowrap}
 #btn-golive:active{transform:translateX(-50%) scale(.99)}
 #btn-golive .live-dot{width:9px;height:9px;border-radius:50%;background:var(--lime);flex:none}
-#btn-recenter{position:absolute;z-index:650;right:16px;bottom:16px;width:48px;height:48px;border-radius:50%;
-  background:var(--surface);border:2px solid var(--ink);color:var(--ink);display:grid;place-items:center;box-shadow:none!important}
-#btn-recenter svg{width:22px;height:22px}
-#btn-recenter.away{border-color:#b9c2bb;color:#9aa5a0}
+#btn-recenter{position:absolute;z-index:650;right:16px;bottom:16px;width:42px;height:42px;border-radius:50%;
+  background:var(--surface);border:0;outline:none;color:var(--ink);display:grid;place-items:center;box-shadow:none!important}
+#btn-recenter::after{content:"";position:absolute;inset:-3px;border-radius:50%}
+#btn-recenter svg{width:20px;height:20px}
+#btn-recenter svg circle{fill:var(--lime);stroke:var(--lime)}
+#btn-recenter.away{color:#9aa5a0}
+#btn-recenter.away svg circle{fill:#9aa5a0;stroke:#9aa5a0}
 body.map-full header,body.map-full .home-below{display:none}
 /* Full map goes behind the top edge: html/body paint map-coloured (no
    paper band above the tiles), the wrap is fixed to the physical top
@@ -1034,7 +1037,7 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r22";
+const APP_VERSION="r23";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 const HALIFAX=[44.6488,-63.5752];
