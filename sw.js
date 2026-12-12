@@ -1,8 +1,8 @@
-// RoadMate redesign service worker (r26).
+// RoadMate redesign service worker (r27).
 // Isolated cache series "roadmate-design-*" so the redesign can never
 // poison the live app's cache or update checks, and vice versa.
 // Shell files are network-first; live data always comes from network.
-const CACHE = "roadmate-design-r26";
+const CACHE = "roadmate-design-r27";
 const SHELL = ["./", "./index.html", "./manifest.json", "./icon.svg", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./favicon.png"];
 
 async function fetchNoStore(url) {
@@ -102,7 +102,13 @@ self.addEventListener("push", (e) => {
       ? "roadmate-call-" + data.requestId
       : data.requestId ? "roadmate-request-" + data.requestId : "roadmate-alert",
     renotify: true,
+    // Never silent, whatever the payload says: closed-app alerts must
+    // arrive with sound + vibration. On iOS the sound is Apple's
+    // default notification sound only (custom sounds need a native
+    // app); requireInteraction is honoured on Android/desktop and
+    // ignored by iOS.
     silent: false,
+    requireInteraction: true,
     vibrate: [250, 100, 250, 100, 400],
     actions: data.kind === "call" ? [] : data.requestId ? [
       { action: "accept", title: "Accept" },

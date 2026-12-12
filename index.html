@@ -1067,7 +1067,7 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r26";
+const APP_VERSION="r27";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 /* r24: safe storage — private-mode/quota errors must never break boot */
@@ -1117,6 +1117,10 @@ let suppressedOffers=new Set(),declinedOffers=new Set();
 {const a=safeJson(lsGet("rdm_declined_offers"),[]);declinedOffers=new Set(Array.isArray(a)?a:[]);}
 let radiusKm=[2,5,10,15,999].includes(Number(lsGet("rdm_radius")))?Number(lsGet("rdm_radius")):5;
 let wakeLockSentinel=null,audioCtx=null,openSheetId=null;
+/* audioUnlocked: context reached "running" at least once this session.
+   audioInteracted: any tap/key yet this session (iOS needs one before
+   WebAudio may make sound; normal login/GO LIVE taps unlock early). */
+let audioUnlocked=false,audioInteracted=false,lastSoundFlushAt=0;
 let wakeLockWanted=lsGet("rdm_wakelock")!=="0";
 let voiceDefaultOn=lsGet("rdm_voice_default")!=="0";
 let chatMsgs=new Map(),countedUnread=new Set(),unread=0,chatTimer=null,chatPollingFor=null,chatOpen=false;
@@ -1867,8 +1871,21 @@ function primeAudio(){try{
      silent switch mutes. Ask for the playback session (Safari 17+)
      so offer/live tones are audible like a native app's. */
   try{if(navigator.audioSession)navigator.audioSession.type="playback";}catch(e){}
-  audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
-  if(audioCtx.state!=="running")audioCtx.resume().catch(()=>{});
+  if(!audioCtx){
+    audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+    /* Keep the context alive: iOS suspends/interrupts it on calls and
+       backgrounding. Once it has run, try to bring it back whenever
+       it drops while the app is visible and a sound is pending. */
+    if(audioCtx.addEventListener)audioCtx.addEventListener("statechange",()=>{
+      if(!audioCtx)return;
+      if(audioCtx.state==="running")audioUnlocked=true;
+      else if(audioUnlocked&&document.visibilityState==="visible"
+        &&(soundTimer||ringTimer||ringbackTimer))
+        audioCtx.resume().catch(()=>{});
+      updateSoundPill();});}
+  if(audioCtx.state==="running")audioUnlocked=true;
+  else audioCtx.resume().then(()=>{if(audioCtx.state==="running")audioUnlocked=true;
+    updateSoundPill();}).catch(()=>{});
   const o=audioCtx.createOscillator(),g=audioCtx.createGain();
   g.gain.value=0.0001;o.connect(g);g.connect(audioCtx.destination);
   o.start();o.stop(audioCtx.currentTime+.01);}catch(e){}}
@@ -3179,19 +3196,44 @@ async function mergeDeclinedFromNotification(){
 function updateSoundPill(){
   const el=$("#btn-enable-sound");if(!el)return;
   const blocked=!audioCtx||audioCtx.state!=="running";
-  el.classList.toggle("hidden",!(blocked&&(!!soundTimer||!!ringTimer||!!ringbackTimer||pendingLiveTone!==null)));}
+  /* The pill is only for a fresh session with no tap/key yet (iOS
+     cannot play sound before the first interaction). Once the user
+     has interacted, any tap anywhere unlocks and beeps at once, so
+     no pill is needed. */
+  el.classList.toggle("hidden",!(!audioInteracted&&blocked
+    &&(!!soundTimer||!!ringTimer||!!ringbackTimer||pendingLiveTone!==null)));}
+function flushPendingSounds(){
+  updateSoundPill();
+  if(!audioCtx||audioCtx.state!=="running")return;
+  audioUnlocked=true;
+  if(pendingLiveTone!==null){const on=pendingLiveTone;pendingLiveTone=null;playLiveTone(on);}
+  /* One tap fires pointerdown+touchend+click; beep only once. */
+  if(Date.now()-lastSoundFlushAt<1200)return;
+  lastSoundFlushAt=Date.now();
+  if(soundTimer)beep();if(ringTimer)ringBeep();if(ringbackTimer)ringbackTone();}
 function unlockAudio(){
-  if(audioCtx&&audioCtx.state==="running")return;
-  primeAudio();updateSoundPill();}
-["pointerdown","touchend","click"].forEach(ev=>document.addEventListener(ev,unlockAudio,{capture:true,passive:true}));
-$("#btn-enable-sound").addEventListener("click",()=>{
-  primeAudio();
-  const done=()=>{updateSoundPill();
-    if(audioCtx&&audioCtx.state==="running"){if(soundTimer)beep();if(ringTimer)ringBeep();if(ringbackTimer)ringbackTone();
-      if(pendingLiveTone!==null){const on=pendingLiveTone;pendingLiveTone=null;playLiveTone(on);}}};
-  if(audioCtx&&audioCtx.state!=="running"&&audioCtx.resume){
-    const pr=audioCtx.resume();if(pr&&pr.then)pr.then(done).catch(done);else done();
-  }else done();});
+  audioInteracted=true;
+  const wasLocked=!audioCtx||audioCtx.state!=="running";
+  if(!wasLocked){audioUnlocked=true;updateSoundPill();return;}
+  primeAudio();updateSoundPill();
+  if(audioCtx&&audioCtx.state==="running")flushPendingSounds();
+  else if(audioCtx&&audioCtx.resume){
+    const pr=audioCtx.resume();
+    if(pr&&pr.then)pr.then(flushPendingSounds).catch(updateSoundPill);}}
+/* Unlock silently on ANY first interaction — login tap, GO LIVE, any
+   button, typing — long before an offer can arrive. Capture phase so
+   it runs even when the tapped control stops propagation. */
+["pointerdown","touchend","click","keydown"].forEach(ev=>
+  document.addEventListener(ev,unlockAudio,{capture:true,passive:true}));
+$("#btn-enable-sound").addEventListener("click",unlockAudio);
+/* Returning to the app: if sound was unlocked before, resume it so a
+   pending offer beeps without waiting for a tap. */
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState!=="visible")return;
+  if(audioUnlocked&&audioCtx&&audioCtx.state!=="running"){
+    const pr=audioCtx.resume();
+    if(pr&&pr.then)pr.then(flushPendingSounds).catch(updateSoundPill);
+  }else updateSoundPill();});
 async function beep(force){
   try{if(navigator.vibrate)navigator.vibrate([250,100,250]);}catch(e){}
   if(!soundOn&&!force)return;

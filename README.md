@@ -242,6 +242,36 @@ Login uses the real RoadMate accounts.
   when dragged away. An invisible 3px halo keeps the tap target
   at 48px.
 
+- **r27 — offer sound unlocks itself:** WebAudio now unlocks
+  silently on ANY first interaction (pointerdown/touchend/click/
+  keydown anywhere, capture phase — login tap, GO LIVE, any button,
+  typing), so in normal use sound is already on long before an offer
+  arrives and the offer beeps immediately with no button. The
+  "Tap to enable sound" pill only appears in a fresh session where
+  the user has not interacted at all yet (iOS cannot play sound
+  before the first interaction); tapping anywhere — not just the
+  pill — then unlocks and starts beeping for the pending offer at
+  once (one beep per tap, despite pointerdown+touchend+click all
+  firing). The context is kept alive: a statechange listener marks
+  it unlocked once running and tries to resume it if iOS
+  suspends/interrupts it while visible with a sound pending, and
+  returning to the app (visibilitychange) resumes it if it was
+  unlocked before. Alert sound on/off, alert volume and Alert-shift
+  pause gating are unchanged; the silent switch can still mute
+  WebAudio on some iOS versions despite the playback audio session.
+  Offline + Alert shift + app open beeps the same way (offers are
+  reachable while the shift is on and not paused, no GO LIVE needed;
+  turning the shift on is itself an unlocking tap). App closed:
+  the service worker shows push notifications with `silent:false`,
+  vibration pattern, per-request tag + `renotify`, and
+  `requireInteraction` (Android/desktop; ignored by iOS), and the
+  Supabase push sender sends `urgency:"high"` with
+  `sound:"default"` in the payload. Honest iOS limit: closed-app
+  sound is Apple's default notification sound only — the custom
+  repeating beep needs the app open, and a custom closed-app sound
+  needs a native app. Push sound/vibration still need notifications
+  allowed and the silent switch off.
+
 - **r26 — microphone errors in plain words + Enable microphone:**
   call mic failures now say which problem it is instead of one generic
   "Microphone unavailable": permission denied (NotAllowedError) with
