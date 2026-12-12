@@ -242,6 +242,27 @@ Login uses the real RoadMate accounts.
   when dragged away. An invisible 3px halo keeps the tap target
   at 48px.
 
+- **r33 — Test sound still silent on r32, silent switch OFF
+  (Noor, Dec 12 17:22 AST):** silent switch ruled out by Noor.
+  Line-by-line vs old neardriver: beep oscillator/gain/interval,
+  pointerdown unlock, Alert sound default on and volume default
+  80% (floored 35/60 in beep) are identical or louder, so
+  settings/volume are not the cause. The one remaining code
+  difference was r32 reintroducing
+  `audioSession.type="playback"` in primeAudio/beep — the exact
+  thing r29 proved broke mic+beep+ring on Noor's iPhone and the
+  old app never touches. r33 removes playback forcing entirely;
+  if an r32 session left the type at "playback" it is reset to
+  "auto" and the context recreated. Offer/Test chime now also
+  plays through an HTMLAudioElement (generated 3-note WAV,
+  unlocked muted on first tap) independent of the WebAudio
+  destination, WebAudio kept as fallback. Mic code,
+  resetAudioSessionForMic and r31 Decline removal untouched.
+  Settings Test sound diagnostic now shows path taken, context
+  state, ctxTime advance, sampleRate, session type, media state,
+  standalone and visibility for a pinpointing screenshot. Not
+  proven until Noor retests Test sound + offer beep + call mic.
+
 - **r32 — offer beep silent with pill gone (Noor, Dec 12 17:15
   AST):** button gone (r30/r31 reached his phone) but offer arrived
   with no beep. Code audit vs old neardriver: beep oscillator/gain/

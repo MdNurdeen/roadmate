@@ -1067,7 +1067,7 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r32";
+const APP_VERSION="r33";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 /* r24: safe storage — private-mode/quota errors must never break boot */
@@ -1882,25 +1882,29 @@ let lastBeepDiag="not tried yet",lastOfferDiag="no offer check yet",lastSoundSta
        keydown — old code unlocks on pointerdown only.
    r29 therefore uses the old approach verbatim, plus diagnostics. */
 function audioSessionType(){try{return navigator.audioSession?navigator.audioSession.type:"unsupported";}catch(e){return "unknown";}}
-/* r32: offer beep was silent on Noor's phone with the pill gone.
-   Code audit vs old neardriver: beep oscillator/gain/interval and
-   pointerdown unlock are identical, so the silent paths left are
-   (a) iOS silent switch: WebAudio under the default/ambient session
-       is muted by the ring/silent switch; only a "playback" session
-       sounds through it. r29 removed playback forcing because it
-       ran on the call tap too and broke the mic. r32 sets playback
-       for alerts only and resets to "auto" synchronously inside
-       getMicStream before the first getUserMedia, so the mic path
-       sees exactly the old app's untouched session.
-   (b) AudioContext left "interrupted" by a phone/Muse/RoadMate call
-       sometimes never resumes; recreate it inside the tap gesture.
-   (c) alertVolume persisted at/near 0 made the chime inaudible. */
+/* r33: Test sound still silent on r32 and Noor confirms the silent
+   switch is OFF, so the silent switch is ruled out. Line-by-line vs
+   old neardriver (sounds work there): oscillator/gain/interval,
+   pointerdown unlock, soundOn default (on unless stored "0") and
+   volume default (80, floored at 35/60 in beep) are all identical
+   or louder. The one remaining code difference is r32 reintroducing
+   navigator.audioSession.type="playback" in primeAudio/beep — the
+   exact thing r29 proved broke mic+beep+ring on Noor's iPhone and
+   the old app never touches. r33 removes playback forcing entirely
+   (back to old-app verbatim) and, if an r32 session left the type
+   at "playback", resets it to "auto" and recreates the context so
+   no context created under playback survives. Offer/Test chime also
+   gets an HTMLAudioElement path (generated WAV) independent of the
+   WebAudio destination, with WebAudio as fallback. Mic code and
+   resetAudioSessionForMic are untouched. */
 function setAlertAudioSession(){
   try{
     if(navigator.audioSession&&!callState&&!incomingCall
       &&!(typeof micRequestInFlight!=="undefined"&&micRequestInFlight)
-      &&navigator.audioSession.type!=="playback")
-      navigator.audioSession.type="playback";
+      &&navigator.audioSession.type==="playback"){
+      navigator.audioSession.type="auto";
+      if(audioCtx){const dead=audioCtx;audioCtx=null;audioUnlocked=false;
+        try{const cp=dead.close();if(cp&&cp.catch)cp.catch(()=>{});}catch(e){}}}
   }catch(e){}}
 function resetAudioSessionForMic(){
   try{
@@ -1909,7 +1913,7 @@ function resetAudioSessionForMic(){
   }catch(e){}}
 function primeAudio(){
   try{
-    setAlertAudioSession();
+    setAlertAudioSession();primeBeepAudio();
     if(audioCtx&&(audioCtx.state==="closed"
       ||(audioCtx.state==="interrupted"&&!callState&&!incomingCall))){
       const dead=audioCtx;audioCtx=null;audioUnlocked=false;
@@ -3243,11 +3247,64 @@ document.addEventListener("pointerdown",unlockAudio,{once:false});
 document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState==="visible"&&soundTimer)beep();});
 window.addEventListener("pageshow",()=>{if(soundTimer)beep();});
-let beepRetrying=false;
+let beepRetrying=false,beepAudio=null,beepAudioUrl=null,beepAudioUnlocked=false,beepAudioPriming=false,beepAudioGen=0;
+function beepWavUrl(){
+  if(beepAudioUrl)return beepAudioUrl;
+  try{
+    const sr=22050,dur=1.0,n=Math.floor(sr*dur),buf=new Int16Array(n);
+    [784,988,1319].forEach((f,i)=>{
+      const start=Math.floor(i*.16*sr),len=Math.floor(.55*sr);
+      for(let j=0;j<len&&start+j<n;j++){
+        const t=j/sr,env=Math.min(1,t/.03)*Math.exp(-t*7);
+        buf[start+j]+=Math.max(-32767,Math.min(32767,
+          Math.round(32767*.55*env*Math.sin(2*Math.PI*f*t))));}});
+    const bytes=new Uint8Array(44+n*2),dv=new DataView(bytes.buffer);
+    const wstr=(o,t)=>{for(let i=0;i<t.length;i++)bytes[o+i]=t.charCodeAt(i);};
+    wstr(0,"RIFF");dv.setUint32(4,36+n*2,true);wstr(8,"WAVEfmt ");
+    dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);
+    dv.setUint32(24,sr,true);dv.setUint32(28,sr*2,true);
+    dv.setUint16(32,2,true);dv.setUint16(34,16,true);
+    wstr(36,"data");dv.setUint32(40,n*2,true);
+    for(let i=0;i<n;i++)dv.setInt16(44+i*2,buf[i],true);
+    beepAudioUrl=URL.createObjectURL(new Blob([bytes],{type:"audio/wav"}));
+  }catch(e){beepAudioUrl=null;}
+  return beepAudioUrl;}
+function ensureBeepAudio(){
+  if(beepAudio)return beepAudio;
+  const url=beepWavUrl();if(!url)return null;
+  try{beepAudio=new Audio(url);beepAudio.preload="auto";
+    beepAudio.setAttribute("playsinline","");}catch(e){beepAudio=null;}
+  return beepAudio;}
+/* Unlock the media element inside a real tap (muted play/pause) so
+   later offer beeps outside a gesture are allowed by iOS. */
+function primeBeepAudio(){
+  const el=ensureBeepAudio();
+  if(!el||beepAudioUnlocked||beepAudioPriming||(soundTimer))return;
+  beepAudioPriming=true;const gen=++beepAudioGen;
+  try{el.muted=true;const pr=el.play();
+    const done=ok=>{if(gen!==beepAudioGen)return; /* real beep took over */
+      beepAudioPriming=false;try{el.pause();el.currentTime=0;}catch(e){}
+      el.muted=false;if(ok)beepAudioUnlocked=true;};
+    if(pr&&pr.then)pr.then(()=>done(true)).catch(()=>done(false));else done(true);
+  }catch(e){beepAudioPriming=false;try{el.muted=false;}catch(_){}}}
 function beep(force){
   if(navigator.vibrate)navigator.vibrate([250,100,250]);
   if(!soundOn&&!force){lastBeepDiag="blocked: Alert sound is off";return;}
   if(!force&&alertVolume<=0){lastBeepDiag="blocked: Alert volume is 0%";return;}
+  const volM=force?Math.max(alertVolume,60):Math.max(alertVolume,35);
+  const el=ensureBeepAudio();
+  if(el){
+    try{beepAudioGen++;beepAudioPriming=false;beepAudioUnlocked=true;
+      el.muted=false;el.volume=Math.min(1,volM/100);el.currentTime=0;
+      const pr=el.play();
+      lastBeepDiag="played via media · volume "+volM+"% · session "+audioSessionType();
+      if(pr&&pr.catch)pr.catch(err=>{
+        lastBeepDiag="media blocked: "+((err&&err.name)||"unknown")+" · trying WebAudio";
+        beepWebAudio(force);});
+      return;
+    }catch(e){/* fall through to WebAudio */}}
+  beepWebAudio(force);}
+function beepWebAudio(force){
   try{
     setAlertAudioSession();
     unlockAudio();if(!audioCtx){lastBeepDiag="blocked: no audio context";updateSoundPill();return;}
@@ -4548,12 +4605,20 @@ function renderAppSettings(){
     const st=body.querySelector("[data-set-sound-state]");
     if(st)st.textContent="Sound state: testing…";
     primeAudio();beep(true);
+    const tStart=audioCtx?audioCtx.currentTime:null;
     const showState=()=>{
+      const adv=(audioCtx&&tStart!==null)?(audioCtx.currentTime-tStart).toFixed(2):"n/a";
       lastSoundStateText="Sound state: "+lastBeepDiag
         +" · Alert sound "+(soundOn?"on":"off")+" · volume "+alertVolume+"%"
         +" · audio "+(audioCtx?audioCtx.state:"none")
+        +" · ctxTime +"+adv+"s"
+        +" · sampleRate "+(audioCtx?audioCtx.sampleRate:"n/a")
+        +" · session "+audioSessionType()
+        +" · media "+(beepAudio?(beepAudio.paused?"paused":"playing")+" vol "+Math.round(beepAudio.volume*100)+"%":"none")
+        +" · standalone "+(isStandalone()?"yes":"no")
+        +" · visible "+document.visibilityState
         +" · last offer check: "+lastOfferDiag
-        +". If the state says played but you heard nothing, check the silent switch and media volume.";
+        +". Screenshot this line if you heard nothing.";
       const el=body.querySelector("[data-set-sound-state]");
       if(el)el.textContent=lastSoundStateText;};
     showState();setTimeout(showState,700);
