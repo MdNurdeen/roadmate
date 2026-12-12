@@ -248,6 +248,53 @@ body.map-full #btn-help-float{display:flex}
 .alert-actions{display:grid;gap:12px;margin-top:6px}
 .mini-bar{display:block;height:6px;border-radius:999px;background:var(--line);overflow:hidden;margin-top:8px}
 .mini-bar i{display:block;height:100%;background:var(--lime);border-radius:999px}
+
+/* Phase 3 request/matched/directions/history */
+#btn-avatar.need{box-shadow:0 0 0 3px var(--red)!important}
+#btn-help.finding{background:var(--lime-soft);color:var(--ink)}
+#btn-help.matched{background:var(--lime);color:var(--ink)}
+#bottom-tab.finding{background:var(--lime-soft);color:var(--ink)}
+#bottom-tab.finding #tab-sub{color:var(--muted)}
+#bottom-tab.finding .tab-line{background:var(--line)}
+#bottom-tab.finding #tab-dot{background:var(--lime-ink)}
+#bottom-tab.matched{background:var(--lime);color:var(--ink)}
+#bottom-tab.matched #tab-sub{color:#43524b}
+#bottom-tab.matched #tab-dot{background:var(--ink)}
+#bottom-tab.finding .icon-btn,#bottom-tab.matched .icon-btn{color:var(--ink)}
+.help-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+.help-chip{min-height:54px;padding:12px;border-radius:16px;background:var(--surface);border:1.5px solid var(--line);font-weight:700;text-align:left}
+.help-chip.wide{grid-column:1/-1}
+.help-chip.sel{background:var(--lime-soft);border-color:var(--lime-ink);color:var(--lime-ink)}
+.offer-amount-card{background:var(--ink);color:#fff;border-radius:22px;padding:24px 20px;text-align:center;margin:16px 0}
+.offer-amount{display:flex;align-items:center;justify-content:center;gap:4px;font-size:44px;font-weight:800;color:var(--lime)}
+.offer-amount input{width:150px;background:transparent;border:0;outline:0;color:var(--lime);font:inherit;text-align:center;padding:0}
+.amount-chips{display:flex;gap:12px;margin-top:18px}.amount-chips button{flex:1;height:52px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font-weight:800}
+.amount-chips button.sel{background:var(--lime);color:var(--ink)}
+.summary-pill{display:inline-block;background:var(--lime-soft);color:var(--lime-ink);font-weight:800;border-radius:999px;padding:8px 14px}
+.emergency-line{display:flex;gap:14px;align-items:center;background:var(--paper);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;margin:16px 0;font-size:14.5px}
+.emergency-line a{margin-left:auto;flex:none;color:var(--red);font-weight:800;text-decoration:none;min-height:48px;display:flex;align-items:center}
+.active-card{border:1.5px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
+.active-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.active-actions .btn{height:52px;padding:0 12px}
+.active-actions .wide{grid-column:1/-1}
+.update-card{background:var(--ink);color:#fff;border-radius:16px;padding:18px;margin-top:14px;text-align:center}
+.update-card .offer-amount{font-size:36px}.update-card .offer-amount input{width:120px}
+#nav-banner{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:760;background:var(--ink);color:#fff;border-radius:20px;padding:16px 18px;display:flex;gap:16px;align-items:center;box-shadow:0 8px 28px rgba(16,22,19,.28)}
+#nav-banner .arrow{font-size:38px;line-height:1;color:var(--lime);flex:none;width:48px;text-align:center}
+#nav-banner .grow{flex:1;min-width:0}#nav-banner strong{font-size:19px;line-height:1.25;display:block}
+#nav-banner .small{color:rgba(255,255,255,.76)}
+#nav-banner .icon-btn{color:#fff}
+.steps{margin:14px 0 0;padding-left:22px;color:var(--muted)}.steps li{margin:7px 0}
+.stars{display:flex;justify-content:center;gap:6px;margin:20px 0}
+.stars button{width:56px;height:56px;font-size:40px;line-height:1;color:var(--line)}
+.stars button.sel{color:var(--lime-ink)}
+.hist-row{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 0;border-bottom:1px solid var(--line)}
+.chat-msg{max-width:82%;padding:11px 14px;border-radius:16px;margin:8px 0;white-space:pre-wrap;word-break:break-word}
+.chat-msg.me{margin-left:auto;background:var(--lime-soft);border-bottom-right-radius:5px}
+.chat-msg.them{background:var(--surface);border:1.5px solid var(--line);border-bottom-left-radius:5px}
+#view-trip{max-width:720px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) 20px 32px}
+#trip-map{height:58dvh;min-height:360px;border-radius:22px;overflow:hidden;background:#e8ece4;margin-top:18px}
+.safety-actions{display:flex;gap:12px;margin-top:18px}.safety-actions .btn{flex:1;height:52px}
 @media (prefers-reduced-motion:reduce){
   .pin-circle.need{animation:none;background:var(--red)}
   #bottom-tab.online .tab-line i{animation:none;width:100%}
@@ -413,12 +460,103 @@ body.map-full #btn-help-float{display:flex}
   <div id="alert-body"></div>
 </section>
 
-<!-- accepted bridge until Phase 3 matched screen -->
-<section class="sheet" id="sheet-accepted" aria-hidden="true" aria-label="Request accepted">
+<!-- I need help (Phase 3, two spacious steps) -->
+<section class="sheet" id="sheet-help" aria-hidden="true" aria-label="I need help">
   <div class="grab" aria-hidden="true"></div>
-  <div class="sheet-head"><div><h2>Help is on the way</h2></div>
+  <div id="req-step1">
+    <div class="caption">Step 1 of 2</div>
+    <div class="sheet-head"><div><h2>What do you need?</h2></div>
+      <button class="icon-btn" data-close-sheet type="button" aria-label="Close">✕</button></div>
+    <div class="progress" aria-hidden="true"><i style="width:50%"></i></div>
+    <div class="help-grid" id="help-types"></div>
+    <div class="field hidden" id="other-wrap"><label for="help-other">What exactly do you need?</label>
+      <input type="text" id="help-other" placeholder="Be specific — what do you need?"></div>
+    <div class="field"><label for="help-note">Anything the helper should know? (optional)</label>
+      <input type="text" id="help-note" placeholder="e.g. battery dead, no cables"></div>
+    <div class="emergency-line"><span><strong>If this is an emergency, call 911 first.</strong><br>RoadMate connects drivers with drivers; it is not an emergency service.</span><a href="tel:911">Call 911</a></div>
+    <div class="btn-row"><button class="btn secondary" data-close-sheet type="button">Cancel</button>
+      <button class="btn" id="btn-req-next" type="button">Next: make an offer</button></div>
+  </div>
+  <div id="req-step2" class="hidden">
+    <div class="caption">Step 2 of 2</div>
+    <div class="sheet-head"><div><h2>Make an offer</h2></div>
+      <button class="icon-btn" data-close-sheet type="button" aria-label="Close">✕</button></div>
+    <div class="progress" aria-hidden="true"><i style="width:100%"></i></div>
+    <span class="summary-pill" id="req-summary"></span>
+    <div class="offer-amount-card"><div class="caption" style="color:rgba(255,255,255,.7)">Your cash offer</div>
+      <div class="offer-amount"><span>$</span><input type="text" inputmode="decimal" id="help-offer" value="20" aria-label="Offer amount in dollars"></div>
+      <div class="amount-chips"><button type="button" data-amt="10">$10</button><button type="button" data-amt="20" class="sel">$20</button><button type="button" data-amt="30">$30</button></div>
+      <p style="color:rgba(255,255,255,.78);margin:16px 0 0">Type 0 if you are not offering cash.</p></div>
+    <p class="lead">You pay the driver directly, in cash or however you both agree. You can update the offer while you are searching.</p>
+    <div class="btn-row"><button class="btn secondary" id="btn-req-back" type="button">Back</button>
+      <button class="btn" id="btn-send-help" type="button">Request help</button></div>
+  </div>
+</section>
+
+<!-- active request / matched (Phase 3) -->
+<section class="sheet" id="sheet-active" aria-hidden="true" aria-label="Your help request">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sheet-head"><div><h2 id="active-title">Finding helper…</h2>
+    <p class="lead" id="active-sub" style="margin:4px 0 0"></p></div>
     <button class="icon-btn" data-close-sheet type="button" aria-label="Close">✕</button></div>
-  <div id="accepted-body"></div>
+  <div id="active-body"></div>
+</section>
+
+<!-- help history + read-only chat (Phase 3) -->
+<section class="sheet" id="sheet-history" aria-hidden="true" aria-label="Help History">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sheet-head"><div><h2>Help History</h2>
+    <p class="lead" style="margin:4px 0 0">Your completed and cancelled requests. Tap one to read the chat.</p></div>
+    <button class="icon-btn" data-close-sheet type="button" aria-label="Close">✕</button></div>
+  <div class="segmented" role="group" aria-label="History type">
+    <button type="button" id="hist-tab-helped">Helped</button>
+    <button type="button" id="hist-tab-got">Got help</button></div>
+  <div id="hist-list"></div>
+</section>
+<section class="sheet" id="sheet-history-chat" aria-hidden="true" aria-label="Past chat">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sheet-head"><div><h2 id="history-chat-title">Past chat</h2>
+    <p class="lead" id="history-chat-sub" style="margin:4px 0 0"></p></div>
+    <button class="icon-btn" data-close-sheet type="button" aria-label="Close">✕</button></div>
+  <div id="history-chat-list"></div>
+  <button class="btn secondary" id="btn-history-back" type="button" style="margin-top:16px">Back to Help History</button>
+</section>
+
+<!-- rating once (Phase 3) -->
+<section class="sheet" id="sheet-rating" aria-hidden="true" aria-label="Rate your driver">
+  <div class="grab" aria-hidden="true"></div>
+  <h2 id="rating-title">Rate your driver</h2>
+  <p class="lead" id="rating-sub" style="margin-top:6px"></p>
+  <div class="stars" id="rating-stars" role="group" aria-label="Stars">
+    <button type="button" data-stars="1" aria-label="1 star">★</button><button type="button" data-stars="2" aria-label="2 stars">★</button><button type="button" data-stars="3" aria-label="3 stars">★</button><button type="button" data-stars="4" aria-label="4 stars">★</button><button type="button" data-stars="5" aria-label="5 stars">★</button></div>
+  <button class="quiet" id="btn-rating-skip" type="button">Skip</button>
+</section>
+
+<!-- report (Phase 3) -->
+<section class="sheet" id="sheet-report" aria-hidden="true" aria-label="Report driver">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sheet-head"><div><h2 id="report-title">Report driver</h2>
+    <p class="lead" style="margin:4px 0 0">Reports are private. The other driver is not told.</p></div>
+    <button class="icon-btn" data-close-sheet type="button" aria-label="Close">✕</button></div>
+  <div class="chip-grid" id="report-reasons" style="margin:14px 0"></div>
+  <div class="field"><label for="report-note">What happened? (optional)</label>
+    <textarea id="report-note" rows="3" placeholder="Short details help us review"></textarea></div>
+  <button class="btn" id="btn-report-submit" type="button">Send report</button>
+</section>
+
+<div id="nav-banner" class="hidden" role="status">
+  <div class="arrow" id="nav-arrow" aria-hidden="true">⬆</div>
+  <div class="grow"><strong id="nav-instruction">Directions</strong><span class="small" id="nav-distance"></span></div>
+  <button class="icon-btn" id="btn-nav-close" type="button" aria-label="Hide directions">✕</button>
+</div>
+
+<!-- trip-share viewer, no account (Phase 3) -->
+<section id="view-trip" class="hidden">
+  <div class="wordmark">RoadMate<span class="dot" aria-hidden="true"></span><span class="app-version"></span></div>
+  <h1 id="trip-title" style="margin-top:28px">Loading trip…</h1>
+  <p class="small" id="trip-sub">This link shows one driver's live location during an accepted help request.</p>
+  <div id="trip-map" class="hidden" aria-label="Shared trip map"></div>
+  <p class="small" id="trip-status" style="margin-top:12px"></p>
 </section>
 <button id="btn-enable-sound" class="hidden" type="button">Tap to enable sound</button>
 
@@ -490,12 +628,12 @@ body.map-full #btn-help-float{display:flex}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 "use strict";
-/* RoadMate redesign r2 — Phase 0 shell/auth + Phase 1 home/map/pin
-   + Phase 2 offers/alert shift.
+/* RoadMate redesign r3 — Phase 0 shell/auth + Phase 1 home/map/pin
+   + Phase 2 offers/alert shift + Phase 3 request/matched/directions/share/rating/history.
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r2";
+const APP_VERSION="r3";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 const HALIFAX=[44.6488,-63.5752];
@@ -514,7 +652,12 @@ let lastPresenceAt=0,lastPresenceCell="",presenceInFlight=false;
 let nearbyRows=[],hiddenDrivers=new Set();
 let alertShift={active:false,expires_at:null,paused_until:null,area:null};
 let openOffers=[],incomingId=null,offersPollSeq=0,offersLoadError="",ownOpenOffer=false;
-let acceptedRequest=null,acceptedProfile=null;
+let activeRequest=null,otherProfile=null,iAmHelper=false;
+let otherPos=null,otherPosAt=0,exactMarker=null,routeCasing=null,routeLine=null,roadRoute=null,routeSeq=0,lastRouteAt=0,routeInFlight=false;
+let liveLocTimer=null,liveLocFor=null,lastExactAt=0,lastExactPos=null,matchFittedFor=null,matchedVehicle=null,tripShareToken=null;
+let guidanceOn=false,voiceOn=false,navDismissed=false,spokenNav=new Set(),arrivedShownFor=null;
+let selectedHelp="General help",selectedOffer=20,histTab="helped",histRows={helped:[],got:[]};
+let ratingFor=null;const ratingPrompted=new Set();let reportTarget=null,reportReason="Other";let tripMap=null,tripMarker=null,tripTimer=null;
 let soundTimer=null,alertCountdownTimer=null,alertCountdownState="";
 let alertRenewedFor=null,alertAreaAt=0,alertsEnabling=false;
 let pendingOffers=false,pendingNotifAction=null;
@@ -585,7 +728,7 @@ async function ensureSupabase(){if(createSupabaseClient())return sb;
 function openSheet(id){closeSheets();openSheetId=id;
   const el=document.getElementById(id);if(!el)return;
   el.classList.add("open");el.setAttribute("aria-hidden","false");$("#scrim").classList.add("open");}
-function closeSheets(){openSheetId=null;clearOffersRoute();
+function closeSheets(){if(openSheetId==="sheet-rating"&&ratingFor){dismissRating(ratingFor);ratingFor=null;}openSheetId=null;clearOffersRoute();
   const ob=$("#btn-offers");if(ob)ob.setAttribute("aria-expanded","false");
   $$(".sheet").forEach(el=>{el.classList.remove("open");el.setAttribute("aria-hidden","true");});
   $("#drawer").classList.remove("open");$("#drawer").setAttribute("aria-hidden","true");
@@ -620,7 +763,7 @@ function renderDrawer(){
     ["home","Home","",()=>{closeSheets();exitFullMap();window.scrollTo({top:0,behavior:"smooth"});}],
     ["drivers","Drivers near you",live?nearbyRows.length+" live within "+(radiusKm===999?"any distance":radiusKm+" km"):"Go live to see who is near",openNearby],
     ["offers","Offers",offersReachable()&&visibleOffers().length?visibleOffers().length+" near you right now":"",openOffersPanel,offersReachable()?visibleOffers().length:0],
-    ["history","Help History","",()=>toast("Help History arrives in a later phase of the redesign.")],
+    ["history","Help History","",openHistory],
     ["settings","App Settings","",()=>toast("App Settings arrive in a later phase of the redesign.")],
     ["refresh","Refresh RoadMate","",refreshApp],
     ["logout","Log out / Switch account","",()=>logout()]];
@@ -634,9 +777,8 @@ $("#btn-menu").addEventListener("click",openDrawer);
 $("#btn-avatar").addEventListener("click",openDrawer);
 $("#btn-settings").addEventListener("click",e=>{e.stopPropagation();
   toast("App Settings arrive in a later phase of the redesign.");});
-function phaseToast(){toast("Asking for help arrives in the next phase of the redesign. Going live and nearby drivers work now.");}
-$("#btn-help").addEventListener("click",phaseToast);
-$("#btn-help-float").addEventListener("click",phaseToast);
+$("#btn-help").addEventListener("click",openHelpFlow);
+$("#btn-help-float").addEventListener("click",openHelpFlow);
 $("#btn-offers").addEventListener("click",()=>{
   if(openSheetId==="sheet-offers")closeSheets();else openOffersPanel();});
 $("#alert-line").addEventListener("click",openAlertShift);
@@ -812,7 +954,7 @@ async function enterApp(){
   $("#bottom-tab").classList.remove("hidden");document.body.classList.remove("no-tab");
   initMap();startWatching();renderLive();maybeShowTermsGate();
   await restoreAlertShift();await mergeDeclinedFromNotification();
-  await restoreAccepted();
+  await restoreActive();checkPendingRating();
   if("serviceWorker" in navigator)navigator.serviceWorker.getRegistration().then(async reg=>{
     if(!reg||!reg.getNotifications)return;
     (await reg.getNotifications()).forEach(n=>{
@@ -838,7 +980,7 @@ async function logout(){if(loggingOut)return;loggingOut=true;closeSheets();toast
   clearInterval(heartbeat);clearInterval(pollTimer);stopSound();
   if(alertShift.active)await disableAlerts(true).catch(()=>{});
   live=false;user=null;profile=null;nearbyRows=[];drawDriverPins([]);
-  openOffers=[];incomingId=null;acceptedRequest=null;acceptedProfile=null;
+  openOffers=[];incomingId=null;clearActiveLocal(false);
   alertShift={active:false,expires_at:null,paused_until:null,area:null};
   updateOfferCounts();renderAlertLine();
   try{localStorage.removeItem("rdm_live");}catch(e){}
@@ -873,8 +1015,10 @@ function initMap(){if(map||typeof L==="undefined")return;
   setMyMarker();
   setTimeout(()=>map.invalidateSize(),80);}
 function setMyMarker(){if(!map||!myPos)return;
-  if(myMarker)myMarker.setLatLng(myPos);
-  else myMarker=L.marker(myPos,{icon:pinIcon("YOU",false,null),zIndexOffset:1000}).addTo(map);}
+  const need=!!activeRequest&&activeRequest.status==="open"&&!iAmHelper;
+  if(myMarker){myMarker.setLatLng(myPos);
+    if(myMarker._need!==need){myMarker.setIcon(pinIcon("YOU",need,null));myMarker._need=need;}}
+  else{myMarker=L.marker(myPos,{icon:pinIcon("YOU",need,null),zIndexOffset:1000}).addTo(map);myMarker._need=need;}}
 function recenter(){if(map&&myPos)map.setView(myPos,Math.max(map.getZoom(),15));}
 $("#btn-recenter").addEventListener("click",recenter);
 function scheduleAutoCenter(){clearTimeout(autoCenterTimer);if(!live)return;
@@ -893,7 +1037,7 @@ function startWatching(restart){
   watchId=navigator.geolocation.watchPosition(p=>{
     myPos=[p.coords.latitude,p.coords.longitude];
     try{localStorage.setItem("rdm_last_pos",JSON.stringify(myPos));}catch(e){}
-    setMyMarker();
+    setMyMarker();sendMyExactLocation(false);drawRoute();updateNavBanner();
     if(live)pushPresence(true,false);
   },err=>{if(err&&err.code===1)toast("Location is off for RoadMate. Allow location so nearby drivers can find you.");},
   {enableHighAccuracy:true,maximumAge:10000});}
@@ -940,7 +1084,7 @@ async function syncWakeLock(){
   }catch(e){wakeLockSentinel=null;}}
 async function setLive(on,silent){
   if(on&&!user){toast("Log in first to go live.");return;}
-  if(!on&&acceptedRequest){if(!silent)toast("You cannot go offline while a request is in process. Finish or resolve it first.");renderLive();return;}
+  if(!on&&activeRequest&&!requestIsDead(activeRequest)){if(!silent)toast("You cannot go offline while a request is in process. Finish or resolve it first.");renderLive();return;}
   const changed=live!==on;
   if(changed&&!silent)primeAudio();
   live=on;
@@ -964,11 +1108,20 @@ $("#btn-sheet-golive").addEventListener("click",async()=>{
 function renderLive(){
   const tab=$("#bottom-tab");if(!tab)return;
   const fresh=live&&lastPresenceAt&&Date.now()-lastPresenceAt<50000&&navigator.onLine!==false;
-  tab.classList.toggle("online",live&&fresh);
-  tab.classList.toggle("warn",live&&!fresh);
-  $("#tab-title").textContent=acceptedRequest?"Helping now"
+  const finding=!!activeRequest&&activeRequest.status==="open";
+  const matched=!!activeRequest&&activeRequest.status==="accepted";
+  tab.classList.toggle("online",live&&fresh&&!finding&&!matched);
+  tab.classList.toggle("warn",live&&!fresh&&!finding&&!matched);
+  tab.classList.toggle("finding",finding);
+  tab.classList.toggle("matched",matched);
+  $("#btn-avatar").classList.toggle("need",finding&&!iAmHelper);
+  const helpBtn=$("#btn-help"),helpFloat=$("#btn-help-float");
+  [helpBtn,helpFloat].forEach(b=>{if(!b)return;b.classList.toggle("finding",finding);b.classList.toggle("matched",matched);
+    b.textContent=finding?"Finding helper…":matched?(iAmHelper?"Helping now":"Help is on the way"):"I need help";});
+  $("#tab-title").textContent=finding?"Finding helper…":matched?(iAmHelper?"Helping now":"Help is on the way")
     :live?(fresh?"You're online":"You're online · reconnecting"):"You're offline";
-  $("#tab-sub").textContent=acceptedRequest?"Tap to see the request you accepted"
+  $("#tab-sub").textContent=finding?"Tap to see your request"
+    :matched?"Tap to open directions and your match"
     :live?"Swipe up to go offline"
     :"Tap GO LIVE on the map to be seen by nearby drivers";
   $("#tab-main").setAttribute("aria-label",live
@@ -977,7 +1130,7 @@ function renderLive(){
   const go=$("#btn-golive");
   go.classList.toggle("live",live);go.setAttribute("aria-pressed",String(live));
   $("#golive-label").textContent=live?"GO OFFLINE":"GO LIVE";
-  $("#online-title").textContent=live?"You're online":"You're offline";
+  $("#online-title").textContent=activeRequest?(activeRequest.status==="open"?"Finding helper…":iAmHelper?"Helping now":"Help is on the way"):live?"You're online":"You're offline";
   $("#online-sub").textContent=live
     ?"Nearby drivers can see your nearby area and send you offers."
     :"Nobody can see you on the map.";
@@ -1005,7 +1158,7 @@ function renderLive(){
   const sheetBtn=$("#btn-sheet-golive");
   sheetBtn.textContent=live?"GO OFFLINE":"GO LIVE";
   sheetBtn.className="btn"+(live?" destructive":"");
-  $("#online-note").textContent=acceptedRequest
+  $("#online-note").textContent=activeRequest
     ?"You cannot go offline while a request is in process. Finish or resolve it first."
     :live?"Keep RoadMate open while you are online."
     :"Going live shows your nearby area to drivers near you. Exact location is shared only after a match.";
@@ -1014,7 +1167,7 @@ let tabTouchY=null,tabSwipeSuppress=false;
 $("#tab-main").addEventListener("click",e=>{
   if(e.target.closest("#btn-settings"))return;
   if(tabSwipeSuppress){tabSwipeSuppress=false;return;}
-  if(acceptedRequest&&openSheetId!=="sheet-accepted"){renderAccepted();openSheet("sheet-accepted");return;}
+  if(activeRequest&&openSheetId!=="sheet-active"){renderActive();openSheet("sheet-active");return;}
   if(openSheetId==="sheet-online")closeSheets();
   else{renderLive();openSheet("sheet-online");
     $("#tab-main").setAttribute("aria-expanded","true");}});
@@ -1022,7 +1175,7 @@ $("#tab-main").addEventListener("touchstart",e=>{tabTouchY=e.touches[0].clientY;
 $("#tab-main").addEventListener("touchend",e=>{
   if(tabTouchY===null)return;
   const dy=tabTouchY-e.changedTouches[0].clientY;tabTouchY=null;
-  if(dy>36){tabSwipeSuppress=true;renderLive();openSheet("sheet-online");}
+  if(dy>36){tabSwipeSuppress=true;if(activeRequest){renderActive();openSheet("sheet-active");}else{renderLive();openSheet("sheet-online");}}
   else if(dy<-36){tabSwipeSuppress=true;closeSheets();}
 },{passive:true});
 $("#tab-main").addEventListener("keydown",e=>{
@@ -1082,16 +1235,23 @@ function drawDriverPins(rows){
     driverLayers.set(d.driver_id,m);});
   [...driverLayers.entries()].forEach(([id,m])=>{
     if(!keep.has(id)){map.removeLayer(m);driverLayers.delete(id);}});}
-function openDriverCard(p){if(!p)return;
+function openDriverCard(p,opts){if(!p)return;opts=opts||{};
   $("#driver-name").textContent=p.first_name||"Driver";
+  const matched=!!opts.matched;
   $("#driver-body").innerHTML=
     `<div style="display:flex;gap:16px;align-items:center">${avatarHtml(p)}
-       <div><strong>${esc(p.first_name||"Driver")}</strong> <span class="live-pill">Live</span>
+       <div><strong>${esc(p.first_name||"Driver")}</strong> <span class="live-pill">${matched?"Accepted":"Live"}</span>
        <div class="small">${esc(p.platform||"")}</div>
        <div class="small">★ ${p.rating||"New"} · ${p.helps_given||0} helps given</div></div></div>
      <p style="margin:18px 0 4px"><strong>Can help with</strong></p>
      <p class="small" style="margin:0">${esc((p.help_offered||[]).join(", ")||"General help")}</p>
-     <p class="small" style="margin-top:16px">Nearby area only. Exact location and vehicle details are shared after an accepted request.</p>`;
+     ${matched&&matchedVehicle&&vehicleText(matchedVehicle)?`<p style="margin:16px 0 0"><strong>Vehicle</strong></p><p class="small" style="margin:0">${esc(vehicleText(matchedVehicle))}</p>`:""}
+     <p class="small" style="margin-top:16px">${matched?"Exact location and vehicle details are shared only between you two, only while this request is accepted.":"Nearby area only. Exact location and vehicle details are shared after an accepted request."}</p>
+     ${p.id&&user&&p.id!==user.id?`<div class="safety-actions">
+       <button class="btn secondary" type="button" id="btn-card-report">Report</button>
+       <button class="btn destructive" type="button" id="btn-card-block">Block</button></div>`:""}`;
+  const rb=$("#btn-card-report");if(rb)rb.addEventListener("click",()=>openReport(p.id,p.first_name,opts.requestId||null));
+  const bb=$("#btn-card-block");if(bb)bb.addEventListener("click",()=>blockDriver(p.id,p.first_name));
   openSheet("sheet-driver");}
 function renderNearbyList(){
   const el=$("#nearby-list");if(!el)return;
@@ -1121,12 +1281,12 @@ function startPolling(){clearInterval(pollTimer);
   pollTimer=setInterval(async()=>{
     checkAlertExpiry();maybeRenewAlertShift();maybeRefreshAlertArea();
     if(live)pollNearby();else renderLive();
-    pollOffers();
+    pollOffers();pollActive();
   },6000);}
 document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState==="visible"&&user){
     startWatching(true);if(live){pushPresence(true,true);pollNearby();}
-    restoreAlertShift().catch(()=>{});pollOffers();
+    restoreAlertShift().catch(()=>{});pollOffers();pollActive();
     syncWakeLock();renderLive();}
   else syncWakeLock();});
 window.addEventListener("online",()=>{if(user){if(live){pushPresence(true,true);pollNearby();}pollOffers();}renderLive();});
@@ -1182,7 +1342,7 @@ async function pollOffers(){
     openOffers.forEach(o=>o._requester=byId[o.requester_id]||null);}
   updateOfferCounts();renderOffers();
   const fresh=visibleOffers().find(o=>!suppressedOffers.has(o.id));
-  if(fresh&&!acceptedRequest){
+  if(fresh&&!activeRequest){
     if(incomingId!==fresh.id){incomingId=fresh.id;renderIncoming(fresh);
       if(openSheetId!=="sheet-gate")openSheet("sheet-incoming");}
     startSound();
@@ -1251,7 +1411,7 @@ $("#btn-incoming-accept").addEventListener("click",e=>{
 let acceptingId=null;
 async function acceptOffer(id,btn){
   if(acceptingId)return;
-  if(acceptedRequest){toast("Finish your current request first.");return;}
+  if(activeRequest){toast("Finish your current request first.");return;}
   acceptingId=id;stopSound();
   const label=btn?btn.textContent:"";
   if(btn){btn.disabled=true;btn.innerHTML='<span class="spin"></span>Accepting…';}
@@ -1267,47 +1427,620 @@ async function acceptOffer(id,btn){
         :"That offer was already taken or expired.");
       pollOffers();return;}
     suppressedOffers.delete(id);declinedOffers.delete(id);persistOfferSets();
-    acceptedRequest=row;incomingId=null;
+    activeRequest=row;iAmHelper=true;incomingId=null;
     const {data:rp}=await sb.from("profiles").select("*")
       .eq("id",row.requester_id).maybeSingle();
-    acceptedProfile=rp||null;
+    otherProfile=rp||null;
     openOffers=openOffers.filter(o=>o.id!==id);
-    updateOfferCounts();renderOffers();renderLive();renderAccepted();
-    openSheet("sheet-accepted");
+    updateOfferCounts();renderOffers();renderLive();setMyMarker();
+    loadMatchedVehicle();startLiveLocation();renderActive();
+    openSheet("sheet-active");
     toast("Accepted. Your exact location is now shared only with this driver. Drive safe.");
   }finally{
     acceptingId=null;
     if(btn&&document.body.contains(btn)){btn.disabled=false;btn.textContent=label;}}}
-function renderAccepted(){
-  const el=$("#accepted-body");if(!el||!acceptedRequest)return;
-  const r=acceptedRequest,name=acceptedProfile?acceptedProfile.first_name:"the other driver";
-  el.innerHTML=
-    `<div style="display:flex;gap:16px;align-items:center">${avatarHtml(acceptedProfile||{first_name:name})}
-       <div><strong style="font-size:18px">${esc(name)}</strong>
-       <div class="small">${esc(r.help_type)} · $${esc(r.offer_amount??0)} offer</div>
-       <div class="small">★ ${(acceptedProfile&&acceptedProfile.rating)||"New"} · ${(acceptedProfile&&acceptedProfile.helps_given)||0} helps given</div></div></div>`
-    +(r.note?`<p style="margin:16px 0 0">“${esc(r.note)}”</p>`:"")
-    +`<p class="small" style="margin-top:16px">You are live, and your exact location is shared only with ${esc(name)}, only until this request ends. Chat, call, and directions arrive in the next phase of the redesign, so keep the current RoadMate app handy for this match.</p>`;}
-async function restoreAccepted(){
-  if(!sb||!user||acceptedRequest)return;
+/* ---------- Phase 3: request, matched, directions, share, rating, history ---------- */
+const HELP_TYPES=["General help","Jump start","Flat tire","Need a tow","Tow strap","Out of fuel","Translation help","Other"];
+function requestIsDead(r){if(!r)return true;
+  if(!["open","accepted"].includes(r.status))return true;
+  const t=new Date(r.created_at).getTime();
+  return !isNaN(t)&&Date.now()-t>30*60*1000;}
+function closedIds(){try{const a=JSON.parse(localStorage.getItem("rdm_closed_ids")||"[]");return Array.isArray(a)?a:[];}catch(e){return[];}}
+function rememberClosed(id){try{const a=closedIds().filter(x=>x!==id);a.push(id);
+  localStorage.setItem("rdm_closed_ids",JSON.stringify(a.slice(-100)));}catch(e){}}
+function isClosedLocally(id){return closedIds().includes(id);}
+function vehicleText(v){if(!v)return "";
+  const parts=[v.colour,v.make].filter(Boolean).join(" ");
+  return parts+(v.plate?(parts?" · plate ":"Plate ")+v.plate:"");}
+async function loadMatchedVehicle(){matchedVehicle=null;
+  if(!sb||!user||!activeRequest||activeRequest.status!=="accepted")return;
+  try{const {data,error}=await sb.rpc("get_matched_vehicle",{p_request:activeRequest.id});
+    if(!error)matchedVehicle=(Array.isArray(data)?data[0]:data)||null;}catch(e){}
+  if(openSheetId==="sheet-active")renderActive();}
+
+/* help flow */
+function renderHelpTypes(){
+  $("#help-types").innerHTML=HELP_TYPES.map(t=>
+    `<button type="button" class="help-chip${t==="General help"?" wide":""}${t===selectedHelp?" sel":""}" data-help="${esc(t)}">${esc(t==="Jump start"?"Jump start / battery":t==="Out of fuel"?"Fuel":t)}</button>`).join("");
+  $$("#help-types [data-help]").forEach(b=>b.addEventListener("click",()=>{
+    selectedHelp=b.dataset.help;renderHelpTypes();
+    $("#other-wrap").classList.toggle("hidden",selectedHelp!=="Other");}));}
+function showReqStep(n){
+  $("#req-step1").classList.toggle("hidden",n!==1);
+  $("#req-step2").classList.toggle("hidden",n!==2);
+  if(n===2)$("#req-summary").textContent=selectedHelp==="Other"
+    ?($("#help-other").value.trim()||"Other"):selectedHelp;}
+function openHelpFlow(){
+  if(activeRequest&&!requestIsDead(activeRequest)){renderActive();openSheet("sheet-active");return;}
+  if(activeRequest)clearActiveLocal(false);
+  if(!live){toast("Go live first, then request help. Nearby drivers need to see your nearby area.");
+    renderLive();openSheet("sheet-online");return;}
+  renderHelpTypes();showReqStep(1);openSheet("sheet-help");}
+$("#btn-req-next").addEventListener("click",()=>{
+  if(selectedHelp==="Other"&&!$("#help-other").value.trim()){
+    toast("Please be specific about what you need.");$("#help-other").focus();return;}
+  showReqStep(2);});
+$("#btn-req-back").addEventListener("click",()=>showReqStep(1));
+$$("[data-amt]").forEach(b=>b.addEventListener("click",()=>{
+  selectedOffer=Number(b.dataset.amt);$("#help-offer").value=selectedOffer;
+  $$("[data-amt]").forEach(x=>x.classList.toggle("sel",x===b));}));
+$("#help-offer").addEventListener("input",()=>{
+  selectedOffer=Number(($("#help-offer").value||"0").replace(/[^0-9.]/g,""))||0;
+  $$("[data-amt]").forEach(x=>x.classList.toggle("sel",Number(x.dataset.amt)===selectedOffer));});
+let sendingHelp=false;
+$("#btn-send-help").addEventListener("click",async()=>{
+  if(sendingHelp)return;
+  if(selectedHelp==="Other"&&!$("#help-other").value.trim()){
+    showReqStep(1);toast("Please be specific about what you need.");return;}
+  if(!live){toast("Go live first, then request help.");return;}
+  if(!myPos){toast("Waiting for your GPS location. Allow location if your phone asks.");startWatching(true);return;}
+  sendingHelp=true;const btn=$("#btn-send-help"),label=btn.textContent;
+  btn.disabled=true;btn.innerHTML='<span class="spin"></span>Sending…';
+  try{
+    const offer=Number(($("#help-offer").value||"0").replace(/[^0-9.]/g,""))||0;
+    const note=((selectedHelp==="Other"?$("#help-other").value.trim()+" — ":"")
+      +$("#help-note").value.trim())||null;
+    const {data,error}=await sb.from("help_requests").insert({
+      requester_id:user.id,help_type:selectedHelp,offer_amount:offer,note,
+      exact_lat:myPos[0],exact_lng:myPos[1]}).select().single();
+    if(error){toast("Could not send your request: "+error.message);return;}
+    activeRequest=data;iAmHelper=false;otherProfile=null;matchedVehicle=null;
+    renderLive();setMyMarker();renderActive();openSheet("sheet-active");
+    toast("Request sent. Nearby live drivers can see your offer now.");
+    pollOffers();
+  }finally{sendingHelp=false;btn.disabled=false;btn.textContent=label;}});
+
+/* active sheet */
+function elapsedText(ts){const sec=Math.max(0,Math.floor((Date.now()-new Date(ts).getTime())/1000));
+  if(sec<60)return sec+" seconds";
+  const m=Math.floor(sec/60);return m+(m===1?" minute":" minutes");}
+function etaText(km){if(km==null||isNaN(km)||km>=999)return "";
+  if(km<0.2)return "almost there";
+  return "about "+Math.max(1,Math.round(km*1.3/30*60))+" min away (estimate)";}
+function ageText(ts){if(!ts)return "";
+  const sec=Math.max(0,Math.round((Date.now()-ts)/1000));
+  if(sec<10)return "location updated just now";
+  if(sec<60)return "location updated "+sec+"s ago";
+  return "location updated "+Math.round(sec/60)+" min ago";}
+function navAppPref(){try{return localStorage.getItem("rdm_nav_app")||"roadmate";}catch(e){return "roadmate";}}
+function directionsUrl(lat,lng){const dest=lat+","+lng,pref=navAppPref();
+  const apple=pref==="apple"||(pref!=="google"&&/iPhone|iPad|iPod/i.test(navigator.userAgent||""));
+  return apple?"https://maps.apple.com/?daddr="+encodeURIComponent(dest)+"&dirflg=d"
+    :"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(dest);}
+function directionsLabel(){const pref=navAppPref();
+  if(pref==="google")return "Open in Google Maps";
+  if(pref==="apple")return "Open in Apple Maps";
+  return /iPhone|iPad|iPod/i.test(navigator.userAgent||"")?"Open in Apple Maps instead":"Open in Google Maps instead";}
+function liveLocText(){
+  if(!activeRequest||activeRequest.status!=="accepted")return "";
+  const name=otherProfile?otherProfile.first_name:"The other driver";
+  if(!otherPos)return "Waiting for "+name+"'s live location. They will appear on the map when it arrives.";
+  const km=myPos?distKm(myPos,otherPos):null;
+  let txt=name+(iAmHelper?" is ":" is coming — ");
+  if(roadRoute&&roadRoute.reqId===activeRequest.id)
+    txt+=roadRoute.distKm.toFixed(1)+" km by road · about "+Math.max(1,Math.round(roadRoute.durMin))+" min driving · ";
+  else if(km!=null&&km<999)txt+=km.toFixed(1)+" km away · "+etaText(km)+" · ";
+  txt+=ageText(otherPosAt);
+  if(otherPosAt&&Date.now()-otherPosAt>45000)txt+=" — may be paused or the app is closed";
+  return txt;}
+function renderActive(){
+  const el=$("#active-body");if(!el)return;
+  if(!activeRequest){el.innerHTML="";return;}
+  const r=activeRequest;
+  if(r.status==="open"){
+    $("#active-title").textContent="Finding helper…";
+    $("#active-sub").textContent=r.help_type+" · your $"+(r.offer_amount??0)+" offer is out to live drivers near you.";
+    el.innerHTML=`<div class="active-card">
+      <strong>Searching for <span data-elapsed>${elapsedText(r.created_at)}</span></strong>
+      <p class="small" style="margin:6px 0 0">Your pin pulses red on nearby drivers' maps. Exact location is shared only after a driver accepts.${r.note?"<br>Your note: “"+esc(r.note)+"”":""}</p></div>
+      <div class="update-card"><strong>Update your offer</strong>
+        <div class="offer-amount"><span>$</span><input type="text" inputmode="decimal" id="update-offer" value="${esc(r.offer_amount??20)}" aria-label="Updated offer amount"></div>
+        <button class="btn lime" id="btn-update-offer" type="button">Update offer</button>
+        <p style="color:rgba(255,255,255,.78);margin:12px 0 0">No one accepting yet? Raising the offer can help.</p></div>
+      <button class="btn destructive" id="btn-cancel-request" type="button" style="margin-top:14px">Cancel request</button>`;
+  }else{
+    const name=otherProfile?otherProfile.first_name:"the other driver";
+    $("#active-title").textContent=iAmHelper?"Helping now":"Help is on the way";
+    $("#active-sub").textContent=r.help_type+" · agreed offer $"+(r.offer_amount??0);
+    const dest=otherPos||(r.exact_lat!=null?[r.exact_lat,r.exact_lng]:null);
+    el.innerHTML=`<div class="active-card">
+      <button type="button" id="matched-driver" style="display:flex;gap:16px;align-items:center;width:100%;text-align:left;padding:0">
+        ${avatarHtml(otherProfile||{first_name:name})}
+        <span><strong style="font-size:18px">${esc(name)}</strong> <span class="live-pill">Accepted</span>
+        <span class="small" style="display:block">★ ${(otherProfile&&otherProfile.rating)||"New"} · ${(otherProfile&&otherProfile.helps_given)||0} helps given</span>
+        ${matchedVehicle&&vehicleText(matchedVehicle)?`<span class="small" style="display:block">Vehicle: ${esc(vehicleText(matchedVehicle))}</span>`:""}</span></button>
+      ${r.note?`<p style="margin:14px 0 0">“${esc(r.note)}”</p>`:""}
+      <p class="small" id="live-loc-line" style="margin:12px 0 0">${esc(liveLocText())}</p>
+      <div id="nav-steps"></div></div>
+      <div class="active-actions">
+        <button class="btn" id="btn-directions" type="button">Directions</button>
+        <button class="btn secondary" id="btn-voice-guidance" type="button" aria-pressed="${voiceOn}">${voiceOn?"Voice on":"Voice off"}</button>
+        ${dest?`<a class="btn secondary" id="btn-external-directions" href="${directionsUrl(dest[0],dest[1])}" target="_blank" rel="noopener" style="text-decoration:none">${directionsLabel()}</a>`:""}
+        <button class="btn secondary" id="btn-share-trip" type="button">${tripShareToken?"Share trip link again":"Share my trip"}</button>
+        ${tripShareToken?`<button class="btn destructive" id="btn-stop-share" type="button">Stop sharing trip</button>`:""}
+        <button class="btn secondary" id="btn-chat-call-later" type="button">Chat + call</button>
+      </div>
+      <p class="small" style="margin:12px 0 0">Share my trip sends a link that shows only your live location, only while this request is accepted. It stops by itself when the request ends.</p>
+      ${!iAmHelper?`<div class="update-card"><strong>Agreed offer</strong>
+        <div class="offer-amount"><span>$</span><input type="text" inputmode="decimal" id="update-offer" value="${esc(r.offer_amount??20)}" aria-label="Updated offer amount"></div>
+        <div class="btn-row"><button class="btn lime" id="btn-update-offer" type="button">Update offer</button>
+        <button class="btn" id="btn-resolved" type="button">Resolved</button></div></div>`
+      :`<button class="btn" id="btn-resolved" type="button" style="margin-top:14px">Resolved — thank you</button>`}
+      <button class="btn destructive" id="btn-cancel-request" type="button" style="margin-top:12px">Cancel request</button>`;
+    const md=$("#matched-driver");if(md)md.addEventListener("click",()=>{
+      if(otherProfile)openDriverCard(otherProfile,{matched:true,requestId:r.id});});
+    const dir=$("#btn-directions");if(dir)dir.addEventListener("click",startGuidance);
+    const vg=$("#btn-voice-guidance");if(vg)vg.addEventListener("click",()=>{
+      voiceOn=!voiceOn;if(!voiceOn&&window.speechSynthesis)speechSynthesis.cancel();
+      else spokenNav.clear();renderActive();updateNavBanner();});
+    const sh=$("#btn-share-trip");if(sh)sh.addEventListener("click",shareMyTrip);
+    const st=$("#btn-stop-share");if(st)st.addEventListener("click",stopShareMyTrip);
+    const cc=$("#btn-chat-call-later");if(cc)cc.addEventListener("click",()=>
+      toast("Chat and voice call arrive in the next phase of the redesign. Keep the current RoadMate app handy for this match."));
+    renderNavSteps();
+  }
+  const up=$("#btn-update-offer");if(up)up.addEventListener("click",updateOffer);
+  const res=$("#btn-resolved");if(res)res.addEventListener("click",()=>closeRequest("resolved","Resolved — thank you."));
+  const can=$("#btn-cancel-request");if(can)can.addEventListener("click",()=>closeRequest("cancelled","Request cancelled."));}
+async function updateOffer(){
+  if(!activeRequest)return;
+  const v=Number(($("#update-offer").value||"").replace(/[^0-9.]/g,""));
+  if(isNaN(v)){toast("Enter an offer amount. Type 0 for no cash offer.");return;}
+  const btn=$("#btn-update-offer");btn.disabled=true;btn.innerHTML='<span class="spin"></span>Updating…';
+  const {data,error}=await sb.from("help_requests").update({offer_amount:v})
+    .eq("id",activeRequest.id).select().single();
+  if(error){toast("Could not update your offer: "+error.message);renderActive();return;}
+  activeRequest=data;renderLive();renderActive();
+  toast("Offer updated to $"+v+". Nearby drivers see the new amount.");}
+async function pushCloseToDb(id,status){
+  const rpc=await sb.rpc("close_help_request",{p_id:id,p_status:status});
+  const row=Array.isArray(rpc.data)?rpc.data[0]:rpc.data;
+  if(!rpc.error&&row&&row.status===status)return true;
+  let res=await sb.from("help_requests").update({status,closed_at:new Date().toISOString()})
+    .eq("id",id).select().single();
+  if(res.error&&/closed_at/i.test(res.error.message||""))
+    res=await sb.from("help_requests").update({status}).eq("id",id).select().single();
+  return !res.error&&res.data&&res.data.status===status;}
+function queuePendingClose(id,status){try{
+  const a=JSON.parse(localStorage.getItem("rdm_pending_closes")||"[]").filter(x=>x.id!==id);
+  a.push({id,status});localStorage.setItem("rdm_pending_closes",JSON.stringify(a.slice(-20)));}catch(e){}}
+async function retryPendingCloses(){let a=[];
+  try{a=JSON.parse(localStorage.getItem("rdm_pending_closes")||"[]");}catch(e){}
+  if(!a.length||!sb)return;const left=[];
+  for(const x of a)if(!(await pushCloseToDb(x.id,x.status).catch(()=>false)))left.push(x);
+  try{localStorage.setItem("rdm_pending_closes",JSON.stringify(left));}catch(e){}}
+function clearActiveLocal(clearServer){
+  const reqId=activeRequest&&activeRequest.id;
+  stopLiveLocation(clearServer,reqId);
+  if(reqId)try{localStorage.removeItem("rdm_trip_share_"+reqId);}catch(e){}
+  activeRequest=null;otherProfile=null;iAmHelper=false;matchedVehicle=null;tripShareToken=null;
+  stopGuidance();renderLive();setMyMarker();}
+async function closeRequest(status,msg){
+  if(!activeRequest)return;
+  if(!confirm(status==="resolved"?"Resolved? This ends the request for both drivers.":"Cancel this request?"))return;
+  const id=activeRequest.id,other=otherProfile,helpType=activeRequest.help_type;
+  rememberClosed(id);clearActiveLocal(true);closeSheets();
+  const ok=await pushCloseToDb(id,status).catch(()=>false);
+  if(ok){toast(msg);
+    if(status==="resolved"&&other)showRatingPrompt(id,other.first_name,helpType);}
+  else{queuePendingClose(id,status);
+    toast("Ended on your phone, but the server did not confirm yet. RoadMate will keep retrying.");}
+  pollOffers();}
+async function pollActive(){
+  retryPendingCloses();
+  if(!sb||!user)return;
+  if(activeRequest&&isClosedLocally(activeRequest.id)){clearActiveLocal(false);return;}
+  if(!activeRequest)return;
+  const reqId=activeRequest.id;
+  if(requestIsDead(activeRequest)&&activeRequest.status==="open"){
+    rememberClosed(reqId);clearActiveLocal(false);closeSheets();
+    toast("Your request expired after 30 minutes. You can post a new one.");return;}
+  const {data}=await sb.from("help_requests").select("*").eq("id",reqId).maybeSingle();
+  if(!data||!activeRequest||activeRequest.id!==reqId)return;
+  const was=activeRequest.status,wasOffer=activeRequest.offer_amount;activeRequest=data;
+  if(data.status==="accepted"&&was!=="accepted"&&!iAmHelper){
+    const {data:hp}=await sb.from("profiles").select("*").eq("id",data.helper_id).maybeSingle();
+    otherProfile=hp||null;renderLive();setMyMarker();loadMatchedVehicle();startLiveLocation();
+    renderActive();openSheet("sheet-active");
+    toast((hp?hp.first_name:"A driver")+" accepted your request. Help is on the way.");
+  }else if(["resolved","cancelled","expired"].includes(data.status)){
+    const other=otherProfile,helpType=data.help_type;
+    rememberClosed(data.id);clearActiveLocal(true);closeSheets();
+    toast(data.status==="resolved"?"Resolved — thank you.":"Request "+data.status+".");
+    if(data.status==="resolved"&&other)showRatingPrompt(data.id,other.first_name,helpType);
+  }else{
+    renderLive();setMyMarker();
+    if(data.status==="accepted")startLiveLocation();
+    if(openSheetId==="sheet-active"&&wasOffer!==data.offer_amount
+      &&document.activeElement&&document.activeElement.id!=="update-offer")renderActive();
+    const el=document.querySelector("[data-elapsed]");
+    if(el)el.textContent=elapsedText(data.created_at);}}
+async function restoreActive(){
+  if(!sb||!user||activeRequest)return;
+  await retryPendingCloses();
   try{
     const cutoff=new Date(Date.now()-30*60*1000).toISOString();
     const {data}=await sb.from("help_requests").select("*")
-      .eq("helper_id",user.id).eq("status","accepted")
-      .gte("created_at",cutoff).order("created_at",{ascending:false}).limit(1);
-    if(data&&data.length){
-      acceptedRequest=data[0];
-      const {data:rp}=await sb.from("profiles").select("*")
-        .eq("id",acceptedRequest.requester_id).maybeSingle();
-      acceptedProfile=rp||null;renderLive();}
+      .or("requester_id.eq."+user.id+",helper_id.eq."+user.id)
+      .in("status",["open","accepted"]).gte("created_at",cutoff)
+      .order("created_at",{ascending:false}).limit(1);
+    if(!data||!data.length||requestIsDead(data[0])||isClosedLocally(data[0].id))return;
+    activeRequest=data[0];iAmHelper=activeRequest.helper_id===user.id;
+    const otherId=iAmHelper?activeRequest.requester_id:activeRequest.helper_id;
+    if(otherId){const {data:op}=await sb.from("profiles").select("*").eq("id",otherId).maybeSingle();
+      otherProfile=op||null;}
+    try{tripShareToken=localStorage.getItem("rdm_trip_share_"+activeRequest.id);}catch(e){}
+    renderLive();setMyMarker();
+    if(activeRequest.status==="accepted"){loadMatchedVehicle();startLiveLocation();}
   }catch(e){}}
+
+/* exact live location, matched only */
+function otherDriverId(){if(!activeRequest||!user)return null;
+  return iAmHelper?activeRequest.requester_id:activeRequest.helper_id;}
+async function sendMyExactLocation(force){
+  if(!sb||!user||!myPos||!activeRequest||activeRequest.status!=="accepted")return;
+  const now=Date.now();
+  if(!force&&now-lastExactAt<5000)return;
+  if(!force&&lastExactPos&&distKm(myPos,lastExactPos)<0.025&&now-lastExactAt<15000)return;
+  lastExactAt=now;lastExactPos=[myPos[0],myPos[1]];
+  try{await sb.rpc("update_request_location",
+    {p_request:activeRequest.id,p_lat:myPos[0],p_lng:myPos[1]});}catch(e){}}
+async function pollOtherLocation(){
+  if(!sb||!user||!activeRequest||activeRequest.status!=="accepted")return;
+  const reqId=activeRequest.id;
+  try{const {data,error}=await sb.rpc("get_request_locations",{p_request:reqId});
+    if(error||!activeRequest||activeRequest.id!==reqId)return;
+    const row=(data||[]).find(r=>r.driver_id===otherDriverId());
+    if(row){otherPos=[Number(row.lat),Number(row.lng)];
+      otherPosAt=new Date(row.updated_at).getTime()||Date.now();}
+    else if(iAmHelper&&activeRequest.exact_lat!=null&&!otherPos){
+      otherPos=[Number(activeRequest.exact_lat),Number(activeRequest.exact_lng)];otherPosAt=0;}
+  }catch(e){}
+  drawOtherMarker();drawRoute();fetchRoadRoute(false);
+  const line=$("#live-loc-line");if(line)line.textContent=liveLocText();
+  updateNavBanner();}
+function startLiveLocation(){
+  if(!activeRequest||activeRequest.status!=="accepted")return;
+  if(liveLocFor===activeRequest.id&&liveLocTimer)return;
+  stopLiveLocation(false);liveLocFor=activeRequest.id;
+  sendMyExactLocation(true);pollOtherLocation();
+  liveLocTimer=setInterval(()=>{sendMyExactLocation(false);pollOtherLocation();},5000);}
+function stopLiveLocation(clearServer,reqId){
+  const id=reqId||liveLocFor||(activeRequest&&activeRequest.id);
+  clearInterval(liveLocTimer);liveLocTimer=null;liveLocFor=null;
+  otherPos=null;otherPosAt=0;lastExactAt=0;lastExactPos=null;matchFittedFor=null;
+  roadRoute=null;routeSeq++;routeInFlight=false;
+  if(map){if(exactMarker){map.removeLayer(exactMarker);exactMarker=null;}
+    if(routeLine){map.removeLayer(routeLine);routeLine=null;}
+    if(routeCasing){map.removeLayer(routeCasing);routeCasing=null;}}
+  if(clearServer&&sb&&user&&id)
+    try{sb.rpc("clear_request_location",{p_request:id}).then(()=>{},()=>{});}catch(e){}}
+function drawOtherMarker(){
+  if(!map||!otherPos||!activeRequest||activeRequest.status!=="accepted")return;
+  const name=otherProfile?otherProfile.first_name:"Driver";
+  const signal=otherPosAt&&Date.now()-otherPosAt>45000?"offline":"online";
+  if(exactMarker){exactMarker.setLatLng(otherPos);
+    exactMarker.setIcon(pinIcon(name,false,signal));}
+  else{exactMarker=L.marker(otherPos,{icon:pinIcon(name,false,signal),zIndexOffset:900}).addTo(map);
+    exactMarker.on("click",()=>{if(otherProfile)
+      openDriverCard(otherProfile,{matched:true,requestId:activeRequest.id});});}
+  if(myPos&&matchFittedFor!==activeRequest.id){matchFittedFor=activeRequest.id;
+    try{map.fitBounds(L.latLngBounds([myPos,otherPos]).pad(0.25),{maxZoom:15});}catch(e){}}}
+function drawRoute(){
+  if(!map||!myPos||!otherPos||!activeRequest||activeRequest.status!=="accepted")return;
+  const rr=roadRoute&&roadRoute.reqId===activeRequest.id?roadRoute:null;
+  const latlngs=rr?rr.coords:[myPos,otherPos];
+  if(rr){
+    if(routeCasing)routeCasing.setLatLngs(latlngs);
+    else routeCasing=L.polyline(latlngs,{color:"#b6e62e",weight:9,opacity:.95,lineCap:"round",lineJoin:"round"}).addTo(map);
+    if(routeLine){routeLine.setLatLngs(latlngs);routeLine.setStyle({color:"#101613",weight:5,dashArray:null});}
+    else routeLine=L.polyline(latlngs,{color:"#101613",weight:5,opacity:.95,lineCap:"round",lineJoin:"round"}).addTo(map);
+  }else{
+    if(routeCasing){map.removeLayer(routeCasing);routeCasing=null;}
+    if(routeLine){routeLine.setLatLngs(latlngs);routeLine.setStyle({color:"#101613",weight:4,dashArray:"2 8"});}
+    else routeLine=L.polyline(latlngs,{color:"#101613",weight:4,opacity:.85,dashArray:"2 8",lineCap:"round"}).addTo(map);}
+  if(exactMarker)exactMarker.setZIndexOffset(900);
+  if(myMarker)myMarker.setZIndexOffset(1000);}
+
+/* OSRM directions + turn-by-turn banner/voice */
+function navArrow(m){const t=(m&&m.type)||"",mod=(m&&m.modifier)||"";
+  if(t==="arrive")return "◎";if(mod.includes("uturn"))return "↩";
+  if(mod.includes("sharp left"))return "↙";if(mod.includes("sharp right"))return "↘";
+  if(mod.includes("slight left"))return "↖";if(mod.includes("slight right"))return "↗";
+  if(mod==="left")return "⬅";if(mod==="right")return "➡";
+  if(t==="roundabout"||t==="rotary")return "⟳";return "⬆";}
+function navInstruction(step,isLast){
+  const m=step.maneuver||{},name=(step.name||"").trim(),mod=m.modifier||"";
+  const onto=name?" onto "+name:"",on=name?" on "+name:"";
+  switch(m.type){
+    case "depart":return name?"Head"+on:"Start driving toward the other driver";
+    case "arrive":return "You have arrived";
+    case "turn":return mod==="straight"?"Continue straight"+on:("Turn "+mod+onto).replace(/\s+/g," ").trim();
+    case "merge":return "Merge"+onto;
+    case "fork":return "Keep "+(mod||"straight")+onto;
+    case "end of road":return "Turn "+mod+onto;
+    case "roundabout":case "rotary":return "At the roundabout, take exit "+(m.exit||"")+onto;
+    case "on ramp":return "Take the ramp"+onto;
+    case "off ramp":return "Take the exit"+onto;
+    default:return isLast?"You have arrived":"Continue"+on;}}
+function parseNavSteps(route,coords){
+  const raw=[];(route.legs||[]).forEach(leg=>(leg.steps||[]).forEach(st=>raw.push(st)));
+  return raw.map((st,i)=>{const loc=st.maneuver&&st.maneuver.location;
+    return {pos:loc?[loc[1],loc[0]]:coords[coords.length-1],
+      arrow:navArrow(st.maneuver),text:navInstruction(st,i===raw.length-1),
+      distKm:(st.distance||0)/1000};});}
+async function fetchRoadRoute(force){
+  if(!myPos||!otherPos||!activeRequest||activeRequest.status!=="accepted")return;
+  const now=Date.now();
+  if(routeInFlight||(!force&&now-lastRouteAt<15000))return;
+  routeInFlight=true;lastRouteAt=now;const seq=++routeSeq,reqId=activeRequest.id;
+  try{
+    const url="https://router.project-osrm.org/route/v1/driving/"
+      +myPos[1]+","+myPos[0]+";"+otherPos[1]+","+otherPos[0]
+      +"?overview=full&geometries=geojson&steps=true";
+    const res=await fetch(url);if(!res.ok)throw new Error("route "+res.status);
+    const data=await res.json(),route=data&&data.code==="Ok"&&data.routes&&data.routes[0];
+    const coords=route&&route.geometry&&route.geometry.coordinates;
+    if(!route||!Array.isArray(coords)||coords.length<2)throw new Error("no route");
+    if(seq!==routeSeq||!activeRequest||activeRequest.id!==reqId)return;
+    const latlngs=coords.map(c=>[c[1],c[0]]);
+    roadRoute={reqId,coords:latlngs,distKm:route.distance/1000,
+      durMin:route.duration/60,steps:parseNavSteps(route,latlngs)};
+    drawRoute();renderNavSteps();updateNavBanner();
+    const line=$("#live-loc-line");if(line)line.textContent=liveLocText();
+  }catch(e){/* dashed straight line stays as the fallback */}
+  finally{if(seq===routeSeq)routeInFlight=false;}}
+function currentNavStep(){
+  if(!roadRoute||!roadRoute.steps||!roadRoute.steps.length||!myPos)return null;
+  let best=null,bd=1e9;
+  roadRoute.steps.forEach((st,i)=>{const d=distKm(myPos,st.pos);
+    if(d<bd){bd=d;best={...st,index:i,awayKm:d};}});
+  return best;}
+function renderNavSteps(){const el=$("#nav-steps");if(!el)return;
+  if(!roadRoute||!roadRoute.steps||!roadRoute.steps.length){
+    el.innerHTML=guidanceOn?`<p class="small" style="margin:12px 0 0">Turn-by-turn could not load yet. The route line still shows on the map, and RoadMate will keep trying.</p>`:"";
+    return;}
+  el.innerHTML=`<p style="margin:14px 0 0"><strong>${roadRoute.distKm.toFixed(1)} km by road · about ${Math.max(1,Math.round(roadRoute.durMin))} min driving</strong></p>
+    <ol class="steps">${roadRoute.steps.map(st=>`<li>${esc(st.text)}</li>`).join("")}</ol>`;}
+function updateNavBanner(){
+  const banner=$("#nav-banner");if(!banner)return;
+  const show=guidanceOn&&!navDismissed&&activeRequest&&activeRequest.status==="accepted";
+  banner.classList.toggle("hidden",!show);if(!show)return;
+  const arrived=myPos&&otherPos&&distKm(myPos,otherPos)<0.05;
+  if(arrived){
+    $("#nav-arrow").textContent="◎";$("#nav-instruction").textContent="You have arrived";
+    $("#nav-distance").textContent="The other driver is right here.";
+    if(voiceOn&&arrivedShownFor!==activeRequest.id){arrivedShownFor=activeRequest.id;speakNav("You have arrived.");}
+    return;}
+  const st=currentNavStep();
+  if(!st){$("#nav-arrow").textContent="⬆";
+    $("#nav-instruction").textContent="Follow the route line";
+    $("#nav-distance").textContent=roadRoute?roadRoute.distKm.toFixed(1)+" km by road":"Loading road directions…";
+    return;}
+  $("#nav-arrow").textContent=st.arrow;
+  $("#nav-instruction").textContent=st.text;
+  $("#nav-distance").textContent=st.awayKm<0.1?"Now":st.awayKm.toFixed(1)+" km";
+  if(voiceOn&&st.awayKm<0.35){const key=activeRequest.id+":"+st.index;
+    if(!spokenNav.has(key)){spokenNav.add(key);speakNav(st.text);}}}
+function speakNav(text){try{if(!window.speechSynthesis)return;
+  const u=new SpeechSynthesisUtterance(text);u.rate=1;speechSynthesis.speak(u);}catch(e){}}
+function startGuidance(){
+  if(!activeRequest||activeRequest.status!=="accepted")return;
+  guidanceOn=true;navDismissed=false;closeSheets();exitFullMap();
+  document.body.classList.add("map-full");
+  setTimeout(()=>{if(map){map.invalidateSize();drawOtherMarker();drawRoute();}},60);
+  fetchRoadRoute(true);updateNavBanner();
+  toast(roadRoute?"Directions are on. Follow the banner at the top.":"Loading road directions…");}
+function stopGuidance(){guidanceOn=false;voiceOn=false;spokenNav.clear();arrivedShownFor=null;
+  if(window.speechSynthesis)try{speechSynthesis.cancel();}catch(e){}
+  const b=$("#nav-banner");if(b)b.classList.add("hidden");}
+$("#btn-nav-close").addEventListener("click",()=>{navDismissed=true;updateNavBanner();});
+
+/* share trip + viewer */
+async function shareMyTrip(){
+  if(!activeRequest||activeRequest.status!=="accepted")return;
+  const {data,error}=await sb.rpc("create_trip_share",{p_request:activeRequest.id});
+  const row=Array.isArray(data)?data[0]:data;
+  if(error||!row){toast("Could not create a trip link. Check your connection.");return;}
+  tripShareToken=row.token;
+  try{localStorage.setItem("rdm_trip_share_"+activeRequest.id,row.token);}catch(e){}
+  const url=location.origin+location.pathname+"?trip="+encodeURIComponent(row.token);
+  const text="Follow my RoadMate trip live: "+url;
+  renderActive();
+  if(navigator.share){try{await navigator.share({title:"RoadMate trip",text,url});return;}
+    catch(e){if(e&&e.name==="AbortError")return;}}
+  try{await navigator.clipboard.writeText(url);toast("Trip link copied. Send it to whoever should follow you.");}
+  catch(e){toast("Copy this trip link: "+url);}}
+async function stopShareMyTrip(){
+  if(!tripShareToken)return;
+  if(!confirm("Stop sharing your trip? The link will stop working right away."))return;
+  const token=tripShareToken;tripShareToken=null;
+  if(activeRequest)try{localStorage.removeItem("rdm_trip_share_"+activeRequest.id);}catch(e){}
+  const {error}=await sb.rpc("stop_trip_share",{p_token:token});
+  renderActive();
+  toast(error?"Sharing stopped on your phone. The link also ends when the request ends.":"Trip sharing stopped. The link no longer works.");}
+async function pollTripShare(token){
+  const {data,error}=await sb.rpc("get_trip_share",{p_token:token});
+  const row=Array.isArray(data)?data[0]:data;
+  if(error||!row){clearInterval(tripTimer);tripTimer=null;
+    $("#trip-title").textContent="This trip link has ended";
+    $("#trip-sub").textContent="The request finished, the driver stopped sharing, or the link expired.";
+    $("#trip-map").classList.add("hidden");$("#trip-status").textContent="";return;}
+  $("#trip-title").textContent=row.first_name+" is on a RoadMate trip";
+  $("#trip-sub").textContent=row.help_type+" · live location shared by "+row.first_name+" only, until the request ends.";
+  if(row.lat==null||row.lng==null){
+    $("#trip-status").textContent="Waiting for "+row.first_name+"'s live location…";return;}
+  const pos=[Number(row.lat),Number(row.lng)];
+  $("#trip-map").classList.remove("hidden");
+  if(!tripMap&&typeof L!=="undefined"){
+    tripMap=L.map("trip-map",{zoomControl:false,attributionControl:true}).setView(pos,15);
+    tripMap.attributionControl.setPrefix(false);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      {maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(tripMap);}
+  if(tripMap){
+    const signal=row.updated_at&&Date.now()-new Date(row.updated_at).getTime()>45000?"offline":"online";
+    const icon=pinIcon(row.first_name,false,signal);
+    if(tripMarker){tripMarker.setLatLng(pos);tripMarker.setIcon(icon);}
+    else tripMarker=L.marker(pos,{icon}).addTo(tripMap);
+    tripMap.panTo(pos);setTimeout(()=>tripMap.invalidateSize(),60);}
+  $("#trip-status").textContent=row.updated_at?ageText(new Date(row.updated_at).getTime()):"Live location connected.";}
+function startTripViewer(token){
+  $("#view-auth").classList.add("hidden");$("#view-home").classList.add("hidden");
+  $("#bottom-tab").classList.add("hidden");document.body.classList.add("no-tab");
+  $("#view-trip").classList.remove("hidden");
+  pollTripShare(token);tripTimer=setInterval(()=>pollTripShare(token),5000);}
+
+/* rating once per request */
+function ratingDoneIds(){if(!user)return [];
+  try{const a=JSON.parse(localStorage.getItem("rdm_rating_done_"+user.id)||"[]");
+    return Array.isArray(a)?a:[];}catch(e){return[];}}
+function ratingIsDone(id){return !id||ratingPrompted.has(id)||ratingDoneIds().includes(id);}
+function markRatingDone(id){if(!id)return;ratingPrompted.add(id);if(!user)return;
+  try{const a=ratingDoneIds().filter(x=>x!==id);a.push(id);
+    localStorage.setItem("rdm_rating_done_"+user.id,JSON.stringify(a.slice(-200)));}catch(e){}}
+function dismissRating(id){markRatingDone(id);
+  if(sb&&id)sb.rpc("dismiss_rating",{p_request:id}).then(()=>{},()=>{});}
+function showRatingPrompt(id,otherName,helpType){
+  if(ratingIsDone(id))return;
+  ratingPrompted.add(id);ratingFor=id;
+  $("#rating-title").textContent="Rate "+(otherName||"your driver");
+  $("#rating-sub").textContent="How was the "+(helpType||"help")+"? Tap a star — it goes on their profile. This is asked once only.";
+  $$("#rating-stars button").forEach(b=>b.classList.remove("sel"));
+  openSheet("sheet-rating");}
+$$("#rating-stars button").forEach(b=>b.addEventListener("click",async()=>{
+  if(!ratingFor)return;const stars=Number(b.dataset.stars),id=ratingFor;
+  $$("#rating-stars button").forEach(x=>x.classList.toggle("sel",Number(x.dataset.stars)<=stars));
+  const {data,error}=await sb.rpc("submit_rating",{p_request:id,p_stars:stars});
+  if(error){toast("Your rating could not be saved yet. You can skip for now.");return;}
+  const row=Array.isArray(data)?data[0]:data;
+  markRatingDone(id);ratingFor=null;closeSheets();
+  toast(row&&row.inserted===false?"You already rated this request.":"Thanks — your rating is saved.");}));
+$("#btn-rating-skip").addEventListener("click",()=>{
+  if(ratingFor)dismissRating(ratingFor);ratingFor=null;closeSheets();});
+async function checkPendingRating(){
+  if(activeRequest||!sb||!user)return;
+  for(let i=0;i<5;i++){
+    const {data,error}=await sb.rpc("pending_rating");if(error)return;
+    const row=Array.isArray(data)?data[0]:data;
+    if(!row||!row.request_id)return;
+    if(!ratingIsDone(row.request_id)){
+      showRatingPrompt(row.request_id,row.other_name,row.help_type);return;}
+    const res=await sb.rpc("dismiss_rating",{p_request:row.request_id}).then(r=>r,()=>null);
+    if(!res||res.error)return;}}
+
+/* history + read-only chat */
+function openHistory(){closeSheets();openSheet("sheet-history");loadHistory();}
+async function loadHistory(){
+  const el=$("#hist-list");if(!el)return;
+  if(!sb||!user){el.innerHTML=`<div class="empty"><p>Log in to see your help history.</p></div>`;return;}
+  el.innerHTML=`<div class="empty"><p>Loading your help history…</p></div>`;
+  const {data,error}=await sb.from("help_requests").select("*")
+    .or("requester_id.eq."+user.id+",helper_id.eq."+user.id)
+    .in("status",["resolved","cancelled"])
+    .order("created_at",{ascending:false}).limit(100);
+  if(error){el.innerHTML=`<div class="empty"><p>Help History could not load. Check your connection and try again.</p></div>`;return;}
+  const rows=data||[];
+  const otherIds=[...new Set(rows.map(r=>r.requester_id===user.id?r.helper_id:r.requester_id).filter(Boolean))];
+  const byId={};
+  if(otherIds.length){const {data:profs}=await sb.from("profiles")
+    .select("id,first_name,photo_data,rating,helps_given,platform,help_offered").in("id",otherIds);
+    (profs||[]).forEach(pr=>byId[pr.id]=pr);}
+  rows.forEach(r=>{const oid=r.requester_id===user.id?r.helper_id:r.requester_id;
+    r._otherId=oid||null;r._otherProfile=oid?(byId[oid]||{id:oid,first_name:"Driver"}):null;
+    r._otherName=oid?(r._otherProfile.first_name||"Driver"):"No helper";});
+  histRows={helped:rows.filter(r=>r.helper_id===user.id),
+            got:rows.filter(r=>r.requester_id===user.id)};
+  renderHistory();}
+function renderHistory(){
+  $("#hist-tab-helped").classList.toggle("sel",histTab==="helped");
+  $("#hist-tab-got").classList.toggle("sel",histTab==="got");
+  const el=$("#hist-list"),rows=histRows[histTab]||[];
+  if(!rows.length){el.innerHTML=`<div class="empty"><p>${histTab==="helped"
+    ?"No help given yet. When you help a driver and the request is resolved, it will show here."
+    :"No help received yet. When a driver helps you and the request is resolved, it will show here."}</p></div>`;return;}
+  el.innerHTML=rows.map((r,i)=>{
+    const when=new Date(r.created_at).toLocaleString("en-CA",
+      {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+    return `<button type="button" class="hist-row" data-hist="${i}">
+      ${avatarHtml(r._otherProfile||{first_name:r._otherName})}
+      <span class="grow" style="flex:1;min-width:0"><strong>${esc(r._otherName)}</strong>
+      <span class="live-pill">${r.status==="resolved"?"Resolved":"Cancelled"}</span>
+      <span class="small" style="display:block">${esc(r.help_type)} · agreed offer $${esc(r.offer_amount??0)}</span>
+      <span class="small" style="display:block">${esc(when)}</span></span>
+      <span class="chev" aria-hidden="true">›</span></button>`;}).join("");
+  el.querySelectorAll("[data-hist]").forEach(n=>n.addEventListener("click",()=>{
+    const r=rows[Number(n.dataset.hist)];if(r)openHistoryChat(r);}));}
+$("#hist-tab-helped").addEventListener("click",()=>{histTab="helped";renderHistory();});
+$("#hist-tab-got").addEventListener("click",()=>{histTab="got";renderHistory();});
+async function openHistoryChat(r){
+  $("#history-chat-title").textContent=r._otherName;
+  $("#history-chat-sub").textContent=r.help_type+" · $"+(r.offer_amount??0)
+    +" · "+(r.status==="resolved"?"Resolved":"Cancelled")+" · read-only";
+  $("#history-chat-list").innerHTML=`<div class="empty"><p>Loading chat…</p></div>`;
+  openSheet("sheet-history-chat");
+  const {data,error}=await sb.from("messages").select("*")
+    .eq("request_id",r.id).order("created_at",{ascending:true});
+  if(error){$("#history-chat-list").innerHTML=`<div class="empty"><p>This chat could not load. Check your connection and try again.</p></div>`;return;}
+  $("#history-chat-list").innerHTML=data&&data.length
+    ?data.map(m=>`<div class="chat-msg ${m.sender_id===user.id?"me":"them"}">${esc(m.body)}</div>`).join("")
+    :`<div class="empty"><p>No messages in this request.</p></div>`;}
+$("#btn-history-back").addEventListener("click",()=>openSheet("sheet-history"));
+
+/* report / block from driver card */
+function openReport(id,name,requestId){
+  reportTarget={id,name:name||"Driver",requestId:requestId||null};reportReason="Other";
+  $("#report-title").textContent="Report "+reportTarget.name;
+  $("#report-note").value="";
+  const reasons=["Unsafe behaviour","Asked for more money","Did not show up","Harassment","Spam or scam","Other"];
+  $("#report-reasons").innerHTML=reasons.map(r=>
+    `<button type="button" class="chip${r===reportReason?" sel":""}" data-reason="${esc(r)}">${esc(r)}</button>`).join("");
+  $$("#report-reasons [data-reason]").forEach(b=>b.addEventListener("click",()=>{
+    reportReason=b.dataset.reason;
+    $$("#report-reasons [data-reason]").forEach(x=>x.classList.toggle("sel",x===b));}));
+  openSheet("sheet-report");}
+$("#btn-report-submit").addEventListener("click",async()=>{
+  if(!reportTarget)return;
+  const btn=$("#btn-report-submit");btn.disabled=true;btn.innerHTML='<span class="spin"></span>Sending…';
+  const {error}=await sb.rpc("report_driver",{p_reported:reportTarget.id,
+    p_request:reportTarget.requestId,p_reason:reportReason,
+    p_note:$("#report-note").value.trim()||null});
+  btn.disabled=false;btn.textContent="Send report";
+  if(error){toast("Your report could not be sent. Check your connection and try again.");return;}
+  reportTarget=null;closeSheets();toast("Report sent privately. Thank you.");});
+async function blockDriver(id,name){
+  if(!confirm("Block "+(name||"this driver")+"? You will not see each other's offers, and you cannot match or chat. They are not told."))return;
+  const {error}=await sb.rpc("block_driver",{p_blocked:id});
+  if(error){toast("Could not block this driver. Check your connection.");return;}
+  hiddenDrivers.add(id);closeSheets();pollNearby();pollOffers();
+  toast((name||"Driver")+" blocked. They are not told.");}
+
 function handleNotificationAction(action,requestId){
   if(!requestId||!action)return;
   if(action==="ignore"){ignoreOffer(requestId,true,true);
     toast("Declined quietly. The other driver is not told, and it stays in Offers if you change your mind.");
     return;}
   if(action==="accept"){
-    if(acceptedRequest){toast("Finish your current request first.");return;}
+    if(activeRequest){toast("Finish your current request first.");return;}
     if(!visibleOffers().some(o=>o.id===requestId)){
       toast("That offer is no longer available near you.");pollOffers();return;}
     acceptOffer(requestId,null);}}
@@ -1714,6 +2447,8 @@ async function maybeRefreshAlertArea(){
     document.addEventListener("visibilitychange",retry);
     return;}
   setStatus("#login-status","");
+  const tripToken=new URLSearchParams(location.search).get("trip");
+  if(tripToken){startTripViewer(tripToken);return;}
   try{const {data}=await sb.auth.getSession();
     if(data.session){user=data.session.user;await enterApp();}
   }catch(e){setStatus("#login-status",

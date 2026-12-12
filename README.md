@@ -10,7 +10,7 @@ push — no backend migration, no new secrets (public anon key only).
 
 ## Version
 
-Redesign builds use their own series: r1, **r2**, …
+Redesign builds use their own series: r1, r2, **r3**, …
 Version label beside the RoadMate name matches the build; service-worker
 cache is `roadmate-design-rN`, isolated from the live app.
 
@@ -33,14 +33,24 @@ cache is `roadmate-design-rN`, isolated from the live app.
   on refresh, and the Alert shift section (dark timer card, depleting
   lime bar, six full-sentence points, turn on/off, pause 1 hour/resume,
   send test notification) on the same push backend. Accepting goes live
-  and runs the secure accept RPC; the matched/chat/directions screen is
-  Phase 3, so the accepted sheet says so plainly.
-- Phase 3 — Request + matched.
-- Phase 4 — Chat, call, directions, share trip, rating, history.
+  and runs the secure accept RPC.
+- **Phase 3 — Request + matched (r3):** two-step I need help (spacious
+  help chips, General first, Other specify, note, small Call 911 inside
+  the flow; spacious offer card with $10/$20/$30 and custom/0), Finding
+  helper with red pin/avatar pulse and elapsed time, matched screen
+  (driver card, vehicle/plate after match only, report/block), update
+  offer repeatedly, cancel/resolve for either side, exact live location
+  matched-only, OSRM road route with lime casing, turn-by-turn banner +
+  steps + optional voice guidance and “You have arrived”, external
+  Apple/Google Maps secondary, share-trip link + no-account viewer
+  (grey dot when stale), rating once per request with pending-rating
+  restore, and Help History (Helped / Got help) with read-only chat.
+  Chat + voice call arrive in Phase 4, so that button says so plainly.
+- Phase 4 — Chat and voice call.
 - Phase 5 — Settings, profile, polish, accessibility pass.
 - Phase 6 — Cutover decision (only on Noor's word, after phone proof).
 
-Until their phase lands, I need help / Help History / App Settings say
+Until their phase lands, Chat + call / App Settings say
 plainly that they arrive in a later phase — no dead taps, nothing fake.
 
 ## Privacy (unchanged)
