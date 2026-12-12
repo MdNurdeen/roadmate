@@ -242,6 +242,26 @@ Login uses the real RoadMate accounts.
   when dragged away. An invisible 3px halo keeps the tap target
   at 48px.
 
+- **r28 — microphone InvalidStateError fix:** Noor's Safari test
+  (no other call running) failed with InvalidStateError and no plain
+  retry: r26/r27 only fell back to plain audio on
+  OverconstrainedError/NotFoundError, and Enable microphone stopped
+  its test stream so Call again had to re-acquire the mic at once —
+  both known iOS InvalidStateError triggers, along with overlapping
+  getUserMedia calls and the running playback AudioContext holding
+  the audio session. Now one shared in-flight mic request serves
+  start/accept/Enable (no overlaps), the sound context is suspended
+  before asking and resumed after, constraints fall back in steps
+  (full processing → echoCancellation only → plain {audio:true})
+  retrying on InvalidStateError too with a short settle delay, and
+  the Enable-microphone stream is kept up to 90 seconds and handed
+  to Call again instead of stop-and-reacquire. If every fallback
+  still fails, the screen now says "Microphone could not start"
+  with the InvalidStateError steps (close other mic apps, reload
+  the tab, check aA → Website Settings → Microphone). Permission
+  denial still stops immediately with the r26 steps. Call
+  signalling/TURN/flow unchanged. Needs Noor's phone retest.
+
 - **r27 — offer sound unlocks itself:** WebAudio now unlocks
   silently on ANY first interaction (pointerdown/touchend/click/
   keydown anywhere, capture phase — login tap, GO LIVE, any button,

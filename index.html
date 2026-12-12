@@ -1067,7 +1067,7 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r27";
+const APP_VERSION="r28";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 /* r24: safe storage — private-mode/quota errors must never break boot */
@@ -3802,6 +3802,12 @@ function micErrorInfo(err){
       message:"Another call or app is using your microphone right now. End any other call "
         +"(including a call with Aisha/Muse) or close the app using the mic, then tap "
         +"Enable microphone below, or Call again. Chat still works."};
+  if(name==="InvalidStateError")
+    return {kind:"state",title:"Microphone could not start",
+      message:"Your iPhone refused to start the microphone (InvalidStateError), even with plain "
+        +"settings. Close any other app or call using the mic, reload this RoadMate tab, then tap "
+        +"Enable microphone below. If it still fails, check Safari aA, Website Settings, "
+        +"Microphone is set to Allow. Chat still works."};
   if(name==="NotFoundError"||name==="OverconstrainedError")
     return {kind:"missing",title:"No microphone found",
       message:"This device did not offer a microphone for the call. Check nothing is blocking "
@@ -4156,13 +4162,78 @@ function makePeerConnection(callId,iceServers){
     }else if(st==="closed"&&callState.state==="in-call"){
       endCallWithMessage("Call ended.",{title:"Call ended"});}};
   return pc;}
+/* One shared in-flight mic request. iOS Safari throws InvalidStateError
+   when getUserMedia calls overlap, when a just-stopped track has not
+   torn down yet, when the running playback AudioContext holds the
+   audio session, or when it dislikes the processing constraints —
+   r27 only retried plain audio on Overconstrained/NotFound, so an
+   InvalidStateError went straight to "Microphone unavailable" with
+   no plain-settings retry. Now: suspend the sound context first,
+   then a fallback chain down to plain {audio:true}, retrying on
+   InvalidStateError too, with a short settle delay between tries.
+   A stream from Enable microphone is kept (90s max) and handed to
+   Call again, so iOS never has to stop and re-acquire the mic. */
+let micRequestInFlight=null,cachedMicStream=null,cachedMicTimer=null;
+function micStreamLive(stream){
+  return !!(stream&&stream.getAudioTracks&&stream.getAudioTracks()
+    .some(t=>t.readyState==="live"));}
+function stopMicStream(stream){
+  try{stream&&stream.getTracks().forEach(t=>t.stop());}catch(e){}}
+function clearCachedMic(stop){
+  clearTimeout(cachedMicTimer);cachedMicTimer=null;
+  if(stop)stopMicStream(cachedMicStream);
+  cachedMicStream=null;}
+function cacheMicStream(stream){
+  if(typeof callState!=="undefined"&&callState&&callState.stream===stream)return;
+  clearCachedMic(true);cachedMicStream=stream;
+  cachedMicTimer=setTimeout(()=>clearCachedMic(true),90000);}
 function getMicStream(){
-  return navigator.mediaDevices.getUserMedia(
-    {audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false})
-  .catch(e=>{
-    if(e&&(e.name==="OverconstrainedError"||e.name==="NotFoundError"))
-      return navigator.mediaDevices.getUserMedia({audio:true,video:false});
-    throw e;});}
+  if(micStreamLive(cachedMicStream)){
+    const stream=cachedMicStream;clearCachedMic(false);
+    return Promise.resolve(stream);}
+  clearCachedMic(true);
+  if(micRequestInFlight)return micRequestInFlight;
+  micRequestInFlight=(async()=>{
+    const attempts=[
+      {audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false},
+      {audio:{echoCancellation:true},video:false},
+      {audio:true,video:false},
+      {audio:true}];
+    const retryable=["InvalidStateError","OverconstrainedError","NotFoundError",
+      "NotReadableError","AbortError"];
+    /* Release the playback audio session before asking for the mic;
+       resume it afterwards so ring/beep sounds keep working. */
+    let suspended=false;
+    try{
+      if(typeof audioCtx!=="undefined"&&audioCtx&&audioCtx.state==="running"
+          &&audioCtx.suspend){
+        await Promise.race([audioCtx.suspend().catch(()=>{}),
+          new Promise(r=>setTimeout(r,500))]);
+        suspended=true;}
+    }catch(e){}
+    let lastErr=null;
+    try{
+      for(let i=0;i<attempts.length;i++){
+        if(i>0)await new Promise(r=>setTimeout(r,350));
+        try{
+          const stream=await navigator.mediaDevices.getUserMedia(attempts[i]);
+          if(micStreamLive(stream))return stream;
+          stopMicStream(stream);
+          lastErr=new Error("microphone track not live");
+          lastErr.name="InvalidStateError";
+        }catch(e){
+          lastErr=e;
+          if(!e||!retryable.includes(e.name))throw e;
+        }
+      }
+      throw lastErr||new Error("microphone unavailable");
+    }finally{
+      if(suspended){try{audioCtx.resume().catch(()=>{});}catch(e){}}
+    }
+  })();
+  const clear=()=>{micRequestInFlight=null;};
+  micRequestInFlight.then(clear,clear);
+  return micRequestInFlight;}
 async function startCall(){
   if(callStarting||callAccepting||callState||incomingCall)return;
   callStarting=true;
@@ -4234,6 +4305,7 @@ function cleanupCall(){
   if(callState){
     clearTimeout(callState.ringTimeout);clearTimeout(callState.connectTimeout);
     clearInterval(callState.timerInt);
+    if(cachedMicStream&&callState.stream===cachedMicStream)clearCachedMic(false);
     try{callState.stream&&callState.stream.getTracks().forEach(t=>t.stop());}catch(e){}
     try{callState.pc&&callState.pc.close();}catch(e){}
     callState=null;}
@@ -4287,15 +4359,16 @@ $("#btn-call-back-chat").addEventListener("click",backToChatFromCall);
 $("#btn-call-failed-chat").addEventListener("click",backToChatFromCall);
 $("#btn-call-again").addEventListener("click",callAgainFromOutcome);
 $("#btn-call-failed-again").addEventListener("click",callAgainFromOutcome);
-/* Direct tap -> getUserMedia, nothing awaited first, so iOS shows the
-   Allow prompt (when permission has not been denied before). The test
-   stream is stopped at once; Call again then starts the real call. */
+/* Direct tap -> getUserMedia, so iOS shows the Allow prompt (when
+   permission has not been denied before). The stream is kept for
+   Call again (90s max) — stopping and re-acquiring at once is one
+   of the things that makes iOS throw InvalidStateError. */
 $("#btn-enable-mic").addEventListener("click",()=>{
   const btn=$("#btn-enable-mic");
   if(!callSupported()){showCallFailed("Calling not supported here",callFallbackMessage(null),false);return;}
   btn.disabled=true;btn.textContent="Asking for microphone…";
   getMicStream().then(stream=>{
-    stream.getTracks().forEach(t=>t.stop());
+    cacheMicStream(stream);
     btn.disabled=false;btn.textContent="Enable microphone";
     btn.classList.add("hidden");
     $("#call-failed-title").textContent="Microphone is on";
