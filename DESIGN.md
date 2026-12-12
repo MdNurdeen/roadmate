@@ -307,6 +307,8 @@ Each phase: build locally → syntax/feature checks → publish to the NEW repo 
 
 - **r10 — profile redesign + centred wordmark + bottom-tab Home/gear:** My profile redesigned with clean line icons (inline SVG, no emoji, no glow/shadow, lime/dark/white): dark hero (photo fills circle, name, platform/rating, lime pencil edit), rating/helps-given stats, icon-row Contact and Vehicle information sections (make/model, colour, plate + privacy note: matched driver only after accept, never map/offers), What I can help with icon chips, Alert shift status row opening the Alert shift section. Editing + r7 photo adjust unchanged. Header wordmark centred with equal 48px sides (merged avatar top-left, balance slot right, version small under wordmark). Home button stays in the bottom tab left (visible only in full map, tapping returns home), no second home icon on the map; Offers top-left, I need help top-right in both views. Bottom-tab Home icon, status text and settings icon share one white (#fff; same ink in Finding/Help-coming states), 27px glyphs, same stroke, 52px targets, status centred; sliders glyph replaced with a proper settings gear. No "Close map" text; GO LIVE/locate-me unchanged.
 
+- **r11 — GO OFFLINE only from the bottom tab + swipe-down sheets:** map pill is GO LIVE only and hides while online (no GO OFFLINE pill on the map); offline via bottom-tab swipe/tap up → GO OFFLINE in the sheet, disabled + explained during an active request. Sheets swipe down to close (grab/head drag, or body at scroll-top; follow-finger, 56px threshold or fast flick, snap-back otherwise; tap handle/head, X and scrim also close; full-screen chat/call, Terms gate and incoming-offer alert excluded). Drawer Home row removed (My profile first, other rows unchanged); bottom-tab Home in full map and centred RoadMate wordmark stay. Bottom-tab gear + Home are filled solid white, same size/targets, status centred and same white; drawer/online App Settings row uses the same filled gear.
+
 ## 10. Open decisions for Noor
 
 1. Approve this design list, or change any part of it before code starts.
@@ -317,4 +319,5 @@ Each phase: build locally → syntax/feature checks → publish to the NEW repo 
 ---
 
 *Preserved from the current app by design: every feature, privacy rule, and Noor design rule listed in §2. If anything in §§3–4 conflicts with §2, §2 wins and the design changes, not the rule.*
+
 

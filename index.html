@@ -106,8 +106,6 @@ header .wordmark .app-version{font-size:11px;line-height:1.15}
   background:var(--ink);color:var(--lime);letter-spacing:.02em;white-space:nowrap}
 #btn-golive:active{transform:translateX(-50%) scale(.99)}
 #btn-golive .live-dot{width:9px;height:9px;border-radius:50%;background:var(--lime);flex:none}
-#btn-golive.live{background:var(--surface);color:var(--red);border:1.5px solid var(--red)}
-#btn-golive.live .live-dot{background:var(--red)}
 #btn-recenter{position:absolute;z-index:500;right:12px;bottom:16px;width:48px;height:48px;border-radius:50%;
   background:var(--surface);border:1.5px solid var(--line);display:grid;place-items:center;box-shadow:none!important}
 #btn-recenter svg{width:22px;height:22px}
@@ -165,12 +163,15 @@ body.map-full #btn-home-tab{visibility:visible;pointer-events:auto}
 .scrim.open{opacity:1;pointer-events:auto}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:810;background:var(--surface);
   border-radius:22px 22px 0 0;padding:12px 20px calc(20px + var(--safe-b));
-  max-height:88dvh;overflow-y:auto;transform:translateY(105%);transition:transform .26s ease-out;
+  max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;transform:translateY(105%);transition:transform .26s ease-out;
   box-shadow:0 -8px 32px rgba(16,22,19,.18)}
 .sheet.open{transform:none}
-.sheet .grab{width:44px;height:5px;border-radius:999px;background:var(--line);margin:0 auto 14px}
+.sheet.dragging{transition:none}
+.sheet .grab{width:72px;height:26px;margin:-10px auto 2px;position:relative;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.sheet .grab::after{content:"";position:absolute;left:14px;right:14px;top:10px;height:5px;
+  border-radius:999px;background:var(--line)}
 .sheet-head>div{min-width:0}
-.sheet-head{display:flex;align-items:flex-start;gap:12px;padding-right:52px;position:relative;margin-bottom:6px}
+.sheet-head{display:flex;align-items:flex-start;gap:12px;padding-right:52px;position:relative;margin-bottom:6px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .sheet-head .icon-btn{position:absolute;right:-8px;top:-10px}
 .sheet .lead{color:var(--muted);margin:0 0 16px;font-size:15px}
 .row{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:10px 0;text-align:left;
@@ -512,7 +513,7 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
     <div id="map" aria-label="Map of drivers near you"></div>
     <button class="map-pill" id="btn-offers" type="button">Offers<span class="count hidden" id="offers-count">0</span></button>
     <button class="map-pill" id="btn-help" type="button">I need help</button>
-    <button class="map-pill" id="btn-golive" type="button" aria-pressed="false"><span class="live-dot" aria-hidden="true"></span><span id="golive-label">GO LIVE</span></button>
+    <button class="map-pill hidden" id="btn-golive" type="button" aria-pressed="false"><span class="live-dot" aria-hidden="true"></span><span id="golive-label">GO LIVE</span></button>
     <button id="btn-recenter" type="button" aria-label="Centre map on me">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg></button>
   </div>
@@ -543,12 +544,12 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
   <div class="tab-line" aria-hidden="true"><i></i></div>
   <div id="tab-main" role="button" tabindex="0" aria-expanded="false" aria-label="You're offline. Tap for options.">
     <button class="icon-btn" id="btn-home-tab" type="button" aria-label="Home" disabled>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.8 12 3.5l8.5 7.3"/><path d="M5.8 9.5V20h12.4V9.5"/><path d="M9.8 20v-5.2h4.4V20"/></svg></button>
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></button>
     <span id="tab-centre"><span id="tab-dot" aria-hidden="true"></span>
     <span id="tab-text"><span id="tab-title">You're offline</span>
     <span id="tab-sub">Tap GO LIVE on the map to be seen by nearby drivers</span></span></span>
     <button class="icon-btn" id="btn-settings" type="button" aria-label="App settings">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.2h3.4l.7 2.6 2.5-1 2.4 2.4-1 2.5 2.6.7v3.4l-2.6.7 1 2.5-2.4 2.4-2.5-1-.7 2.6h-3.4l-.7-2.6-2.5 1-2.4-2.4 1-2.5-2.6-.7v-3.4l2.6-.7-1-2.5 2.4-2.4 2.5 1z"/><circle cx="12" cy="12" r="3.2"/></svg></button>
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button>
   </div>
 </nav>
 
@@ -897,7 +898,7 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r10";
+const APP_VERSION="r11";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 const HALIFAX=[44.6488,-63.5752];
@@ -1012,16 +1013,59 @@ $("#scrim").addEventListener("click",()=>{
   if(openSheetId==="sheet-incoming"&&incomingId){ignoreOffer(incomingId,false,true);return;}
   closeSheets();});
 $$("[data-close-sheet]").forEach(b=>b.addEventListener("click",closeSheets));
+/* Swipe a bottom sheet down to close it (r11). Dragging starts on the
+   grab handle / sheet head, or on the body while it is scrolled to the
+   top; the sheet follows the finger and closes past 72px (or a fast
+   flick past 36px), otherwise it snaps back. Form controls keep their
+   own gestures, and a drag that closes/suppresses never fires the
+   click of a button it started on. Full-screen sheets (chat/call),
+   the Terms gate and the incoming-offer alert are excluded: they keep
+   their own close paths. */
+let sheetDragSuppressClickUntil=0;
+document.addEventListener("click",e=>{
+  if(Date.now()<sheetDragSuppressClickUntil&&e.target.closest(".sheet")){
+    e.preventDefault();e.stopPropagation();}},true);
+$$(".sheet:not(.full)").forEach(sheet=>{
+  if(["sheet-gate","sheet-incoming"].includes(sheet.id))return;
+  let startY=null,lastY=0,lastT=0,startT=0,vel=0,dragging=false,fromHead=false;
+  const reset=()=>{startY=null;dragging=false;vel=0;
+    sheet.classList.remove("dragging");sheet.style.transform="";};
+  sheet.addEventListener("touchstart",e=>{
+    if(!sheet.classList.contains("open")||e.touches.length!==1){startY=null;return;}
+    if(e.target.closest("input,select,textarea,a,[data-close-sheet]")){startY=null;return;}
+    startY=lastY=e.touches[0].clientY;startT=lastT=Date.now();vel=0;dragging=false;
+    fromHead=!!e.target.closest(".grab,.sheet-head");},{passive:true});
+  sheet.addEventListener("touchmove",e=>{
+    if(startY===null||e.touches.length!==1)return;
+    const y=e.touches[0].clientY,dy=y-startY,now=Date.now();
+    if(now>lastT)vel=(y-lastY)/(now-lastT);
+    lastY=y;lastT=now;
+    if(dy<=0){if(dragging){sheet.style.transform="";}return;}
+    if(!fromHead&&sheet.scrollTop>0)return;
+    if(dy>6){dragging=true;sheet.classList.add("dragging");
+      sheet.style.transform=`translateY(${dy}px)`;e.preventDefault();}},{passive:false});
+  const end=()=>{
+    if(startY===null)return;
+    const dy=lastY-startY,wasDragging=dragging,wasHead=fromHead,
+      quick=Date.now()-startT<350;
+    reset();
+    if(!wasDragging){
+      /* Fallback: a plain tap on the grab handle / sheet head closes. */
+      if(wasHead&&quick&&Math.abs(dy)<10)closeSheets();
+      return;}
+    sheetDragSuppressClickUntil=Date.now()+400;
+    if(dy>56||(dy>28&&vel>0.45))closeSheets();};
+  sheet.addEventListener("touchend",end,{passive:true});
+  sheet.addEventListener("touchcancel",()=>reset(),{passive:true});});
 function openDrawer(){renderDrawer();closeSheets();
   $("#btn-avatar").setAttribute("aria-expanded","true");
   $("#drawer").classList.add("open");$("#drawer").setAttribute("aria-hidden","false");
   $("#scrim").classList.add("open");}
 const ICONS={
-  home:'<path d="M4 11 12 4l8 7M6 9.5V20h12V9.5"/>',
   drivers:'<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3 2.8-4.5 5.5-4.5S13.7 16 14.5 19M16 5.4a3.2 3.2 0 0 1 0 5.9M17.8 14.7c1.6.7 2.4 2 2.9 4.3"/>',
   offers:'<path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/>',
   history:'<path d="M4.5 12a7.5 7.5 0 1 1 2.2 5.3M4.5 12H2.8M4.5 12l1.7-1.7M12 8v4.5l3 1.8"/>',
-  settings:'<path d="M5 7h9M18 7h1M5 12h3M12 12h7M5 17h11M20 17h-1"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/>',
+  settings:'<path fill="currentColor" stroke="none" d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>',
   refresh:'<path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v4h-4"/>',
   logout:'<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 8l-4 4 4 4M6 12h10"/>',
   live:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/>',
@@ -1051,7 +1095,6 @@ function renderDrawer(){
   if(validPhoto(profile))av.innerHTML=`<img src="${profile.photo_data}" alt="">`;else av.textContent=name[0].toUpperCase();
   const items=[
     ["profile","My profile","Photo, vehicle, what you can help with",openProfile],
-    ["home","Home","",()=>{closeSheets();exitFullMap();window.scrollTo({top:0,behavior:"smooth"});}],
     ["drivers","Drivers near you",live?nearbyRows.length+" live within "+(radiusKm===999?"any distance":radiusKm+" km"):"Go live to see who is near",openNearby],
     ["offers","Offers",offersReachable()&&visibleOffers().length?visibleOffers().length+" near you right now":"",openOffersPanel,offersReachable()?visibleOffers().length:0],
     ["history","Help History","",openHistory],
@@ -1408,8 +1451,11 @@ async function setLive(on,silent){
   syncWakeLock();renderLive();pollOffers();
   if(changed&&!silent)playLiveTone(on);
   if(on&&!myPos)toast("Finding your location… allow location if your phone asks.");}
+/* Map pill is GO LIVE only (r11): while online it is hidden and going
+   offline happens from the bottom-tab sheet, never from the map. */
 $("#btn-golive").addEventListener("click",async()=>{
-  await setLive(!live);
+  if(live)return;
+  await setLive(true);
   if(live)closeSheets();});
 $("#btn-sheet-golive").addEventListener("click",async()=>{
   await setLive(!live);
@@ -1435,13 +1481,13 @@ function renderLive(){
   $("#tab-sub").textContent=finding?"Tap to see your request"
     :matched?"Tap to open chat, call and directions"
     :live?"Swipe up to go offline"
-    :"Tap GO LIVE below to be seen";
+    :"Tap GO LIVE on the map to be seen";
   $("#tab-main").setAttribute("aria-label",live
     ?"You're online. Swipe up or tap for online options."
     :"You're offline. Tap for options, or tap GO LIVE at the bottom of the map to go live.");
   const go=$("#btn-golive");
-  go.classList.toggle("live",live);go.setAttribute("aria-pressed",String(live));
-  $("#golive-label").textContent=live?"GO OFFLINE":"GO LIVE";
+  go.classList.toggle("hidden",live);go.setAttribute("aria-pressed","false");
+  $("#golive-label").textContent="GO LIVE";
   $("#online-title").textContent=activeRequest?(activeRequest.status==="open"?"Finding helper…":iAmHelper?"Helping now":"Help is on the way"):live?"You're online":"You're offline";
   $("#online-sub").textContent=live
     ?"Nearby drivers can see your nearby area and send you offers."
@@ -1475,6 +1521,7 @@ function renderLive(){
   const sheetBtn=$("#btn-sheet-golive");
   sheetBtn.textContent=live?"GO OFFLINE":"GO LIVE";
   sheetBtn.className="btn"+(live?" destructive":"");
+  sheetBtn.disabled=!!(live&&activeRequest&&!requestIsDead(activeRequest));
   $("#online-note").textContent=activeRequest
     ?"You cannot go offline while a request is in process. Finish or resolve it first."
     :live?"Keep RoadMate open while you are online."
