@@ -1,8 +1,8 @@
-// RoadMate redesign service worker (r22).
+// RoadMate redesign service worker (r24).
 // Isolated cache series "roadmate-design-*" so the redesign can never
 // poison the live app's cache or update checks, and vice versa.
 // Shell files are network-first; live data always comes from network.
-const CACHE = "roadmate-design-r23";
+const CACHE = "roadmate-design-r24";
 const SHELL = ["./", "./index.html", "./manifest.json", "./icon.svg", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./favicon.png"];
 
 async function fetchNoStore(url) {
@@ -72,9 +72,24 @@ self.addEventListener("fetch", (e) => {
 // offer and approximate distance only — never exact coordinates. The
 // redesign scope (/roadmate/) keeps its own subscription and declined
 // cache, isolated from the live app.
+function safeNotificationUrl(raw) {
+  try {
+    const scope = new URL(self.registration.scope);
+    const url = new URL(String(raw || "./?view=offers"), scope);
+    if (url.origin !== scope.origin) return new URL("./?view=offers", scope).href;
+    if (!url.pathname.startsWith(scope.pathname)) return new URL("./?view=offers", scope).href;
+    return url.href;
+  } catch (_) {
+    return new URL("./?view=offers", self.registration.scope).href;
+  }
+}
+
 self.addEventListener("push", (e) => {
   let data = { title: "RoadMate", body: "A driver near you needs help.", url: "./?view=offers" };
   try { data = { ...data, ...e.data.json() }; } catch (_) {}
+  data.title = String(data.title || "RoadMate").slice(0, 80);
+  data.body = String(data.body || "A driver near you needs help.").slice(0, 240);
+  data.url = safeNotificationUrl(data.url);
   const pingClients = clients.matchAll({ type: "window", includeUncontrolled: true })
     .then((list) => list.forEach((c) => c.postMessage({
       type: "push-offer", requestId: data.requestId || null, kind: data.kind || null
@@ -93,7 +108,7 @@ self.addEventListener("push", (e) => {
       { action: "accept", title: "Accept" },
       { action: "ignore", title: "Decline" }
     ] : [],
-    data: { url: data.url || "./?view=offers", requestId: data.requestId || null, kind: data.kind || null }
+    data: { url: safeNotificationUrl(data.url), requestId: data.requestId || null, kind: data.kind || null }
   })]));
 });
 
@@ -110,7 +125,7 @@ self.addEventListener("notificationclick", (e) => {
   } else if (requestId && e.notification.data.kind !== "call") {
     path = "./?view=offers&request=" + encodeURIComponent(requestId);
   }
-  const target = new URL(path, self.registration.scope).href;
+  const target = safeNotificationUrl(path);
   if (action === "ignore") {
     // One-tap silent decline: do not open the app. Remember the declined
     // id on-device so it never re-pops; nothing is sent to the server.

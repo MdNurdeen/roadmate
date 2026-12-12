@@ -575,24 +575,44 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
   .sheet,#drawer{transition:opacity .15s}
   .spin{animation-duration:1.4s}
 }
+
+/* r24 browser fixes: splash, toast dismiss, drawer skeleton, scroll room */
+html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
+#view-home{padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
+.home-below{padding-bottom:calc(var(--tab-h) + var(--safe-b) + 56px)}
+.home-below .plain{scroll-margin-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
+#boot-splash{position:fixed;inset:0;z-index:1200;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
+#boot-splash .wordmark{font-size:30px}
+#boot-splash .spin{width:26px;height:26px;color:var(--lime-ink)}
+.toast{pointer-events:auto;display:flex;align-items:center;gap:10px}
+.toast .toast-x{flex:none;width:36px;height:36px;margin:-6px -8px -6px 0;border-radius:50%;color:inherit;font-size:17px;font-weight:800;display:grid;place-items:center}
+.skel{border-radius:10px;background:rgba(255,255,255,.16);min-height:18px;animation:skelpulse 1.2s ease-in-out infinite}
+.skel.light{background:var(--line)}
+@keyframes skelpulse{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.skel{animation:none}}
 </style>
 </head>
 <body class="no-tab">
 
 <!-- ===== Auth (Phase 0) ===== -->
-<section id="view-auth">
+<div id="boot-splash" role="status" aria-label="Loading RoadMate">
+  <div class="wordmark"><span class="brand-name">RoadMate</span><span class="dot" aria-hidden="true"></span><span class="app-version"></span></div>
+  <span class="spin" aria-hidden="true"></span><div class="small">Loading…</div>
+</div>
+<section id="view-auth" class="hidden">
   <div class="wordmark"><span class="brand-name">RoadMate</span><span class="dot" aria-hidden="true"></span><span class="app-version"></span></div>
 
   <div id="auth-login">
     <h1>Welcome back</h1>
     <p class="lede">Log in to see drivers near you and answer help requests. Only your nearby area is shown, and only while you are live.</p>
     <div class="field"><label for="login-email">Email</label>
-      <input type="email" id="login-email" autocomplete="email" placeholder="you@example.com"></div>
+      <input type="email" id="login-email" maxlength="254" autocomplete="email" placeholder="you@example.com"></div>
     <div class="field"><label for="login-pass">Password</label>
       <div class="pass-wrap"><input type="password" id="login-pass" autocomplete="current-password" placeholder="Your password">
       <button type="button" data-show-pass="login-pass">Show</button></div></div>
     <button class="btn" id="btn-login" type="button">Log in</button>
     <p class="status-line hidden" id="login-status" role="alert"></p>
+    <button class="quiet" id="btn-forgot-pass" type="button">Forgot password?</button>
     <button class="quiet" id="btn-goto-register" type="button">New here?&nbsp;<strong>Register</strong></button>
   </div>
 
@@ -602,16 +622,16 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
     <div class="progress" aria-hidden="true"><i id="reg-progress" style="width:50%"></i></div>
     <div id="reg-step1">
       <div class="field"><label for="reg-name">Your first name</label>
-        <input type="text" id="reg-name" autocomplete="given-name" placeholder="e.g. Noor"></div>
+        <input type="text" id="reg-name" maxlength="60" autocomplete="given-name" placeholder="e.g. Noor"></div>
       <div class="field"><label for="reg-email">Email</label>
-        <input type="email" id="reg-email" autocomplete="email" placeholder="you@example.com"></div>
+        <input type="email" id="reg-email" maxlength="254" autocomplete="email" placeholder="you@example.com"></div>
       <div class="field"><label for="reg-pass">Password</label>
         <div class="pass-wrap"><input type="password" id="reg-pass" autocomplete="new-password" placeholder="At least 6 characters">
         <button type="button" data-show-pass="reg-pass">Show</button></div></div>
       <div class="field"><label for="reg-platform">You drive for</label>
         <select id="reg-platform"><option>Uber</option><option>Lyft</option><option>DoorDash</option><option>Taxi</option><option>Other delivery</option></select></div>
       <div class="field"><label for="reg-vehicle">Your vehicle</label>
-        <input type="text" id="reg-vehicle" placeholder="e.g. Grey Honda Civic">
+        <input type="text" id="reg-vehicle" maxlength="80" placeholder="e.g. Grey Honda Civic">
         <div class="small" style="margin-top:6px">Vehicle details are shown only to a driver you match with, after they accept.</div></div>
       <p class="status-line err hidden" id="reg-status" role="alert"></p>
       <div class="sticky-actions"><button class="btn" id="btn-reg-next" type="button">Next</button></div>
@@ -740,9 +760,9 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
     <div class="progress" aria-hidden="true"><i style="width:50%"></i></div>
     <div class="help-grid" id="help-types"></div>
     <div class="field hidden" id="other-wrap"><label for="help-other">What exactly do you need?</label>
-      <input type="text" id="help-other" placeholder="Be specific — what do you need?"></div>
+      <input type="text" id="help-other" maxlength="120" placeholder="Be specific — what do you need?"></div>
     <div class="field"><label for="help-note">Anything the helper should know? (optional)</label>
-      <input type="text" id="help-note" placeholder="e.g. battery dead, no cables"></div>
+      <input type="text" id="help-note" maxlength="240" placeholder="e.g. battery dead, no cables"></div>
     <div class="emergency-line"><span><strong>Emergency? Call 911 first.</strong> RoadMate is driver-to-driver help, not an emergency service.</span><a href="tel:911">Call 911</a></div>
     <div class="btn-row req-actions"><button class="btn secondary" data-close-sheet type="button">Cancel</button>
       <button class="btn" id="btn-req-next" type="button">Next: make an offer</button></div>
@@ -754,7 +774,7 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
     <div class="progress" aria-hidden="true"><i style="width:100%"></i></div>
     <span class="summary-pill" id="req-summary"></span>
     <div class="offer-amount-card"><div class="caption" style="color:rgba(255,255,255,.7)">Your cash offer</div>
-      <div class="offer-amount"><span>$</span><input type="text" inputmode="decimal" id="help-offer" value="20" aria-label="Offer amount in dollars"></div>
+      <div class="offer-amount"><span>$</span><input type="text" inputmode="decimal" id="help-offer" value="20" maxlength="8" aria-label="Offer amount in dollars"></div>
       <div class="amount-chips"><button type="button" data-amt="10">$10</button><button type="button" data-amt="20" class="sel">$20</button><button type="button" data-amt="30">$30</button></div>
       <p style="color:rgba(255,255,255,.78);margin:16px 0 0">Type 0 if you are not offering cash.</p></div>
     <p class="lead">You pay the driver directly, in cash or however you both agree. You can update the offer while you are searching.</p>
@@ -810,7 +830,7 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
     <button class="icon-btn" data-close-sheet type="button" aria-label="Close">✕</button></div>
   <div class="chip-grid" id="report-reasons" style="margin:14px 0"></div>
   <div class="field"><label for="report-note">What happened? (optional)</label>
-    <textarea id="report-note" rows="3" placeholder="Short details help us review"></textarea></div>
+    <textarea id="report-note" maxlength="500" rows="3" placeholder="Short details help us review"></textarea></div>
   <button class="btn" id="btn-report-submit" type="button">Send report</button>
 </section>
 
@@ -825,7 +845,7 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
   </div>
   <div id="chat-list" aria-live="polite"></div>
   <div class="chat-input-row">
-    <input type="text" id="chat-input" placeholder="Message…" autocomplete="off" enterkeyhint="send" aria-label="Message">
+    <input type="text" id="chat-input" maxlength="1000" placeholder="Message…" autocomplete="off" enterkeyhint="send" aria-label="Message">
     <button id="btn-chat-send" type="button">Send</button>
   </div>
 </section>
@@ -900,7 +920,7 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
 <section class="sheet" id="sheet-profile" aria-hidden="true" aria-label="My profile">
   <div class="grab" aria-hidden="true"></div>
   <div class="sheet-head"><div><h2>My profile</h2>
-    <p class="lead" style="margin:4px 0 0">This is how other drivers see you.</p></div>
+    <p class="lead" style="margin:4px 0 0">Your details. Private items are marked private and are never shown to other drivers.</p></div>
     <button class="icon-btn" data-close-sheet type="button" aria-label="Close">✕</button></div>
   <div id="profile-body"></div>
   <div id="profile-edit" class="hidden">
@@ -913,12 +933,12 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
       <button class="btn secondary danger" id="btn-photo-remove" type="button">Remove</button>
       </div></div>
     <input type="file" id="edit-photo-file" accept="image/*" class="hidden">
-    <div class="field"><label for="edit-name">Your first name</label><input type="text" id="edit-name"></div>
+    <div class="field"><label for="edit-name">Your first name</label><input type="text" id="edit-name" maxlength="60"></div>
     <div class="field"><label for="edit-platform">You drive for</label>
       <select id="edit-platform"><option>Uber</option><option>Lyft</option><option>DoorDash</option><option>Taxi</option><option>Other delivery</option></select></div>
-    <div class="field"><label for="edit-vehicle-make">Vehicle make and model</label><input type="text" id="edit-vehicle-make" placeholder="e.g. Honda Civic"></div>
-    <div class="field"><label for="edit-vehicle-colour">Vehicle colour</label><input type="text" id="edit-vehicle-colour" placeholder="e.g. Grey"></div>
-    <div class="field"><label for="edit-vehicle-plate">Licence plate</label><input type="text" id="edit-vehicle-plate" placeholder="e.g. ABC 123" autocomplete="off">
+    <div class="field"><label for="edit-vehicle-make">Vehicle make and model</label><input type="text" id="edit-vehicle-make" maxlength="60" placeholder="e.g. Honda Civic"></div>
+    <div class="field"><label for="edit-vehicle-colour">Vehicle colour</label><input type="text" id="edit-vehicle-colour" maxlength="30" placeholder="e.g. Grey"></div>
+    <div class="field"><label for="edit-vehicle-plate">Licence plate</label><input type="text" id="edit-vehicle-plate" maxlength="12" placeholder="e.g. ABC 123" autocomplete="off">
       <div class="small" style="margin-top:6px">Vehicle details and plate are shown only to the driver you match with, after they accept. Never on the map or in offers.</div></div>
     <div class="field"><label>Help I can offer</label><div class="chip-grid" id="edit-offers"></div></div>
     <button class="btn" id="btn-save-profile" type="button">Save profile</button>
@@ -1017,9 +1037,9 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
   <div class="drawer-hero">
     <div class="wordmark"><span class="brand-name">RoadMate</span><span class="dot" aria-hidden="true"></span><span class="app-version"></span></div>
     <div class="drawer-who">
-      <div class="avatar" id="drawer-avatar">?</div>
+      <div class="avatar skel" id="drawer-avatar" aria-hidden="true"></div>
       <div>
-        <div class="drawer-name" id="drawer-name">Driver</div>
+        <div class="drawer-name" id="drawer-name">Loading…</div>
         <div class="drawer-email" id="drawer-email"></div>
       </div>
     </div>
@@ -1031,15 +1051,28 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 "use strict";
-/* RoadMate redesign r6 — Phase 0 shell/auth + Phase 1 home/map/pin
+/* RoadMate redesign r24 — Phase 0 shell/auth + Phase 1 home/map/pin
    + Phase 2 offers/alert shift + Phase 3 request/matched/directions/share/rating/history
    + Phase 4 chat/voice call (same TURN) + Phase 5 settings/profile/polish.
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r23";
+const APP_VERSION="r24";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
+/* r24: safe storage — private-mode/quota errors must never break boot */
+function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+function lsSet(k,v){try{localStorage.setItem(k,v);return true;}catch(e){return false;}}
+function lsRemove(k){try{localStorage.removeItem(k);}catch(e){}}
+function lsRemovePrefix(prefix){try{Object.keys(localStorage).filter(k=>k.startsWith(prefix)).forEach(k=>localStorage.removeItem(k));}catch(e){}}
+function ssGet(k){try{return sessionStorage.getItem(k);}catch(e){return null;}}
+function ssSet(k,v){try{sessionStorage.setItem(k,v);}catch(e){}}
+function safeJson(raw,fallback){try{const v=JSON.parse(raw);return v==null?fallback:v;}catch(e){return fallback;}}
+function validLatLng(lat,lng){lat=Number(lat);lng=Number(lng);
+  return isFinite(lat)&&isFinite(lng)&&lat>=-90&&lat<=90&&lng>=-180&&lng<=180&&!(lat===0&&lng===0);}
+function parseOfferAmount(raw){const t=String(raw??"").trim();
+  if(!/^\d+(\.\d{1,2})?$/.test(t))return null;const v=Number(t);
+  return isFinite(v)&&v>=0&&v<=1000?v:null;}
 const HALIFAX=[44.6488,-63.5752];
 const SB_URL="https://wyljntcvemegfogokwbi.supabase.co";
 const SB_KEY="sb_publishable_BCrY1y03auKd904Gxz9KdA_S2xg8pc4";
@@ -1050,36 +1083,49 @@ const SUPABASE_CDNS=[
   "https://unpkg.com/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"];
 const OFFER_TYPES=["General help","Jump start","Booster cables","Booster pack","Flat tire","Out of fuel","Need a tow","Tow strap","Translation help"];
 let sb=null,sbLoadPromise=null,user=null,profile=null;
-let map=null,myMarker=null,driverLayers=new Map(),myPos=null,watchId=null;
+let map=null,myMarker=null,driverLayers=new Map(),myPos=null,myPosAt=0,watchId=null,pendingAutoLive=false;
 let live=false,heartbeat=null,pollTimer=null,autoCenterTimer=null;
-let lastPresenceAt=0,lastPresenceCell="",presenceInFlight=false;
-let nearbyRows=[],hiddenDrivers=new Set();
+let lastPresenceAt=0,lastPresenceCell="",presenceInFlight=false,presenceGen=0,presenceQueue=Promise.resolve(),presenceRetryTimer=null,liveGen=0;
+let nearbyRows=[],hiddenDrivers=new Set(),hiddenLoadedFor=null,hiddenRetryAt=0,nearbyInFlight=false,offersInFlight=false,offersRerun=false,activeInFlight=false,chatInFlight=null;
 let alertShift={active:false,expires_at:null,paused_until:null,area:null};
 let openOffers=[],incomingId=null,offersPollSeq=0,offersLoadError="",ownOpenOffer=false;
 let activeRequest=null,otherProfile=null,iAmHelper=false;
 let otherPos=null,otherPosAt=0,exactMarker=null,routeCasing=null,routeLine=null,roadRoute=null,routeSeq=0,lastRouteAt=0,routeInFlight=false;
 let liveLocTimer=null,liveLocFor=null,lastExactAt=0,lastExactPos=null,matchFittedFor=null,matchedVehicle=null,tripShareToken=null;
-let guidanceOn=false,voiceOn=false,navDismissed=false,spokenNav=new Set(),arrivedShownFor=null;
+let guidanceOn=false,voiceOn=false,voiceChoiceFor=null,navDismissed=false,spokenNav=new Set(),arrivedShownFor=null;
 let selectedHelp="General help",selectedOffer=20,histTab="helped",histRows={helped:[],got:[]};
 let ratingFor=null;const ratingPrompted=new Set();let reportTarget=null,reportReason="Other";let tripMap=null,tripMarker=null,tripTimer=null;
 let soundTimer=null,alertCountdownTimer=null,alertCountdownState="";
-let alertRenewedFor=null,alertAreaAt=0,alertsEnabling=false;
+let alertRenewedFor=null,alertAreaAt=0,alertsEnabling=false,alertGen=0,alertsDisabling=null,alertPausing=false,alertRenewing=false,alertAreaInFlight=false;
 let pendingOffers=false,pendingNotifAction=null;
-let soundOn=localStorage.getItem("rdm_sound")!=="0";
-let alertVolume=Math.min(100,Math.max(0,Number(localStorage.getItem("rdm_alert_volume"))||80));
+let soundOn=lsGet("rdm_sound")!=="0";
+const _volRaw=lsGet("rdm_alert_volume");
+let alertVolume=(_volRaw===null||_volRaw===""||isNaN(Number(_volRaw)))?80:Math.min(100,Math.max(0,Number(_volRaw)));
 let suppressedOffers=new Set(),declinedOffers=new Set();
-try{suppressedOffers=new Set(JSON.parse(localStorage.getItem("rdm_suppressed_offers")||"[]"));}catch(e){}
-try{declinedOffers=new Set(JSON.parse(localStorage.getItem("rdm_declined_offers")||"[]"));}catch(e){}
-let radiusKm=[2,5,10,15,999].includes(Number(localStorage.getItem("rdm_radius")))?Number(localStorage.getItem("rdm_radius")):5;
+{const a=safeJson(lsGet("rdm_suppressed_offers"),[]);suppressedOffers=new Set(Array.isArray(a)?a:[]);}
+{const a=safeJson(lsGet("rdm_declined_offers"),[]);declinedOffers=new Set(Array.isArray(a)?a:[]);}
+let radiusKm=[2,5,10,15,999].includes(Number(lsGet("rdm_radius")))?Number(lsGet("rdm_radius")):5;
 let wakeLockSentinel=null,audioCtx=null,openSheetId=null;
-let wakeLockWanted=localStorage.getItem("rdm_wakelock")!=="0";
-let voiceDefaultOn=localStorage.getItem("rdm_voice_default")!=="0";
+let wakeLockWanted=lsGet("rdm_wakelock")!=="0";
+let voiceDefaultOn=lsGet("rdm_voice_default")!=="0";
 let chatMsgs=new Map(),countedUnread=new Set(),unread=0,chatTimer=null,chatPollingFor=null,chatOpen=false;
 let callState=null,incomingCall=null,lastSignalId=0,callPollTimer=null,callPollFor=null,callPollInFlight=false,callPollBackoffTimer=null;
 let ringTimer=null,ringbackTimer=null,lastCallError="",lastCallContext=null,callOutcomeTimer=null;
 let recState=null,lastRecording=null,recordingStopPromise=null,myVehicle=null,pendingPhoto=undefined,editOffers=new Set();
 let suppressCallOutcome=false;
-try{const p=JSON.parse(localStorage.getItem("rdm_last_pos")||"null");if(p&&p[0])myPos=p;}catch(e){}
+let sheetStack=[],enterAppPromise=null,enterGen=0,enteredFor=null,deferredEnter=false;
+let callStarting=false,callAccepting=false,recordingStarting=false,ratingSubmitting=false;
+let histSeq=0,histChatSeq=0,shareTripInFlight=false,stopShareInFlight=false;
+let myVehicleLoadedFor=null,myVehicleLoadPromise=null,matchedVehicleFor=null,matchedVehicleRetryAt=0;
+let otherProfileRetryAt=0,closingRequestId=null,pendingClosesPromise=null,refreshingApp=false;
+function termsAccepted(){return !!(user&&profile&&profile.terms_version===TERMS_VERSION);}
+function freshPos(maxMs){return !!(myPos&&myPosAt&&Date.now()-myPosAt<(maxMs||120000)&&validLatLng(myPos[0],myPos[1]));}
+function hideSplash(){const el=$("#boot-splash");if(el)el.classList.add("hidden");}
+function showAuth(){hideSplash();$("#view-home").classList.add("hidden");$("#bottom-tab").classList.add("hidden");
+  document.body.classList.add("no-tab");$("#view-auth").classList.remove("hidden");}
+{const p=safeJson(lsGet("rdm_last_pos"),null);
+ if(Array.isArray(p)&&validLatLng(p[0],p[1])){myPos=[Number(p[0]),Number(p[1])];myPosAt=0;}
+ else if(p&&validLatLng(p.lat,p.lng)){myPos=[Number(p.lat),Number(p.lng)];myPosAt=Number(p.at)||0;}}
 
 function clearOffersRoute(){
   try{const url=new URL(location.href);
@@ -1099,13 +1145,21 @@ function clearOffersRoute(){
       clearOffersRoute();
     }}catch(e){}})();
 let toastTimer=null;
-function toast(msg,kind){if(!msg)return;
+function toast(msg,kind,opts){if(!msg)return;
   $$(".toast").forEach(x=>x.remove());if(toastTimer)clearTimeout(toastTimer);
   const err=kind==="err"||(!kind&&/could not|failed|blocked|not allowed|please|enter |choose |finish your|go live first|log in first|waiting for|turn on |expired|no longer|check your|allow |needs your|already taken|cannot|not supported|did not|hit a problem/i.test(msg));
   const t=document.createElement("div");
-  t.className="toast"+(err?" err":"");t.setAttribute("role","status");t.textContent=msg;
-  document.body.appendChild(t);
-  toastTimer=setTimeout(()=>t.remove(),err||msg.length>64?3800:2000);}
+  t.className="toast"+(err?" err":"");t.setAttribute("role","status");
+  const span=document.createElement("span");span.textContent=msg;t.appendChild(span);
+  const x=document.createElement("button");x.type="button";x.className="toast-x";
+  x.setAttribute("aria-label","Dismiss");x.textContent="✕";
+  x.addEventListener("click",()=>{t.remove();if(opts&&opts.onDismiss)opts.onDismiss();});
+  t.appendChild(x);document.body.appendChild(t);
+  toastTimer=setTimeout(()=>t.remove(),opts&&opts.sticky?12000:err||msg.length>64?3800:2000);}
+function showLocationOffToast(){
+  if(ssGet("rdm_loc_off_dismissed")==="1")return;
+  toast("Location is off for RoadMate. Allow location so nearby drivers can find you.","err",
+    {sticky:true,onDismiss:()=>ssSet("rdm_loc_off_dismissed","1")});}
 function esc(s){return String(s??"").replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function withTimeout(p,ms){return Promise.race([Promise.resolve().then(()=>p),
   new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),ms))]);}
@@ -1114,9 +1168,11 @@ function distKm(a,b){if(!a||!b)return 999;const R=6371,dLa=(b[0]-a[0])*Math.PI/1
   return 2*R*Math.asin(Math.sqrt(x));}
 function approx(pos){return [Math.round(pos[0]/0.005)*0.005,Math.round(pos[1]/0.005)*0.005];}
 function timeText(ts){return new Date(ts).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});}
-function validPhoto(p){return p&&typeof p.photo_data==="string"&&p.photo_data.startsWith("data:image/jpeg;base64,")&&p.photo_data.length<=120000;}
+function validPhoto(p){if(!p||typeof p.photo_data!=="string"||p.photo_data.length>120000)return false;
+  const m=/^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/.exec(p.photo_data);
+  return !!m&&m[1].length>=4&&m[1].length%4===0;}
 function avatarHtml(p){const name=(p&&p.first_name)||"Driver";
-  if(validPhoto(p))return `<div class="avatar"><img src="${p.photo_data}" alt="${esc(name)}"></div>`;
+  if(validPhoto(p))return `<div class="avatar"><img src="${esc(p.photo_data)}" alt="${esc(name)}"></div>`;
   return `<div class="avatar">${esc(name[0].toUpperCase())}</div>`;}
 
 /* ---------- Supabase (same engine, CDN fallbacks) ---------- */
@@ -1142,22 +1198,56 @@ async function ensureSupabase(){if(createSupabaseClient())return sb;
   return sbLoadPromise;}
 
 /* ---------- sheets / drawer ---------- */
-function openSheet(id){closeSheets();openSheetId=id;
+function renderSheetStack(){
+  const top=sheetStack.length?sheetStack[sheetStack.length-1]:null;
+  openSheetId=top&&top!=="drawer"?top:null;
+  chatOpen=top==="sheet-chat";
+  $$(".sheet").forEach(el=>{const on=el.id===top;
+    el.classList.toggle("open",on);el.setAttribute("aria-hidden",on?"false":"true");});
+  const dr=$("#drawer"),drOn=top==="drawer";
+  dr.classList.toggle("open",drOn);dr.setAttribute("aria-hidden",drOn?"false":"true");
+  $("#scrim").classList.toggle("open",!!top);
+  const ob=$("#btn-offers");if(ob)ob.setAttribute("aria-expanded",top==="sheet-offers"?"true":"false");
+  $("#tab-main").setAttribute("aria-expanded",top==="sheet-online"?"true":"false");
+  const avb=$("#btn-avatar");if(avb)avb.setAttribute("aria-expanded",drOn?"true":"false");}
+function openSheet(id,opts){opts=opts||{};
   const el=document.getElementById(id);if(!el)return;
-  el.classList.add("open");el.setAttribute("aria-hidden","false");$("#scrim").classList.add("open");}
-function closeSheets(){chatOpen=false;if(openSheetId==="sheet-rating"&&ratingFor){dismissRating(ratingFor);ratingFor=null;}openSheetId=null;clearOffersRoute();
-  const ob=$("#btn-offers");if(ob)ob.setAttribute("aria-expanded","false");
-  $$(".sheet").forEach(el=>{el.classList.remove("open");el.setAttribute("aria-hidden","true");});
-  $("#drawer").classList.remove("open");$("#drawer").setAttribute("aria-hidden","true");
-  $("#scrim").classList.remove("open");
-  $("#tab-main").setAttribute("aria-expanded","false");
-  const avb=$("#btn-avatar");if(avb)avb.setAttribute("aria-expanded","false");}
+  const at=sheetStack.indexOf(id);
+  if(at>=0&&at===sheetStack.length-1){renderSheetStack();return;}
+  if(at>=0)sheetStack=sheetStack.slice(0,at+1);
+  else if(opts.replace&&sheetStack.length)sheetStack[sheetStack.length-1]=id;
+  else sheetStack.push(id);
+  renderSheetStack();
+  if(!opts.fromPop){try{history.pushState({rdmSheet:id,rdmDepth:sheetStack.length},"",location.href);}catch(e){}}}
+function removeFromStack(id){const at=sheetStack.indexOf(id);
+  if(at<0)return false;sheetStack.splice(at,1);renderSheetStack();return true;}
+function ensureTermsGate(){
+  if(user&&profile&&!termsAccepted()&&!loggingOut&&sheetStack[sheetStack.length-1]!=="sheet-gate")
+    openSheet("sheet-gate");}
+function closeTopSheet(){
+  const top=sheetStack[sheetStack.length-1];
+  if(!top){ensureTermsGate();return;}
+  if(top==="sheet-gate"){return;}
+  if(top==="sheet-rating"&&ratingSubmitting)return;
+  if(top==="sheet-rating"&&ratingFor){dismissRating(ratingFor);ratingFor=null;}
+  sheetStack.pop();clearOffersRoute();renderSheetStack();
+  ensureTermsGate();}
+function closeSheets(){
+  if(openSheetId==="sheet-rating"&&ratingFor&&!ratingSubmitting){dismissRating(ratingFor);ratingFor=null;}
+  sheetStack=[];clearOffersRoute();renderSheetStack();
+  ensureTermsGate();}
+window.addEventListener("popstate",e=>{
+  const depth=e.state&&typeof e.state.rdmDepth==="number"?e.state.rdmDepth:0;
+  if(sheetStack.length&&depth<sheetStack.length){
+    const top=sheetStack[sheetStack.length-1];
+    if(top==="sheet-incoming"&&incomingId){ignoreOffer(incomingId,false,true);return;}
+    if(top==="sheet-gate")return;
+    closeTopSheet();}});
 $("#scrim").addEventListener("click",()=>{
   if(["sheet-gate","sheet-call","sheet-call-incoming","sheet-call-ended","sheet-call-failed"].includes(openSheetId))return;
-  if(openSheetId==="sheet-chat"){closeChat();return;}
   if(openSheetId==="sheet-incoming"&&incomingId){ignoreOffer(incomingId,false,true);return;}
-  closeSheets();});
-$$("[data-close-sheet]").forEach(b=>b.addEventListener("click",closeSheets));
+  closeTopSheet();});
+$$("[data-close-sheet]").forEach(b=>b.addEventListener("click",closeTopSheet));
 /* Swipe a bottom sheet down to close it (r11). Dragging starts on the
    grab handle / sheet head, or on the body while it is scrolled to the
    top; the sheet follows the finger and closes past 72px (or a fast
@@ -1196,16 +1286,16 @@ $$(".sheet:not(.full)").forEach(sheet=>{
     reset();
     if(!wasDragging){
       /* Fallback: a plain tap on the grab handle / sheet head closes. */
-      if(wasHead&&quick&&Math.abs(dy)<10)closeSheets();
+      if(wasHead&&quick&&Math.abs(dy)<10)closeTopSheet();
       return;}
     sheetDragSuppressClickUntil=Date.now()+400;
-    if(dy>56||(dy>28&&vel>0.45))closeSheets();};
+    if(dy>56||(dy>28&&vel>0.45))closeTopSheet();};
   sheet.addEventListener("touchend",end,{passive:true});
   sheet.addEventListener("touchcancel",()=>reset(),{passive:true});});
-function openDrawer(){renderDrawer();closeSheets();
-  $("#btn-avatar").setAttribute("aria-expanded","true");
-  $("#drawer").classList.add("open");$("#drawer").setAttribute("aria-hidden","false");
-  $("#scrim").classList.add("open");}
+function openDrawer(){renderDrawer();
+  if(sheetStack[sheetStack.length-1]!=="drawer")sheetStack.push("drawer");
+  renderSheetStack();
+  try{history.pushState({rdmSheet:"drawer",rdmDepth:sheetStack.length},"",location.href);}catch(e){}}
 const ICONS={
   drivers:'<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3 2.8-4.5 5.5-4.5S13.7 16 14.5 19M16 5.4a3.2 3.2 0 0 1 0 5.9M17.8 14.7c1.6.7 2.4 2 2.9 4.3"/>',
   offers:'<path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/>',
@@ -1233,11 +1323,19 @@ const ICONS={
   wrench:'<path d="M14.5 6.5a4.2 4.2 0 0 1 5.6-4L17.5 5l1.8 1.8 2.6-2.6a4.2 4.2 0 0 1-5.5 5.1L8 17.6a2.1 2.1 0 0 1-3-3z"/>'};
 function icon(name){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]||""}</svg>`;}
 function renderDrawer(){
+  if(!profile){
+    $("#drawer-name").textContent="Loading…";$("#drawer-email").textContent="";
+    const av0=$("#drawer-avatar");av0.className="avatar skel";av0.textContent="";
+    $("#drawer-meta").innerHTML='<span class="skel" style="width:110px"></span><span class="skel" style="width:80px"></span>';
+    $("#drawer-items").innerHTML='<div style="display:grid;gap:12px;padding:6px 2px">'
+      +'<div class="skel light" style="height:56px"></div><div class="skel light" style="height:56px"></div>'
+      +'<div class="skel light" style="height:56px"></div></div>';
+    return;}
   const name=(profile&&profile.first_name)||"Driver";
   $("#drawer-name").textContent=name;
   $("#drawer-email").textContent=(user&&user.email)||"";
-  const av=$("#drawer-avatar");
-  if(validPhoto(profile))av.innerHTML=`<img src="${profile.photo_data}" alt="">`;else av.textContent=name[0].toUpperCase();
+  const av=$("#drawer-avatar");av.className="avatar";
+  if(validPhoto(profile))av.innerHTML=`<img src="${esc(profile.photo_data)}" alt="">`;else av.textContent=name[0].toUpperCase();
   $("#drawer-meta").innerHTML=
     `<span class="meta-pill${live?" on":""}"><span class="live-dot" aria-hidden="true"></span>${live?"Live now":"Offline"}</span>
      <span class="meta-pill rating">${icon("star")}${esc((profile&&profile.rating)||"New")}</span>
@@ -1270,11 +1368,17 @@ $("#btn-avatar").addEventListener("click",openDrawer);
 $("#btn-settings").addEventListener("click",e=>{e.stopPropagation();openAppSettings();});
 $("#btn-help").addEventListener("click",openHelpFlow);
 $("#btn-offers").addEventListener("click",()=>{
-  if(openSheetId==="sheet-offers")closeSheets();else openOffersPanel();});
+  if(openSheetId==="sheet-offers")closeTopSheet();else openOffersPanel();});
 $("#alert-line").addEventListener("click",openAlertShift);
 
 /* ---------- refresh: newest build, keep login + live state ---------- */
 async function refreshApp(){
+  if(refreshingApp)return;refreshingApp=true;
+  try{
+  if(navigator.onLine===false){toast("You are offline. Reconnect, then refresh RoadMate.");return;}
+  try{const probe=await fetch(location.pathname,{cache:"no-store",credentials:"same-origin"});
+    if(!probe.ok)throw new Error("probe "+probe.status);}
+  catch(e){toast("RoadMate could not check for the newest version. Check your connection and try again.");return;}
   clearOffersRoute();
   try{
     if("serviceWorker" in navigator){
@@ -1286,13 +1390,13 @@ async function refreshApp(){
   }catch(e){}
   const url=new URL(location.href);url.searchParams.set("rdm_refresh",Date.now());
   location.replace(url.href);
+  }finally{refreshingApp=false;}
 }
 
 /* ---------- terms ---------- */
-function openTerms(which){const wasGate=openSheetId==="sheet-gate";openSheet("sheet-terms");
+function openTerms(which){openSheet("sheet-terms");
   const target=which==="privacy"?$("#privacy-heading"):$("#terms-heading");
-  setTimeout(()=>{const sh=$("#sheet-terms");if(target)sh.scrollTop=Math.max(0,target.offsetTop-16);},40);
-  if(wasGate)$("#sheet-terms").dataset.returnGate="1";}
+  setTimeout(()=>{const sh=$("#sheet-terms");if(target)sh.scrollTop=Math.max(0,target.offsetTop-16);},40);}
 $$("[data-open-terms]").forEach(a=>a.addEventListener("click",e=>{
   e.preventDefault();e.stopPropagation();openTerms(a.dataset.openTerms);}));
 async function recordTermsAcceptance(){if(!sb||!user)return false;
@@ -1300,22 +1404,38 @@ async function recordTermsAcceptance(){if(!sb||!user)return false;
   if(error)return false;
   const row=Array.isArray(data)?data[0]:data;
   if(profile&&row){profile.terms_version=row.terms_version;profile.terms_accepted_at=row.terms_accepted_at;}
-  try{localStorage.removeItem("rdm_pending_terms");}catch(e){}
+  lsRemove("rdm_pending_terms");
   return true;}
 function maybeShowTermsGate(){
-  if(!profile||!("terms_version" in profile))return;
-  if(profile.terms_version===TERMS_VERSION)return;
-  $("#gate-check").checked=false;openSheet("sheet-gate");}
+  if(!user||!profile||termsAccepted())return false;
+  $("#gate-check").checked=false;openSheet("sheet-gate");return true;}
 $("#btn-gate-accept").addEventListener("click",async()=>{
   if(!$("#gate-check").checked){toast("Please tick the box to accept the Terms and Conditions and Privacy Policy first.");return;}
   const btn=$("#btn-gate-accept");btn.disabled=true;btn.innerHTML='<span class="spin"></span>Saving…';
   const ok=await recordTermsAcceptance();
   btn.disabled=false;btn.textContent="Accept and continue";
   if(!ok){toast("Acceptance could not be saved yet. Check your connection and try again.");return;}
-  closeSheets();});
+  closeSheets();
+  if(deferredEnter){deferredEnter=false;runDeferredEnter(enterGen).catch(()=>{});}
+  else{pollOffers();if(pendingOffers){pendingOffers=false;openOffersPanel();}
+    if(pendingNotifAction){const a=pendingNotifAction;pendingNotifAction=null;
+      handleNotificationAction(a.action,a.requestId);}}});
 $("#btn-gate-logout").addEventListener("click",()=>logout());
 
 /* ---------- auth ---------- */
+const PENDING_REG_KEYS=["rdm_pending_email","rdm_pending_name","rdm_pending_platform",
+  "rdm_pending_vehicle","rdm_pending_offers","rdm_pending_terms"];
+function clearPendingRegistration(){PENDING_REG_KEYS.forEach(k=>lsRemove(k));}
+function pendingRegistrationFor(email){
+  const bound=(lsGet("rdm_pending_email")||"").trim().toLowerCase();
+  if(!bound||bound!==String(email||"").trim().toLowerCase()){
+    if(bound)clearPendingRegistration();return null;}
+  const offers=safeJson(lsGet("rdm_pending_offers"),null);
+  return {name:(lsGet("rdm_pending_name")||"").trim(),
+    platform:lsGet("rdm_pending_platform")||"Uber",
+    vehicle:(lsGet("rdm_pending_vehicle")||"").trim(),
+    offers:Array.isArray(offers)&&offers.length?offers.filter(o=>OFFER_TYPES.includes(o)):["General help"],
+    terms:lsGet("rdm_pending_terms")};}
 $$("[data-show-pass]").forEach(b=>b.addEventListener("click",()=>{
   const input=document.getElementById(b.dataset.showPass);
   const show=input.type==="password";input.type=show?"text":"password";
@@ -1356,8 +1476,9 @@ async function doLogin(){if(loggingIn)return;
     if(error){setStatus("#login-status",/invalid login credentials/i.test(error.message||"")
       ?"Email or password is not correct. Check both and try again.":"Login failed: "+error.message);return;}
     if(!data||!data.user){setStatus("#login-status","Login did not finish. Please try again.");return;}
-    user=data.user;setStatus("#login-status","Welcome back — opening RoadMate…");
-    await withTimeout(enterApp(),20000);setStatus("#login-status","");
+    user=data.user;$("#login-pass").value="";setStatus("#login-status","Welcome back — opening RoadMate…");
+    const entered=await withTimeout(enterApp(),20000);
+    if(entered!==false)setStatus("#login-status","");
   }catch(e){setStatus("#login-status",e&&e.message==="timeout"
     ?"Login is taking too long. Check your connection and tap Log in again."
     :"Login failed: "+((e&&e.message)||"something went wrong. Please try again."));}
@@ -1365,59 +1486,102 @@ async function doLogin(){if(loggingIn)return;
 $("#btn-login").addEventListener("click",doLogin);
 ["#login-email","#login-pass"].forEach(id=>$(id).addEventListener("keydown",e=>{
   if(e.key==="Enter"){e.preventDefault();doLogin();}}));
+let resettingPass=false;
+$("#btn-forgot-pass").addEventListener("click",async()=>{
+  if(resettingPass)return;
+  const email=$("#login-email").value.trim();
+  if(!email||!email.includes("@")){setStatus("#login-status","Enter your email above first, then tap Forgot password.");$("#login-email").focus();return;}
+  resettingPass=true;const btn=$("#btn-forgot-pass");btn.disabled=true;
+  try{if(!sb)await ensureSupabase();
+    if(sb)await withTimeout(sb.auth.resetPasswordForEmail(email,
+      {redirectTo:location.origin+location.pathname}),15000).catch(()=>{});
+  }catch(e){}
+  finally{resettingPass=false;btn.disabled=false;
+    setStatus("#login-status","If an account exists for that email, a password reset link is on its way. Check your inbox.");}});
 $("#btn-register").addEventListener("click",async()=>{
+  if(!regOffers.size){
+    setStatus("#reg2-status","Choose at least one kind of help you can offer.");return;}
   if(!$("#reg-terms-check").checked){
     setStatus("#reg2-status","Please tick the box to accept the Terms and Conditions and Privacy Policy before joining.");
     $("#reg-terms-check").focus();return;}
   setStatus("#reg2-status","");
   const email=$("#reg-email").value.trim(),pass=$("#reg-pass").value,btn=$("#btn-register");
-  localStorage.setItem("rdm_pending_name",$("#reg-name").value.trim());
-  localStorage.setItem("rdm_pending_platform",$("#reg-platform").value);
-  localStorage.setItem("rdm_pending_vehicle",$("#reg-vehicle").value.trim());
-  localStorage.setItem("rdm_pending_offers",JSON.stringify([...regOffers]));
-  localStorage.setItem("rdm_pending_terms",TERMS_VERSION);
+  lsSet("rdm_pending_email",email.trim().toLowerCase());
+  lsSet("rdm_pending_name",$("#reg-name").value.trim().slice(0,60));
+  lsSet("rdm_pending_platform",$("#reg-platform").value);
+  lsSet("rdm_pending_vehicle",$("#reg-vehicle").value.trim().slice(0,80));
+  lsSet("rdm_pending_offers",JSON.stringify([...regOffers]));
+  lsSet("rdm_pending_terms",TERMS_VERSION);
   btn.disabled=true;btn.innerHTML='<span class="spin"></span>Joining…';
   try{
     if(!sb)await ensureSupabase();
     if(!sb){setStatus("#reg2-status","RoadMate services could not load yet. Check your connection and tap Join RoadMate again.");return;}
     const {data,error}=await sb.auth.signUp({email,password:pass,
       options:{emailRedirectTo:location.origin+location.pathname}});
-    if(error){setStatus("#reg2-status","Registration failed: "+error.message);return;}
+    if(error){clearPendingRegistration();setStatus("#reg2-status","Registration failed: "+error.message);return;}
     if(data.session){user=data.user;await enterApp();}
     else toast("Check your email and tap the verification link, then log in.");
   }finally{btn.disabled=false;btn.textContent="Join RoadMate";}});
 async function loadProfile(){if(!sb||!user)return null;
-  const {data}=await sb.from("profiles").select("*").eq("id",user.id).maybeSingle();
-  if(data)profile=data;
+  const uid=user.id,email=user.email||"";
+  let res=await sb.from("profiles").select("*").eq("id",uid).maybeSingle();
+  if(!user||user.id!==uid)return null;
+  if(res.error){await new Promise(r=>setTimeout(r,800));
+    if(!user||user.id!==uid)return null;
+    res=await sb.from("profiles").select("*").eq("id",uid).maybeSingle();
+    if(!user||user.id!==uid)return null;}
+  if(res.error){profile=null;
+    toast("Your profile could not load. Check your connection and tap Log in to retry.");
+    return null;}
+  const pending=pendingRegistrationFor(email);
+  if(res.data){profile=res.data;}
   else{
-    const nm=(localStorage.getItem("rdm_pending_name")||(user.email||"Driver").split("@")[0]).trim();
-    const row={id:user.id,first_name:nm,
-      platform:localStorage.getItem("rdm_pending_platform")||"Uber",vehicle:"",
-      help_offered:JSON.parse(localStorage.getItem("rdm_pending_offers")||'["General help"]')};
-    const {data:ins,error}=await sb.from("profiles").insert(row).select().single();
-    profile=error?row:ins;
-    const veh=(localStorage.getItem("rdm_pending_vehicle")||"").trim();
-    if(veh&&!error){try{await sb.rpc("save_my_vehicle",{p_make:veh,p_colour:null,p_plate:null});}catch(e){}}
+    const nm=((pending&&pending.name)||email.split("@")[0]||"Driver").trim().slice(0,60)||"Driver";
+    const row={id:uid,first_name:nm,
+      platform:(pending&&pending.platform)||"Uber",vehicle:"",
+      help_offered:(pending&&pending.offers.length)?pending.offers:["General help"]};
+    const ins=await sb.from("profiles").insert(row).select().single();
+    if(!user||user.id!==uid)return null;
+    if(ins.error||!ins.data){profile=null;
+      toast("Your profile could not be created yet. Check your connection and tap Log in to retry.");
+      return null;}
+    profile=ins.data;
+    if(pending&&pending.vehicle){
+      try{await sb.rpc("save_my_vehicle",{p_make:pending.vehicle,p_colour:null,p_plate:null});}catch(e){}}
   }
   renderAvatar();
-  try{if(localStorage.getItem("rdm_pending_terms")===TERMS_VERSION
-    &&profile&&profile.terms_version!==TERMS_VERSION)await recordTermsAcceptance();}catch(e){}
+  if(pending&&pending.terms===TERMS_VERSION&&profile.terms_version!==TERMS_VERSION){
+    const ok=await recordTermsAcceptance().catch(()=>false);
+    if(!user||user.id!==uid)return null;
+    if(ok)clearPendingRegistration();
+    else{/* keep only the bound terms acceptance for the next login */
+      ["rdm_pending_name","rdm_pending_platform","rdm_pending_vehicle","rdm_pending_offers"]
+        .forEach(k=>lsRemove(k));}
+  }else if(pending)clearPendingRegistration();
   return profile;}
 function renderAvatar(){const b=$("#btn-avatar");if(!profile)return;
-  if(validPhoto(profile))b.innerHTML=`<img src="${profile.photo_data}" alt="My account">`;
+  if(validPhoto(profile))b.innerHTML=`<img src="${esc(profile.photo_data)}" alt="My account">`;
   else b.innerHTML=`<span class="avatar-letter">${esc((profile.first_name||"?")[0].toUpperCase())}</span>`;}
-async function loadHiddenDrivers(){if(!sb||!user)return;
+async function loadHiddenDrivers(){if(!sb||!user)return false;
+  const uid=user.id;
   try{const {data,error}=await sb.rpc("list_hidden_drivers");
-    if(!error&&data)hiddenDrivers=new Set(data.map(r=>r.driver_id));}catch(e){}}
+    if(!user||user.id!==uid)return false;
+    if(!error&&data){hiddenDrivers=new Set(data.map(r=>r.driver_id));
+      hiddenLoadedFor=uid;return true;}}catch(e){}
+  return false;}
+function maybeRetryHidden(){
+  if(user&&hiddenLoadedFor!==user.id&&Date.now()-hiddenRetryAt>15000){
+    hiddenRetryAt=Date.now();loadHiddenDrivers().catch(()=>{});}}
 function alertShiftOn(){return !!alertShift.active&&!!alertShift.expires_at
   &&Date.now()<new Date(alertShift.expires_at).getTime();}
 function alertPaused(){return alertShiftOn()&&!!alertShift.paused_until
   &&Date.now()<new Date(alertShift.paused_until).getTime();}
 function alertShiftActive(){return alertShiftOn()&&!alertPaused();}
 function offersReachable(){return live||alertShiftActive();}
-async function restoreAlertShift(){renderAlertLine();if(!sb||!user)return;
-  try{const {data,error}=await sb.from("alert_shifts").select("*").eq("driver_id",user.id).maybeSingle();
-    if(error||!data)return;
+async function restoreAlertShift(){renderAlertLine();if(!sb||!user||!termsAccepted())return;
+  const uid=user.id,gen=alertGen;
+  try{const {data,error}=await sb.from("alert_shifts").select("*").eq("driver_id",uid).maybeSingle();
+    if(error||!data||!user||user.id!==uid||gen!==alertGen)return;
     if(data.active&&data.expires_at&&Date.now()<new Date(data.expires_at).getTime()){
       alertShift={active:true,expires_at:data.expires_at,paused_until:data.paused_until||null,
         area:(data.approx_lat!=null&&data.approx_lng!=null)?[Number(data.approx_lat),Number(data.approx_lng)]:null};
@@ -1437,54 +1601,129 @@ function renderAlertLine(){const el=$("#alert-line-text");if(!el)return;
     ?(paused?"Alert shift is paused until "+timeText(alertShift.paused_until)+". Your shift stays on until "+timeText(alertShift.expires_at)+"."
       :"Alert shift is on until "+timeText(alertShift.expires_at)+". You will be notified about nearby requests, even with the app closed.")
     :"Alert shift is off. Turn it on to be notified about nearby requests with the app closed.";}
-async function enterApp(){
-  await loadProfile();await loadHiddenDrivers();
-  $("#view-auth").classList.add("hidden");$("#view-home").classList.remove("hidden");
-  $("#bottom-tab").classList.remove("hidden");document.body.classList.remove("no-tab");
-  initMap();startWatching();renderLive();maybeShowTermsGate();
-  await restoreAlertShift();await mergeDeclinedFromNotification();
+async function runDeferredEnter(gen){
+  const uid=user&&user.id;if(!uid)return;
+  const alive=()=>gen===enterGen&&user&&user.id===uid&&termsAccepted();
+  await restoreAlertShift();if(!alive())return;
+  await mergeDeclinedFromNotification();if(!alive())return;
   loadMyVehicle();
-  await restoreActive();checkPendingRating();
+  await restoreActive();if(!alive())return;
+  checkPendingRating();
   if("serviceWorker" in navigator)navigator.serviceWorker.getRegistration().then(async reg=>{
     if(!reg||!reg.getNotifications)return;
     (await reg.getNotifications()).forEach(n=>{
       if(n.tag&&n.tag.startsWith("roadmate-request-")&&Date.now()-n.timestamp>30*60*1000)n.close();});
   }).catch(()=>{});
-  if(localStorage.getItem("rdm_live")==="1"||pendingOffers&&pendingNotifAction&&pendingNotifAction.action==="accept")
-    await setLive(true,true);
+  if(lsGet("rdm_live")==="1"||pendingOffers&&pendingNotifAction&&pendingNotifAction.action==="accept"){
+    if(freshPos())await setLive(true,true);
+    else{pendingAutoLive=true;startWatching(true);}}
+  if(!alive())return;
   startPolling();pollOffers();
   if(pendingOffers){pendingOffers=false;primeAudio();
-    await pollOffers();openOffersPanel();
+    await pollOffers();if(!alive())return;openOffersPanel();
     if(pendingNotifAction){const a=pendingNotifAction;pendingNotifAction=null;
       handleNotificationAction(a.action,a.requestId);}}}
+function enterApp(){
+  if(!user)return Promise.resolve();
+  if(enterAppPromise&&enteredFor===user.id)return enterAppPromise;
+  const uid=user.id,gen=++enterGen;enteredFor=uid;
+  enterAppPromise=(async()=>{
+    const prof=await loadProfile();
+    if(gen!==enterGen||!user||user.id!==uid)return;
+    if(!prof){enteredFor=null;enterAppPromise=null;showAuth();
+      setStatus("#login-status","Your profile could not load. Check your connection and tap Log in to retry.");
+      return false;}
+    await loadHiddenDrivers();
+    if(gen!==enterGen||!user||user.id!==uid)return;
+    hideSplash();
+    $("#view-auth").classList.add("hidden");$("#view-home").classList.remove("hidden");
+    $("#bottom-tab").classList.remove("hidden");document.body.classList.remove("no-tab");
+    initMap();startWatching();renderLive();renderAvatar();
+    if(maybeShowTermsGate()){deferredEnter=true;return true;}
+    await runDeferredEnter(gen);return true;
+  })().catch(()=>{if(enteredFor===uid){enteredFor=null;enterAppPromise=null;}return false;});
+  return enterAppPromise;}
 let loggingOut=false;
-async function logout(){if(loggingOut)return;loggingOut=true;closeSheets();
+async function logout(){if(loggingOut)return;loggingOut=true;
+  const uid=user&&user.id,reqId=activeRequest&&activeRequest.id;
+  const callId=callState&&callState.id,incId=incomingCall&&incomingCall.id;
+  enterGen++;enteredFor=null;enterAppPromise=null;deferredEnter=false;
+  alertGen++;presenceGen++;liveGen++;pendingAutoLive=false;
+  /* 1. stop timers + live flag first so nothing re-publishes presence */
+  live=false;suppressCallOutcome=true;
+  clearInterval(heartbeat);heartbeat=null;clearInterval(pollTimer);pollTimer=null;
+  clearTimeout(autoCenterTimer);clearTimeout(presenceRetryTimer);
+  clearInterval(alertCountdownTimer);alertCountdownTimer=null;
+  stopSound();stopRinging();stopRingback();stopGuidance();
+  stopChatPolling(true);stopCallPolling();
+  clearInterval(liveLocTimer);liveLocTimer=null;liveLocFor=null;
+  sheetStack=[];renderSheetStack();
+  /* 2. authenticated cleanup BEFORE signOut */
   try{
+    for(let i=0;i<30&&(alertsEnabling||alertPausing);i++)
+      await new Promise(r=>setTimeout(r,100));
+    if(recState)await withTimeout(stopRecording("logout"),5000).catch(()=>{});
     const jobs=[];
-    if(user&&sb&&myPos)jobs.push(withTimeout(sb.from("presence").upsert(
-      {driver_id:user.id,available:false,approx_lat:approx(myPos)[0],approx_lng:approx(myPos)[1],
-       updated_at:new Date().toISOString()}),3000).catch(()=>{}));
-    await Promise.all(jobs);
-    if(sb)await withTimeout(sb.auth.signOut(),4000).catch(()=>{});
+    if(sb&&uid){
+      const a=myPos?approx(myPos):[null,null];
+      jobs.push(withTimeout(sb.from("presence").upsert(
+        {driver_id:uid,available:false,approx_lat:a[0],approx_lng:a[1],
+         updated_at:new Date().toISOString()}),3000).catch(()=>{}));
+      if(reqId)jobs.push(withTimeout(
+        sb.rpc("clear_request_location",{p_request:reqId}),3000).catch(()=>{}));
+      if(callId&&reqId)jobs.push(withTimeout(sb.rpc("send_call_signal",
+        {p_request:reqId,p_call:callId,p_kind:"end",p_payload:{reason:"logout"}}),3000).catch(()=>{}));
+      if(incId&&reqId)jobs.push(withTimeout(sb.rpc("send_call_signal",
+        {p_request:reqId,p_call:incId,p_kind:"decline",p_payload:{reason:"logout"}}),3000).catch(()=>{}));
+    }
+    if(sb&&uid)jobs.push(withTimeout(disableAlerts(true),8000).catch(()=>{}));
+    await Promise.allSettled(jobs);
   }catch(e){}
-  clearInterval(heartbeat);clearInterval(pollTimer);stopSound();
-  suppressCallOutcome=true;
-  if(callState)await sendCallSignal("end",{reason:"logout"},callState.id).catch(()=>false);
-  if(incomingCall)await sendCallSignal("decline",{reason:"logout"},incomingCall.id).catch(()=>false);
-  cleanupCall();hideIncomingCall(null);stopCallPolling();stopChatPolling(true);
-  if(alertShift.active)await disableAlerts(true).catch(()=>{});
-  live=false;user=null;profile=null;myVehicle=null;nearbyRows=[];drawDriverPins([]);
-  suppressCallOutcome=false;
-  openOffers=[];incomingId=null;clearActiveLocal(false);
-  alertShift={active:false,expires_at:null,paused_until:null,area:null};
-  updateOfferCounts();renderAlertLine();
-  try{localStorage.removeItem("rdm_live");}catch(e){}
-  $("#view-home").classList.add("hidden");$("#bottom-tab").classList.add("hidden");
-  document.body.classList.add("no-tab");applyMapFull(false);
-  $("#auth-login").classList.remove("hidden");$("#auth-register").classList.add("hidden");
-  $("#login-pass").value="";$("#view-auth").classList.remove("hidden");
-  loggingOut=false;toast("Logged out.");}
-
+  cleanupCall();hideIncomingCall(null);
+  /* 3. sign out; on failure fall back to local scope + drop stored auth */
+  let signedOut=false;
+  if(sb){try{const r=await withTimeout(sb.auth.signOut(),4000);
+      signedOut=!r||!r.error;}catch(e){signedOut=false;}}
+  if(sb&&!signedOut){
+    try{await withTimeout(sb.auth.signOut({scope:"local"}),3000);}catch(e){}
+    lsRemove("rdm-auth");lsRemovePrefix("rdm-auth-");}
+  /* 4. finally: reset every piece of per-user state */
+  try{
+    if(watchId!==null&&navigator.geolocation){
+      try{navigator.geolocation.clearWatch(watchId);}catch(e){}watchId=null;}
+    if(wakeLockSentinel){const wl=wakeLockSentinel;wakeLockSentinel=null;
+      try{await wl.release();}catch(e){}}
+    if(lastRecording&&lastRecording.url)try{URL.revokeObjectURL(lastRecording.url);}catch(e){}
+    lastRecording=null;recState=null;renderRecordingSave();renderRecordingUi();
+    ["#login-pass","#reg-pass"].forEach(id=>{const el=$(id);if(el)el.value="";});
+    pendingPhoto=undefined;editOffers=new Set();myVehicle=null;
+    myVehicleLoadedFor=null;myVehicleLoadPromise=null;
+    ["#edit-name","#edit-vehicle-make","#edit-vehicle-colour","#edit-vehicle-plate",
+     "#help-other","#help-note","#chat-input","#report-note"].forEach(id=>{
+      const el=$(id);if(el)el.value="";});
+    const pf=$("#edit-photo-file");if(pf)pf.value="";
+    closePhotoAdjust();setProfileEditing(false);
+    hiddenDrivers=new Set();hiddenLoadedFor=null;
+    suppressedOffers=new Set();declinedOffers=new Set();
+    lsRemove("rdm_suppressed_offers");lsRemove("rdm_declined_offers");
+    clearPendingRegistration();lsRemove("rdm_live");
+    user=null;profile=null;nearbyRows=[];drawDriverPins([]);
+    if(myMarker&&map){map.removeLayer(myMarker);myMarker=null;}
+    myPos=null;myPosAt=0;openOffers=[];incomingId=null;ownOpenOffer=false;
+    offersLoadError="";activeRequest=null;otherProfile=null;iAmHelper=false;
+    matchedVehicle=null;matchedVehicleFor=null;tripShareToken=null;
+    otherPos=null;otherPosAt=0;lastRouteAt=0;roadRoute=null;
+    alertShift={active:false,expires_at:null,paused_until:null,area:null};
+    ratingFor=null;ratingPrompted.clear();reportTarget=null;
+    histRows={helped:[],got:[]};selectedHelp="General help";selectedOffer=20;
+    pendingOffers=false;pendingNotifAction=null;unread=0;updateUnreadBadge();
+    chatMsgs.clear();countedUnread.clear();renderChat();
+    updateOfferCounts();renderAlertLine();renderLive();
+    applyMapFull(false);
+    $("#auth-login").classList.remove("hidden");$("#auth-register").classList.add("hidden");
+    showAuth();
+  }finally{
+    suppressCallOutcome=false;loggingOut=false;toast("Logged out.");}}
 /* ---------- map + sleek pin ---------- */
 function carSvg(){return '<svg viewBox="0 0 72 32" aria-hidden="true">'
   +'<path d="M3 24.6Q2.4 19.8 7 18.8l11-1.7Q24.5 9.8 34 9h9Q52.5 9.7 58.5 16.2l7.5 1.8q3.8 1 3.8 4.2v2.4h-8.3a6.8 6.8 0 0 0-13.6 0H23.8a6.8 6.8 0 0 0-13.6 0H3z" fill="#101613"/>'
@@ -1551,10 +1790,10 @@ function setFullMap(full){applyMapFull(full);refreshMapSize(full);}
    height; re-measure so tiles never leave a cut band. */
 let mapResizeTimer=null;
 window.addEventListener("resize",()=>{clearTimeout(mapResizeTimer);
-  mapResizeTimer=setTimeout(()=>refreshMapSize(false),120);});
+  mapResizeTimer=setTimeout(()=>{if(map&&!$("#view-home").classList.contains("hidden"))refreshMapSize(false);},120);});
 window.addEventListener("orientationchange",()=>setTimeout(()=>refreshMapSize(false),250));
 $("#btn-home-tab").addEventListener("click",e=>{e.stopPropagation();
-  closeSheets();exitFullMap();window.scrollTo({top:0,behavior:"smooth"});});
+  closeTopSheet();exitFullMap();window.scrollTo({top:0,behavior:"smooth"});});
 /* Tapping the home map itself opens the full-screen map. A tap is a
    short press with almost no movement, so panning/dragging never
    triggers it; map buttons, pins and Leaflet controls are excluded. */
@@ -1575,29 +1814,42 @@ function startWatching(restart){
   if(watchId!==null&&!restart)return;
   if(watchId!==null){try{navigator.geolocation.clearWatch(watchId);}catch(e){}watchId=null;}
   watchId=navigator.geolocation.watchPosition(p=>{
-    myPos=[p.coords.latitude,p.coords.longitude];
-    try{localStorage.setItem("rdm_last_pos",JSON.stringify(myPos));}catch(e){}
+    if(!validLatLng(p.coords.latitude,p.coords.longitude))return;
+    const at=p.timestamp||Date.now();
+    if(myPosAt&&at<myPosAt)return;
+    myPos=[Number(p.coords.latitude),Number(p.coords.longitude)];myPosAt=at;
+    lsSet("rdm_last_pos",JSON.stringify({lat:myPos[0],lng:myPos[1],at:myPosAt}));
     setMyMarker();sendMyExactLocation(false);drawRoute();updateNavBanner();
     if(live)pushPresence(true,false);
-  },err=>{if(err&&err.code===1)toast("Location is off for RoadMate. Allow location so nearby drivers can find you.");},
+    if(pendingAutoLive&&freshPos()&&termsAccepted()){
+      pendingAutoLive=false;setLive(true,true);}
+  },err=>{if(err&&err.code===1)showLocationOffToast();},
   {enableHighAccuracy:true,maximumAge:10000});}
-
 /* ---------- live presence (approx area only) ---------- */
-async function pushPresence(on,force){
-  if(!sb||!user||!myPos)return false;
-  const a=approx(myPos),cell=a[0]+","+a[1],now=Date.now();
-  if(on&&!force&&presenceInFlight)return false;
-  if(on&&!force&&cell===lastPresenceCell&&now-lastPresenceAt<20000)return false;
-  presenceInFlight=true;
-  try{
-    const {error}=await sb.from("presence").upsert({driver_id:user.id,available:on,
-      approx_lat:a[0],approx_lng:a[1],updated_at:new Date().toISOString()});
-    if(error)throw error;
-    if(on){lastPresenceAt=Date.now();lastPresenceCell=cell;}
-    else{lastPresenceAt=0;lastPresenceCell="";}
-    renderLive();return true;
-  }catch(e){renderLive();return false;}
-  finally{presenceInFlight=false;}}
+function pushPresence(on,force){
+  const uid=user&&user.id,pos=myPos?[...myPos]:null,gen=presenceGen;
+  const task=async()=>{
+    if(!sb||!uid||!pos)return false;
+    if(on&&(gen!==presenceGen||!live||loggingOut||!user||user.id!==uid))return false;
+    const a=approx(pos),cell=a[0]+","+a[1],now=Date.now();
+    if(on&&!force&&cell===lastPresenceCell&&now-lastPresenceAt<20000)return true;
+    presenceInFlight=true;
+    try{
+      const {error}=await sb.from("presence").upsert({driver_id:uid,available:on,
+        approx_lat:a[0],approx_lng:a[1],updated_at:new Date().toISOString()});
+      if(error)throw error;
+      if(on){lastPresenceAt=Date.now();lastPresenceCell=cell;}
+      else{lastPresenceAt=0;lastPresenceCell="";}
+      renderLive();return true;
+    }catch(e){renderLive();
+      if(on&&live&&gen===presenceGen&&!loggingOut){
+        clearTimeout(presenceRetryTimer);
+        presenceRetryTimer=setTimeout(()=>{if(live)pushPresence(true,true);},5000);}
+      return false;}
+    finally{presenceInFlight=false;}};
+  const run=presenceQueue.then(task,task);
+  presenceQueue=run.catch(()=>{});
+  return run;}
 let pendingLiveTone=null;
 function primeAudio(){try{
   /* iOS: WebAudio defaults to the ambient session, which the ring/
@@ -1632,7 +1884,7 @@ async function playLiveTone(on){
       o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+.26);});
   }catch(e){}}
 async function syncWakeLock(){
-  const want=live&&wakeLockWanted&&document.visibilityState==="visible"&&"wakeLock" in navigator;
+  const want=live&&!loggingOut&&wakeLockWanted&&document.visibilityState==="visible"&&"wakeLock" in navigator;
   try{
     if(want&&!wakeLockSentinel){
       wakeLockSentinel=await navigator.wakeLock.request("screen");
@@ -1640,31 +1892,42 @@ async function syncWakeLock(){
     }else if(!want&&wakeLockSentinel){const wl=wakeLockSentinel;wakeLockSentinel=null;await wl.release();}
   }catch(e){wakeLockSentinel=null;}}
 async function setLive(on,silent){
-  if(on&&!user){toast("Log in first to go live.");return;}
-  if(!on&&activeRequest&&!requestIsDead(activeRequest)){if(!silent)toast("Finish your request before going offline.");renderLive();return;}
+  if(on&&!user){toast("Log in first to go live.");return false;}
+  if(on&&!termsAccepted()){maybeShowTermsGate();return false;}
+  if(on&&!freshPos()){
+    startWatching(true);
+    if(!silent)toast(myPos?"Your location is stale. Waiting for fresh GPS before going live."
+      :"Waiting for GPS. Allow location if asked.");
+    return false;}
+  if(!on&&activeRequest&&!requestIsDead(activeRequest)){if(!silent)toast("Finish your request before going offline.");renderLive();return false;}
+  const gen=++liveGen;presenceGen++;
   const changed=live!==on;
   if(changed&&!silent)primeAudio();
   live=on;
-  try{localStorage.setItem("rdm_live",on?"1":"0");}catch(e){}
-  clearInterval(heartbeat);
+  lsSet("rdm_live",on?"1":"0");
+  clearInterval(heartbeat);heartbeat=null;clearTimeout(presenceRetryTimer);
   if(on){startWatching();await pushPresence(true,true);
-    heartbeat=setInterval(()=>pushPresence(true,true),20000);
+    if(gen!==liveGen||!live)return live;
+    clearInterval(heartbeat);
+    heartbeat=setInterval(()=>{if(live)pushPresence(true,true);},20000);
     if(myPos&&map)recenter();pollNearby();}
-  else{await pushPresence(false,true);nearbyRows=[];drawDriverPins([]);renderNearbyList();}
+  else{await pushPresence(false,true);
+    if(gen!==liveGen)return live;
+    nearbyRows=[];drawDriverPins([]);renderNearbyList();}
   syncWakeLock();renderLive();pollOffers();
   if(changed&&!silent)playLiveTone(on);
-  if(on&&!myPos)toast("Finding your location…");}
+  return live;}
 /* Map pill is GO LIVE only (r11): while online it is hidden and going
    offline happens from the bottom-tab sheet, never from the map. */
 $("#btn-golive").addEventListener("click",async()=>{
   primeAudio();
   if(live)return;
   await setLive(true);
-  if(live)closeSheets();});
+  if(live)closeTopSheet();});
 $("#btn-sheet-golive").addEventListener("click",async()=>{
   primeAudio();
   await setLive(!live);
-  if(live)closeSheets();else renderLive();});
+  if(live)closeTopSheet();else renderLive();});
 
 /* ---------- bottom tab + online sheet (tap never goes live) ---------- */
 function renderLive(){
@@ -1737,7 +2000,7 @@ $("#tab-main").addEventListener("click",e=>{
   if(e.target.closest("#btn-settings,#btn-home-tab"))return;
   if(tabSwipeSuppress){tabSwipeSuppress=false;return;}
   if(activeRequest&&openSheetId!=="sheet-active"){renderActive();openSheet("sheet-active");return;}
-  if(openSheetId==="sheet-online")closeSheets();
+  if(openSheetId==="sheet-online")closeTopSheet();
   else{renderLive();openSheet("sheet-online");
     $("#tab-main").setAttribute("aria-expanded","true");}});
 $("#tab-main").addEventListener("touchstart",e=>{
@@ -1746,7 +2009,7 @@ $("#tab-main").addEventListener("touchend",e=>{
   if(tabTouchY===null)return;
   const dy=tabTouchY-e.changedTouches[0].clientY;tabTouchY=null;
   if(dy>36){tabSwipeSuppress=true;if(activeRequest){renderActive();openSheet("sheet-active");}else{renderLive();openSheet("sheet-online");}}
-  else if(dy<-36){tabSwipeSuppress=true;closeSheets();}
+  else if(dy<-36){tabSwipeSuppress=true;closeTopSheet();}
 },{passive:true});
 $("#tab-main").addEventListener("keydown",e=>{
   if(e.key==="Enter"||e.key===" "){e.preventDefault();$("#tab-main").click();}});
@@ -1754,24 +2017,29 @@ $("#tab-main").addEventListener("keydown",e=>{
 /* ---------- nearby drivers ---------- */
 async function fetchNearby(){
   if(!sb||!user)return[];
-  const {data:pres}=await sb.from("presence").select("*").eq("available",true)
-    .neq("driver_id",user.id)
+  const uid=user.id;
+  const {data:pres,error:presErr}=await sb.from("presence").select("*").eq("available",true)
+    .neq("driver_id",uid)
     .gt("updated_at",new Date(Date.now()-150*1000).toISOString());
+  if(presErr)throw presErr;
+  if(!user||user.id!==uid)throw new Error("stale-user");
   if(!pres||!pres.length)return[];
   const freshest=new Map();
   pres.forEach(p=>{if(hiddenDrivers.has(p.driver_id))return;
-    if(p.approx_lat==null||p.approx_lng==null)return;
+    if(!validLatLng(p.approx_lat,p.approx_lng))return;
     const prev=freshest.get(p.driver_id);
     if(!prev||new Date(p.updated_at)>new Date(prev.updated_at))freshest.set(p.driver_id,p);});
   const rows=[...freshest.values()],ids=rows.map(p=>p.driver_id);
   if(!ids.length)return[];
-  const {data:profs}=await sb.from("profiles")
+  const {data:profs,error:profErr}=await sb.from("profiles")
     .select("id,first_name,platform,help_offered,rating,helps_given,photo_data").in("id",ids);
+  if(profErr)throw profErr;
+  if(!user||user.id!==uid)throw new Error("stale-user");
   const byId={};(profs||[]).forEach(p=>byId[p.id]=p);
   return rows.map(p=>({driver_id:p.driver_id,
       profile:byId[p.driver_id]||{first_name:"Driver"},
-      pos:[p.approx_lat,p.approx_lng],
-      km:distKm(myPos,[p.approx_lat,p.approx_lng]),
+      pos:[Number(p.approx_lat),Number(p.approx_lng)],
+      km:distKm(myPos,[Number(p.approx_lat),Number(p.approx_lng)]),
       seenAt:new Date(p.updated_at).getTime()}))
     .filter(d=>d.km<=radiusKm).sort((a,b)=>a.km-b.km);}
 function spreadPins(rows){
@@ -1813,7 +2081,7 @@ function openDriverCard(p,opts){if(!p)return;opts=opts||{};
     `<div style="display:flex;gap:16px;align-items:center">${avatarHtml(p)}
        <div style="min-width:0;overflow-wrap:anywhere"><strong>${esc(p.first_name||"Driver")}</strong> <span class="live-pill">${matched?"Accepted":"Live"}</span>
        <div class="small">${esc(p.platform||"")}</div>
-       <div class="small">★ ${p.rating||"New"} · ${p.helps_given||0} helps given</div></div></div>
+       <div class="small">★ ${esc(p.rating||"New")} · ${esc(p.helps_given||0)} helps given</div></div></div>
      <p style="margin:18px 0 4px"><strong>Can help with</strong></p>
      <p class="small" style="margin:0">${esc((p.help_offered||[]).join(", ")||"General help")}</p>
      ${matched&&matchedVehicle&&vehicleText(matchedVehicle)?`<p style="margin:16px 0 0"><strong>Vehicle</strong></p><p class="small" style="margin:0">${esc(vehicleText(matchedVehicle))}</p>`:""}
@@ -1832,7 +2100,7 @@ function renderNearbyList(){
   el.innerHTML=nearbyRows.length?nearbyRows.map((d,i)=>
     `<button type="button" class="driver-row" data-near="${i}">${avatarHtml(d.profile)}
        <span class="grow"><strong>${esc(d.profile.first_name||"Driver")}</strong> <span class="live-pill">Live</span>
-       <span class="row-sub" style="display:block;font-size:14px;color:var(--muted)">${esc(d.profile.platform||"")} · ★ ${d.profile.rating||"New"} · ${d.profile.helps_given||0} helps</span>
+       <span class="row-sub" style="display:block;font-size:14px;color:var(--muted)">${esc(d.profile.platform||"")} · ★ ${esc(d.profile.rating||"New")} · ${esc(d.profile.helps_given||0)} helps</span>
        <span class="row-sub" style="display:block;font-size:14px;color:var(--muted)">Can help: ${esc((d.profile.help_offered||[]).join(", ")||"General help")}</span></span>
        <span class="dist">~${d.km.toFixed(1)} km</span></button>`).join("")
     :`<div class="empty"><p>No live drivers within ${radiusKm===999?"any distance":radiusKm+" km"} right now.</p>
@@ -1840,13 +2108,18 @@ function renderNearbyList(){
   el.querySelectorAll("[data-near]").forEach(node=>
     node.addEventListener("click",()=>openDriverCard(nearbyRows[Number(node.dataset.near)].profile)));}
 async function pollNearby(){
+  if(nearbyInFlight)return;
   if(!user||!live){nearbyRows=[];drawDriverPins([]);renderNearbyList();renderLive();return;}
-  try{nearbyRows=await fetchNearby();}catch(e){/* keep previous list */}
-  drawDriverPins(nearbyRows);renderNearbyList();renderLive();}
+  nearbyInFlight=true;const uid=user.id;
+  try{const rows=await fetchNearby();
+    if(user&&user.id===uid&&live)nearbyRows=rows;}
+  catch(e){/* keep previous rows/pins on error */}
+  finally{nearbyInFlight=false;}
+  if(user&&user.id===uid){drawDriverPins(nearbyRows);renderNearbyList();renderLive();}}
 function openNearby(){renderNearbyList();openSheet("sheet-nearby");pollNearby();}
 $$("#radius-seg button").forEach(b=>b.addEventListener("click",()=>{
   radiusKm=Number(b.dataset.radius);
-  try{localStorage.setItem("rdm_radius",String(radiusKm));}catch(e){}
+  try{lsSet("rdm_radius",String(radiusKm));}catch(e){}
   renderNearbyList();pollNearby();}));
 function startPolling(){clearInterval(pollTimer);
   pollTimer=setInterval(async()=>{
@@ -1860,8 +2133,16 @@ document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState==="visible"&&user){
     startWatching(true);if(live){pushPresence(true,true);pollNearby();}
     restoreAlertShift().catch(()=>{});pollOffers();pollActive();
-    syncWakeLock();renderLive();}
+    syncWakeLock();renderLive();refreshMapSize(false);}
   else syncWakeLock();});
+let mapScrollTimer=null;
+window.addEventListener("scroll",()=>{
+  clearTimeout(mapScrollTimer);
+  mapScrollTimer=setTimeout(()=>{
+    if(!map||$("#view-home").classList.contains("hidden"))return;
+    const r=$("#map-wrap").getBoundingClientRect();
+    if(r.bottom>0&&r.top<window.innerHeight)map.invalidateSize({animate:false,pan:false});
+  },120);},{passive:true});
 window.addEventListener("online",()=>{if(user){if(live){pushPresence(true,true);pollNearby();}pollOffers();}renderLive();});
 window.addEventListener("offline",renderLive);
 
@@ -1874,54 +2155,66 @@ function updateOfferCounts(){
   const n=offersReachable()?visibleOffers().length:0;
   const el=$("#offers-count");if(el){el.textContent=n;el.classList.toggle("hidden",!n);}}
 function persistOfferSets(){
-  try{localStorage.setItem("rdm_suppressed_offers",JSON.stringify([...suppressedOffers].slice(-200)));
-      localStorage.setItem("rdm_declined_offers",JSON.stringify([...declinedOffers].slice(-200)));}catch(e){}}
+  try{lsSet("rdm_suppressed_offers",JSON.stringify([...suppressedOffers].slice(-200)));
+      lsSet("rdm_declined_offers",JSON.stringify([...declinedOffers].slice(-200)));}catch(e){}}
 function openOffersPanel(){
   renderOffers();openSheet("sheet-offers");
   $("#btn-offers").setAttribute("aria-expanded","true");
   updateOfferCounts();
   if(offersReachable())pollOffers().catch(()=>{});}
 async function pollOffers(){
-  if(!sb||!user||!offersReachable()){
+  if(offersInFlight){offersRerun=true;return;}
+  if(!sb||!user||loggingOut)return;
+  if(!termsAccepted()){stopSound();return;}
+  if(!offersReachable()){
     offersPollSeq++;openOffers=[];ownOpenOffer=false;offersLoadError="";
-    if(incomingId){incomingId=null;if(openSheetId==="sheet-incoming")closeSheets();}
+    if(incomingId){incomingId=null;removeFromStack("sheet-incoming");}
     updateOfferCounts();stopSound();renderOffers();return;}
-  const seq=++offersPollSeq;
+  offersInFlight=true;
+  try{await pollOffersOnce();}
+  finally{offersInFlight=false;
+    if(offersRerun){offersRerun=false;pollOffers();}}}
+async function pollOffersOnce(){
+  const uid=user.id,seq=++offersPollSeq;
   let res;
   try{res=await sb.from("open_requests_approx").select("*").order("created_at",{ascending:false});}
   catch(e){res={data:null,error:e};}
-  if(seq!==offersPollSeq)return;
+  if(seq!==offersPollSeq||!user||user.id!==uid)return;
   if(res.error){
     offersLoadError="Offers could not load. Check your connection. RoadMate will keep retrying automatically.";
-    renderOffers();return;}
-  offersLoadError="";
+    stopSound();updateOfferCounts();renderOffers();return;}
   const origin=myPos||alertShift.area||null;
   const rows=(res.data||[]).filter(o=>{
     const t=new Date(o.created_at).getTime();
     return isNaN(t)||Date.now()-t<30*60*1000;});
-  ownOpenOffer=rows.some(o=>user&&o.requester_id===user.id);
-  openOffers=rows.map(o=>{
-      const known=!!origin&&o.approx_lat!=null&&o.approx_lng!=null;
-      return {...o,_kmKnown:known,
+  const prevById={};openOffers.forEach(o=>prevById[o.id]=o);
+  const next=rows.map(o=>{
+      const known=!!origin&&validLatLng(o.approx_lat,o.approx_lng);
+      return {...o,_requester:prevById[o.id]?prevById[o.id]._requester:null,_kmKnown:known,
         km:known?distKm(origin,[Number(o.approx_lat),Number(o.approx_lng)]):999};})
     .filter(o=>!o._kmKnown||(live?o.km<=25:o.km<=5))
     .sort((a,b)=>(a._kmKnown===b._kmKnown?a.km-b.km:a._kmKnown?-1:1));
-  const reqIds=[...new Set(openOffers.map(o=>o.requester_id))];
+  const reqIds=[...new Set(next.map(o=>o.requester_id))];
   if(reqIds.length){
-    const {data:profs}=await sb.from("profiles")
-      .select("id,first_name,photo_data,rating,helps_given").in("id",reqIds);
-    if(seq!==offersPollSeq)return;
-    const byId={};(profs||[]).forEach(pr=>byId[pr.id]=pr);
-    openOffers.forEach(o=>o._requester=byId[o.requester_id]||null);}
+    const pr=await sb.from("profiles")
+      .select("id,first_name,photo_data,rating,helps_given").in("id",reqIds)
+      .then(r=>r,err=>({data:null,error:err}));
+    if(seq!==offersPollSeq||!user||user.id!==uid)return;
+    if(pr.error){
+      offersLoadError="Offers could not load. Check your connection. RoadMate will keep retrying automatically.";
+      stopSound();updateOfferCounts();renderOffers();return;}
+    const byId={};(pr.data||[]).forEach(x=>byId[x.id]=x);
+    next.forEach(o=>o._requester=byId[o.requester_id]||o._requester||null);}
+  offersLoadError="";ownOpenOffer=rows.some(o=>o.requester_id===uid);
+  openOffers=next;
   updateOfferCounts();renderOffers();if(live)drawDriverPins(nearbyRows);
   const fresh=visibleOffers().find(o=>!suppressedOffers.has(o.id));
   if(fresh&&!activeRequest&&!callState&&!incomingCall){
-    if(incomingId!==fresh.id){incomingId=fresh.id;renderIncoming(fresh);
-      if(openSheetId!=="sheet-gate"&&!callState&&!incomingCall)openSheet("sheet-incoming");}
+    if(incomingId!==fresh.id){incomingId=fresh.id;renderIncoming(fresh);}
+    if(!sheetStack.includes("sheet-incoming"))openSheet("sheet-incoming");
     startSound();
   }else{
-    if(!fresh){incomingId=null;
-      if(openSheetId==="sheet-incoming")closeSheets();}
+    if(!fresh){incomingId=null;removeFromStack("sheet-incoming");}
     stopSound();}}
 function renderIncoming(o){
   const name=o._requester?o._requester.first_name:"Nearby driver";
@@ -1970,8 +2263,7 @@ function ignoreOffer(id,declined,quiet){
   suppressedOffers.add(id);
   if(declined)declinedOffers.add(id);
   persistOfferSets();
-  if(incomingId===id){incomingId=null;
-    if(openSheetId==="sheet-incoming")closeSheets();}
+  if(incomingId===id){incomingId=null;removeFromStack("sheet-incoming");}
   stopSound();renderOffers();updateOfferCounts();
   if(!quiet)toast(declined
     ?"Declined. Still in Offers."
@@ -1986,13 +2278,14 @@ $("#btn-incoming-accept").addEventListener("click",e=>{
 let acceptingId=null;
 async function acceptOffer(id,btn){
   if(acceptingId)return;
+  if(!termsAccepted()){maybeShowTermsGate();return;}
   if(activeRequest){toast("Finish your current request first.");return;}
   acceptingId=id;stopSound();
   const label=btn?btn.textContent:"";
   if(btn){btn.disabled=true;btn.innerHTML='<span class="spin"></span>Accepting…';}
   try{
-    if(!live){await setLive(true);
-      if(!live){toast("Go live first to accept this offer.");return;}}
+    if(!live){const okLive=await setLive(true);
+      if(!okLive||!live){toast("Go live first to accept this offer.");return;}}
     const {data,error}=await sb.rpc("accept_help_request",{p_id:id});
     const row=Array.isArray(data)?data[0]:data;
     if(error||!row){
@@ -2005,7 +2298,7 @@ async function acceptOffer(id,btn){
     activeRequest=row;iAmHelper=true;incomingId=null;
     const {data:rp}=await sb.from("profiles").select("*")
       .eq("id",row.requester_id).maybeSingle();
-    otherProfile=rp||null;
+    otherProfile=rp||null;otherProfileRetryAt=Date.now();
     openOffers=openOffers.filter(o=>o.id!==id);
     updateOfferCounts();renderOffers();renderLive();setMyMarker();
     loadMatchedVehicle();startLiveLocation();startChatPolling();renderActive();
@@ -2022,19 +2315,23 @@ async function acceptOffer(id,btn){
 const HELP_TYPES=["General help","Jump start","Flat tire","Need a tow","Tow strap","Out of fuel","Translation help","Other"];
 function requestIsDead(r){if(!r)return true;
   if(!["open","accepted"].includes(r.status))return true;
+  if(r.status==="accepted")return false;
   const t=new Date(r.created_at).getTime();
   return !isNaN(t)&&Date.now()-t>30*60*1000;}
-function closedIds(){try{const a=JSON.parse(localStorage.getItem("rdm_closed_ids")||"[]");return Array.isArray(a)?a:[];}catch(e){return[];}}
+function closedIds(){const a=safeJson(lsGet("rdm_closed_ids"),[]);return Array.isArray(a)?a:[];}
 function rememberClosed(id){try{const a=closedIds().filter(x=>x!==id);a.push(id);
-  localStorage.setItem("rdm_closed_ids",JSON.stringify(a.slice(-100)));}catch(e){}}
+  lsSet("rdm_closed_ids",JSON.stringify(a.slice(-100)));}catch(e){}}
 function isClosedLocally(id){return closedIds().includes(id);}
 function vehicleText(v){if(!v)return "";
   const parts=[v.colour,v.make].filter(Boolean).join(" ");
   return parts+(v.plate?(parts?" · plate ":"Plate ")+v.plate:"");}
-async function loadMatchedVehicle(){matchedVehicle=null;
+async function loadMatchedVehicle(){
   if(!sb||!user||!activeRequest||activeRequest.status!=="accepted")return;
-  try{const {data,error}=await sb.rpc("get_matched_vehicle",{p_request:activeRequest.id});
-    if(!error)matchedVehicle=(Array.isArray(data)?data[0]:data)||null;}catch(e){}
+  const uid=user.id,reqId=activeRequest.id;matchedVehicleRetryAt=Date.now();
+  try{const {data,error}=await sb.rpc("get_matched_vehicle",{p_request:reqId});
+    if(!user||user.id!==uid||!activeRequest||activeRequest.id!==reqId)return;
+    if(!error){matchedVehicle=(Array.isArray(data)?data[0]:data)||null;
+      matchedVehicleFor=reqId;}}catch(e){}
   if(openSheetId==="sheet-active")renderActive();}
 
 /* help flow */
@@ -2049,12 +2346,18 @@ function showReqStep(n){
   $("#req-step2").classList.toggle("hidden",n!==2);
   if(n===2)$("#req-summary").textContent=selectedHelp==="Other"
     ?($("#help-other").value.trim()||"Other"):selectedHelp;}
+function resetHelpFlow(){
+  selectedHelp="General help";selectedOffer=20;
+  $("#help-other").value="";$("#help-note").value="";$("#help-offer").value="20";
+  $("#other-wrap").classList.add("hidden");
+  $$("[data-amt]").forEach(x=>x.classList.toggle("sel",Number(x.dataset.amt)===20));}
 function openHelpFlow(){
+  if(!termsAccepted()){maybeShowTermsGate();return;}
   if(activeRequest&&!requestIsDead(activeRequest)){renderActive();openSheet("sheet-active");return;}
   if(activeRequest)clearActiveLocal(false);
   if(!live){toast("Go live first to request help.");
     renderLive();openSheet("sheet-online");return;}
-  renderHelpTypes();showReqStep(1);openSheet("sheet-help");}
+  resetHelpFlow();renderHelpTypes();showReqStep(1);openSheet("sheet-help");}
 $("#btn-req-next").addEventListener("click",()=>{
   if(selectedHelp==="Other"&&!$("#help-other").value.trim()){
     toast("Please be specific about what you need.");$("#help-other").focus();return;}
@@ -2064,7 +2367,8 @@ $$("[data-amt]").forEach(b=>b.addEventListener("click",()=>{
   selectedOffer=Number(b.dataset.amt);$("#help-offer").value=selectedOffer;
   $$("[data-amt]").forEach(x=>x.classList.toggle("sel",x===b));}));
 $("#help-offer").addEventListener("input",()=>{
-  selectedOffer=Number(($("#help-offer").value||"0").replace(/[^0-9.]/g,""))||0;
+  const v=parseOfferAmount($("#help-offer").value);
+  selectedOffer=v===null?0:v;
   $$("[data-amt]").forEach(x=>x.classList.toggle("sel",Number(x.dataset.amt)===selectedOffer));});
 let sendingHelp=false;
 $("#btn-send-help").addEventListener("click",async()=>{
@@ -2072,19 +2376,23 @@ $("#btn-send-help").addEventListener("click",async()=>{
   if(selectedHelp==="Other"&&!$("#help-other").value.trim()){
     showReqStep(1);toast("Please be specific about what you need.");return;}
   if(!live){toast("Go live first to request help.");return;}
-  if(!myPos){toast("Waiting for GPS. Allow location if asked.");startWatching(true);return;}
+  if(!freshPos()){toast(myPos?"Your location is stale. Waiting for fresh GPS before sending."
+    :"Waiting for GPS. Allow location if asked.");startWatching(true);return;}
+  const offerCheck=parseOfferAmount($("#help-offer").value);
+  if(offerCheck===null){toast("Enter an offer amount up to $1000. Type 0 for no cash offer.");return;}
   sendingHelp=true;const btn=$("#btn-send-help"),label=btn.textContent;
   btn.disabled=true;btn.innerHTML='<span class="spin"></span>Sending…';
   try{
-    const offer=Number(($("#help-offer").value||"0").replace(/[^0-9.]/g,""))||0;
-    const note=((selectedHelp==="Other"?$("#help-other").value.trim()+" — ":"")
-      +$("#help-note").value.trim())||null;
+    const offer=offerCheck;
+    const note=(((selectedHelp==="Other"?$("#help-other").value.trim().slice(0,120)+" — ":"")
+      +$("#help-note").value.trim().slice(0,240)).slice(0,360))||null;
     const {data,error}=await sb.from("help_requests").insert({
       requester_id:user.id,help_type:selectedHelp,offer_amount:offer,note,
       exact_lat:myPos[0],exact_lng:myPos[1]}).select().single();
     if(error){toast("Could not send your request: "+error.message);return;}
-    activeRequest=data;iAmHelper=false;otherProfile=null;matchedVehicle=null;
-    renderLive();setMyMarker();renderActive();openSheet("sheet-active");
+    activeRequest=data;iAmHelper=false;otherProfile=null;matchedVehicle=null;matchedVehicleFor=null;
+    resetHelpFlow();
+    renderLive();setMyMarker();renderActive();openSheet("sheet-active",{replace:true});
     toast("Request sent.");
     pollOffers();
   }finally{sendingHelp=false;btn.disabled=false;btn.textContent=label;}});
@@ -2101,7 +2409,7 @@ function ageText(ts){if(!ts)return "";
   if(sec<10)return "location updated just now";
   if(sec<60)return "location updated "+sec+"s ago";
   return "location updated "+Math.round(sec/60)+" min ago";}
-function navAppPref(){try{return localStorage.getItem("rdm_nav_app")||"roadmate";}catch(e){return "roadmate";}}
+function navAppPref(){try{return lsGet("rdm_nav_app")||"roadmate";}catch(e){return "roadmate";}}
 function directionsUrl(lat,lng){const dest=lat+","+lng,pref=navAppPref();
   const apple=pref==="apple"||(pref!=="google"&&/iPhone|iPad|iPod/i.test(navigator.userAgent||""));
   return apple?"https://maps.apple.com/?daddr="+encodeURIComponent(dest)+"&dirflg=d"
@@ -2133,7 +2441,7 @@ function renderActive(){
       <strong>Searching for <span data-elapsed>${elapsedText(r.created_at)}</span></strong>
       <p class="small" style="margin:6px 0 0">Your pin pulses red on nearby drivers' maps. Exact location is shared only after a driver accepts.${r.note?"<br>Your note: “"+esc(r.note)+"”":""}</p></div>
       <div class="update-card"><strong>Update your offer</strong>
-        <div class="offer-amount"><span>$</span><input type="text" inputmode="decimal" id="update-offer" value="${esc(r.offer_amount??20)}" aria-label="Updated offer amount"></div>
+        <div class="offer-amount"><span>$</span><input type="text" inputmode="decimal" id="update-offer" value="${esc(r.offer_amount??20)}" maxlength="8" aria-label="Updated offer amount"></div>
         <button class="btn lime" id="btn-update-offer" type="button">Update offer</button>
         <p style="color:rgba(255,255,255,.78);margin:12px 0 0">No one accepting yet? Raising the offer can help.</p></div>
       <button class="btn destructive" id="btn-cancel-request" type="button" style="margin-top:14px">Cancel request</button>`;
@@ -2141,13 +2449,13 @@ function renderActive(){
     const name=otherProfile?otherProfile.first_name:"the other driver";
     $("#active-title").textContent=iAmHelper?"Helping now":"Help is on the way";
     $("#active-sub").textContent=r.help_type+" · agreed offer $"+(r.offer_amount??0);
-    const dest=otherPos||(r.exact_lat!=null?[r.exact_lat,r.exact_lng]:null);
+    const dest=(otherPos&&validLatLng(otherPos[0],otherPos[1]))?otherPos:null;
     el.innerHTML=`<div class="active-card">
       <div class="matched-row">
       <button type="button" id="matched-driver" style="display:flex;gap:12px;align-items:center;text-align:left;padding:0">
         ${avatarHtml(otherProfile||{first_name:name})}
         <span style="min-width:0;overflow-wrap:anywhere"><strong style="font-size:18px">${esc(name)}</strong> <span class="live-pill">Accepted</span>
-        <span class="small" style="display:block">★ ${(otherProfile&&otherProfile.rating)||"New"} · ${(otherProfile&&otherProfile.helps_given)||0} helps given</span>
+        <span class="small" style="display:block">★ ${esc((otherProfile&&otherProfile.rating)||"New")} · ${esc((otherProfile&&otherProfile.helps_given)||0)} helps given</span>
         ${matchedVehicle&&vehicleText(matchedVehicle)?`<span class="small" style="display:block">Vehicle: ${esc(vehicleText(matchedVehicle))}</span>`:""}</span></button>
       <button id="btn-open-chat" type="button" aria-label="Chat and call" title="Chat and call"><span class="chat-call-icons" aria-hidden="true"><svg class="cc-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-width="2.6"/></svg><svg class="cc-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.08 4.18 2 2 0 0 1 4.06 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span><span class="unread-badge hidden" id="chat-badge">0</span></button>
       </div>
@@ -2157,14 +2465,14 @@ function renderActive(){
       <div class="active-actions">
         <button class="btn" id="btn-directions" type="button">Directions</button>
         <button class="btn secondary" id="btn-voice-guidance" type="button" aria-pressed="${voiceOn}">${voiceOn?"Voice on":"Voice off"}</button>
-        ${dest?`<a class="btn secondary" id="btn-external-directions" href="${directionsUrl(dest[0],dest[1])}" target="_blank" rel="noopener" style="text-decoration:none">${directionsLabel()}</a>`:""}
+        ${dest?`<a class="btn secondary" id="btn-external-directions" href="${esc(directionsUrl(dest[0],dest[1]))}" target="_blank" rel="noopener" style="text-decoration:none">${directionsLabel()}</a>`:""}
         <button class="btn secondary" id="btn-share-trip" type="button">${tripShareToken?"Share trip link again":"Share my trip"}</button>
         ${tripShareToken?`<button class="btn destructive" id="btn-stop-share" type="button">Stop sharing trip</button>`:""}
 
       </div>
       <p class="small" style="margin:12px 0 0">Share my trip sends a link that shows only your live location, only while this request is accepted. It stops by itself when the request ends.</p>
       ${!iAmHelper?`<div class="update-card"><strong>Agreed offer</strong>
-        <div class="offer-amount"><span>$</span><input type="text" inputmode="decimal" id="update-offer" value="${esc(r.offer_amount??20)}" aria-label="Updated offer amount"></div>
+        <div class="offer-amount"><span>$</span><input type="text" inputmode="decimal" id="update-offer" value="${esc(r.offer_amount??20)}" maxlength="8" aria-label="Updated offer amount"></div>
         <div class="btn-row"><button class="btn lime" id="btn-update-offer" type="button">Update offer</button>
         <button class="btn" id="btn-resolved" type="button">Resolved</button></div></div>`
       :`<button class="btn" id="btn-resolved" type="button" style="margin-top:14px">Resolved — thank you</button>`}
@@ -2173,7 +2481,8 @@ function renderActive(){
       if(otherProfile)openDriverCard(otherProfile,{matched:true,requestId:r.id});});
     const dir=$("#btn-directions");if(dir)dir.addEventListener("click",startGuidance);
     const vg=$("#btn-voice-guidance");if(vg)vg.addEventListener("click",()=>{
-      voiceOn=!voiceOn;if(!voiceOn&&window.speechSynthesis)speechSynthesis.cancel();
+      voiceOn=!voiceOn;voiceChoiceFor=r.id;
+      if(!voiceOn&&window.speechSynthesis)speechSynthesis.cancel();
       else spokenNav.clear();renderActive();updateNavBanner();});
     const sh=$("#btn-share-trip");if(sh)sh.addEventListener("click",shareMyTrip);
     const st=$("#btn-stop-share");if(st)st.addEventListener("click",stopShareMyTrip);
@@ -2184,33 +2493,66 @@ function renderActive(){
   const up=$("#btn-update-offer");if(up)up.addEventListener("click",updateOffer);
   const res=$("#btn-resolved");if(res)res.addEventListener("click",()=>closeRequest("resolved","Resolved."));
   const can=$("#btn-cancel-request");if(can)can.addEventListener("click",()=>closeRequest("cancelled","Request cancelled."));}
+let updatingOffer=false;
 async function updateOffer(){
-  if(!activeRequest)return;
-  const v=Number(($("#update-offer").value||"").replace(/[^0-9.]/g,""));
-  if(isNaN(v)){toast("Enter an offer amount. Type 0 for no cash offer.");return;}
-  const btn=$("#btn-update-offer");btn.disabled=true;btn.innerHTML='<span class="spin"></span>Updating…';
-  const {data,error}=await sb.from("help_requests").update({offer_amount:v})
-    .eq("id",activeRequest.id).select().single();
-  if(error){toast("Could not update your offer: "+error.message);renderActive();return;}
-  activeRequest=data;renderLive();renderActive();
-  toast("Offer updated to $"+v+".");}
+  if(updatingOffer||!activeRequest||!user)return;
+  if(iAmHelper||activeRequest.requester_id!==user.id){
+    toast("Only the driver who asked for help can update the offer.");return;}
+  if(!["open","accepted"].includes(activeRequest.status)){
+    toast("This request has ended.");return;}
+  const v=parseOfferAmount($("#update-offer").value);
+  if(v===null){toast("Enter an offer amount up to $1000. Type 0 for no cash offer.");return;}
+  updatingOffer=true;
+  const btn=$("#btn-update-offer");if(btn){btn.disabled=true;btn.innerHTML='<span class="spin"></span>Updating…';}
+  const reqId=activeRequest.id,uid=user.id;
+  try{
+    const {data,error}=await sb.from("help_requests").update({offer_amount:v})
+      .eq("id",reqId).eq("requester_id",uid).in("status",["open","accepted"])
+      .select().maybeSingle();
+    if(!user||user.id!==uid)return;
+    if(error){toast("Could not update your offer: "+error.message);renderActive();return;}
+    if(!data){toast("This request has changed or ended.");pollActive();return;}
+    if(activeRequest&&activeRequest.id===reqId)activeRequest=data;
+    renderLive();renderActive();toast("Offer updated to $"+v+".");
+  }finally{updatingOffer=false;}}
 async function pushCloseToDb(id,status){
-  const rpc=await sb.rpc("close_help_request",{p_id:id,p_status:status});
+  const rpc=await sb.rpc("close_help_request",{p_id:id,p_status:status})
+    .then(r=>r,err=>({data:null,error:err}));
   const row=Array.isArray(rpc.data)?rpc.data[0]:rpc.data;
   if(!rpc.error&&row&&row.status===status)return true;
-  let res=await sb.from("help_requests").update({status,closed_at:new Date().toISOString()})
-    .eq("id",id).select().single();
+  if(!rpc.error&&row&&["resolved","cancelled","expired"].includes(row.status))return true;
+  let res=await sb.from("help_requests")
+    .update({status,closed_at:new Date().toISOString()})
+    .eq("id",id).in("status",["open","accepted"]).select().maybeSingle();
   if(res.error&&/closed_at/i.test(res.error.message||""))
-    res=await sb.from("help_requests").update({status}).eq("id",id).select().single();
-  return !res.error&&res.data&&res.data.status===status;}
+    res=await sb.from("help_requests").update({status})
+      .eq("id",id).in("status",["open","accepted"]).select().maybeSingle();
+  if(!res.error&&res.data&&res.data.status===status)return true;
+  if(!res.error&&!res.data){
+    const cur=await sb.from("help_requests").select("status").eq("id",id).maybeSingle()
+      .then(r=>r,()=>({data:null,error:true}));
+    if(cur.data&&["resolved","cancelled","expired"].includes(cur.data.status))return true;}
+  return false;}
 function queuePendingClose(id,status){try{
-  const a=JSON.parse(localStorage.getItem("rdm_pending_closes")||"[]").filter(x=>x.id!==id);
-  a.push({id,status});localStorage.setItem("rdm_pending_closes",JSON.stringify(a.slice(-20)));}catch(e){}}
-async function retryPendingCloses(){let a=[];
-  try{a=JSON.parse(localStorage.getItem("rdm_pending_closes")||"[]");}catch(e){}
-  if(!a.length||!sb)return;const left=[];
-  for(const x of a)if(!(await pushCloseToDb(x.id,x.status).catch(()=>false)))left.push(x);
-  try{localStorage.setItem("rdm_pending_closes",JSON.stringify(left));}catch(e){}}
+  const raw=safeJson(lsGet("rdm_pending_closes"),[]);
+  const a=(Array.isArray(raw)?raw:[]).filter(x=>x&&x.id&&x.id!==id);
+  a.push({id,status});lsSet("rdm_pending_closes",JSON.stringify(a.slice(-20)));}catch(e){}}
+function retryPendingCloses(){
+  if(pendingClosesPromise)return pendingClosesPromise;
+  if(!sb||!user)return Promise.resolve();
+  const uid=user.id;
+  pendingClosesPromise=(async()=>{
+    const raw=safeJson(lsGet("rdm_pending_closes"),[]);
+    const a=(Array.isArray(raw)?raw:[]).filter(x=>x&&x.id&&x.status);
+    if(!a.length)return;
+    const left=[];
+    for(const x of a){
+      if(!user||user.id!==uid){left.push(x);continue;}
+      if(closingRequestId===x.id){left.push(x);continue;}
+      if(!(await pushCloseToDb(x.id,x.status).catch(()=>false)))left.push(x);}
+    lsSet("rdm_pending_closes",JSON.stringify(left));})()
+    .finally(()=>{pendingClosesPromise=null;});
+  return pendingClosesPromise;}
 function clearActiveLocal(clearServer){
   const reqId=activeRequest&&activeRequest.id;
   const wasCall=!!callState||!!incomingCall;
@@ -2218,13 +2560,15 @@ function clearActiveLocal(clearServer){
   if(wasCall&&!suppressCallOutcome)
     setTimeout(()=>{if(user)showCallFailed("Match ended","The request ended, so the call ended too. Any recording is saved on this phone only.",false);},50);
   stopLiveLocation(clearServer,reqId);
-  if(reqId)try{localStorage.removeItem("rdm_trip_share_"+reqId);}catch(e){}
-  activeRequest=null;otherProfile=null;iAmHelper=false;matchedVehicle=null;tripShareToken=null;
+  if(reqId)try{lsRemove("rdm_trip_share_"+reqId);}catch(e){}
+  activeRequest=null;otherProfile=null;iAmHelper=false;matchedVehicle=null;matchedVehicleFor=null;tripShareToken=null;
+  const ci=$("#chat-input");if(ci)ci.value="";
   stopGuidance();renderLive();setMyMarker();}
 async function closeRequest(status,msg){
-  if(!activeRequest)return;
+  if(!activeRequest||closingRequestId)return;
   if(!confirm(status==="resolved"?"Resolved? This ends the request for both drivers.":"Cancel this request?"))return;
   const id=activeRequest.id,other=otherProfile,helpType=activeRequest.help_type;
+  closingRequestId=id;
   if(callState)await sendCallSignal("end",{reason:"match-ended"},callState.id).catch(()=>false);
   if(incomingCall)await sendCallSignal("decline",{reason:"match-ended"},incomingCall.id).catch(()=>false);
   suppressCallOutcome=true;
@@ -2235,60 +2579,82 @@ async function closeRequest(status,msg){
     if(status==="resolved"&&other)showRatingPrompt(id,other.first_name,helpType);}
   else{queuePendingClose(id,status);
     toast("Ended here. Still confirming with server.");}
-  pollOffers();}
+  closingRequestId=null;pollOffers();}
 async function pollActive(){
-  retryPendingCloses();
-  if(!sb||!user)return;
+  if(activeInFlight)return;
+  retryPendingCloses();maybeRetryHidden();
+  if(!sb||!user||!termsAccepted())return;
   if(activeRequest&&isClosedLocally(activeRequest.id)){clearActiveLocal(false);return;}
   if(!activeRequest)return;
-  const reqId=activeRequest.id;
+  const reqId=activeRequest.id,uid=user.id;
   if(requestIsDead(activeRequest)&&activeRequest.status==="open"){
     rememberClosed(reqId);clearActiveLocal(false);closeSheets();
     toast("Request expired. Post a new one.");return;}
-  const {data}=await sb.from("help_requests").select("*").eq("id",reqId).maybeSingle();
-  if(!data||!activeRequest||activeRequest.id!==reqId)return;
-  const was=activeRequest.status,wasOffer=activeRequest.offer_amount;activeRequest=data;
-  if(data.status==="accepted"&&was!=="accepted"&&!iAmHelper){
-    const {data:hp}=await sb.from("profiles").select("*").eq("id",data.helper_id).maybeSingle();
-    otherProfile=hp||null;renderLive();setMyMarker();loadMatchedVehicle();startLiveLocation();startChatPolling();
-    renderActive();openSheet("sheet-active");
-    toast((hp?hp.first_name:"A driver")+" accepted your request. Help is on the way.");
-  }else if(["resolved","cancelled","expired"].includes(data.status)){
-    const other=otherProfile,helpType=data.help_type;
-    rememberClosed(data.id);clearActiveLocal(true);closeSheets();
-    toast(data.status==="resolved"?"Resolved.":"Request "+data.status+".");
-    if(data.status==="resolved"&&other)showRatingPrompt(data.id,other.first_name,helpType);
-  }else{
-    renderLive();setMyMarker();
-    if(data.status==="accepted"){startLiveLocation();startChatPolling();}
-    if(openSheetId==="sheet-active"&&wasOffer!==data.offer_amount
-      &&document.activeElement&&document.activeElement.id!=="update-offer")renderActive();
-    const el=document.querySelector("[data-elapsed]");
-    if(el)el.textContent=elapsedText(data.created_at);}}
+  activeInFlight=true;
+  try{
+    const {data,error}=await sb.from("help_requests").select("*").eq("id",reqId).maybeSingle();
+    if(error||!data||!user||user.id!==uid||!activeRequest||activeRequest.id!==reqId)return;
+    const was=activeRequest.status,wasOffer=activeRequest.offer_amount;activeRequest=data;
+    if(data.status==="accepted"&&was!=="accepted"&&!iAmHelper){
+      const {data:hp}=await sb.from("profiles").select("*").eq("id",data.helper_id).maybeSingle();
+      if(!user||user.id!==uid||!activeRequest||activeRequest.id!==reqId)return;
+      otherProfile=hp||null;otherProfileRetryAt=Date.now();
+      renderLive();setMyMarker();loadMatchedVehicle();startLiveLocation();startChatPolling();
+      renderActive();openSheet("sheet-active");
+      toast((hp?hp.first_name:"A driver")+" accepted your request. Help is on the way.");
+    }else if(["resolved","cancelled","expired"].includes(data.status)){
+      const other=otherProfile,helpType=data.help_type;
+      rememberClosed(data.id);clearActiveLocal(true);closeSheets();
+      toast(data.status==="resolved"?"Resolved.":"Request "+data.status+".");
+      if(data.status==="resolved"&&other)showRatingPrompt(data.id,other.first_name,helpType);
+    }else{
+      renderLive();setMyMarker();
+      if(data.status==="accepted"){
+        startLiveLocation();startChatPolling();
+        if(!otherProfile&&Date.now()-otherProfileRetryAt>10000){
+          otherProfileRetryAt=Date.now();const oid=otherDriverId();
+          if(oid)sb.from("profiles").select("*").eq("id",oid).maybeSingle().then(({data:op})=>{
+            if(op&&user&&user.id===uid&&activeRequest&&activeRequest.id===reqId){
+              otherProfile=op;renderActive();syncChatHeader();}},()=>{});}
+        if(matchedVehicleFor!==reqId&&Date.now()-matchedVehicleRetryAt>15000)
+          loadMatchedVehicle();}
+      if(openSheetId==="sheet-active"&&wasOffer!==data.offer_amount
+        &&document.activeElement&&document.activeElement.id!=="update-offer")renderActive();
+      const el=document.querySelector("[data-elapsed]");
+      if(el)el.textContent=elapsedText(data.created_at);}
+  }finally{activeInFlight=false;}}
 async function restoreActive(){
   if(!sb||!user||activeRequest)return;
+  const uid=user.id;
   await retryPendingCloses();
+  if(!user||user.id!==uid)return;
   try{
     const cutoff=new Date(Date.now()-30*60*1000).toISOString();
-    const {data}=await sb.from("help_requests").select("*")
-      .or("requester_id.eq."+user.id+",helper_id.eq."+user.id)
-      .in("status",["open","accepted"]).gte("created_at",cutoff)
-      .order("created_at",{ascending:false}).limit(1);
-    if(!data||!data.length||requestIsDead(data[0])||isClosedLocally(data[0].id))return;
-    activeRequest=data[0];iAmHelper=activeRequest.helper_id===user.id;
+    const base=()=>sb.from("help_requests").select("*")
+      .or("requester_id.eq."+uid+",helper_id.eq."+uid)
+      .order("created_at",{ascending:false}).limit(5);
+    const [acc,open]=await Promise.all([
+      base().eq("status","accepted"),
+      base().eq("status","open").gte("created_at",cutoff)]);
+    if(!user||user.id!==uid||activeRequest)return;
+    const candidates=[...((acc&&acc.data)||[]),...((open&&open.data)||[])]
+      .filter(r=>!requestIsDead(r)&&!isClosedLocally(r.id));
+    if(!candidates.length)return;
+    activeRequest=candidates[0];iAmHelper=activeRequest.helper_id===uid;
     const otherId=iAmHelper?activeRequest.requester_id:activeRequest.helper_id;
     if(otherId){const {data:op}=await sb.from("profiles").select("*").eq("id",otherId).maybeSingle();
-      otherProfile=op||null;}
-    try{tripShareToken=localStorage.getItem("rdm_trip_share_"+activeRequest.id);}catch(e){}
+      if(!user||user.id!==uid)return;
+      otherProfile=op||null;otherProfileRetryAt=Date.now();}
+    tripShareToken=lsGet("rdm_trip_share_"+activeRequest.id);
     renderLive();setMyMarker();
     if(activeRequest.status==="accepted"){loadMatchedVehicle();startLiveLocation();startChatPolling();}
   }catch(e){}}
-
 /* exact live location, matched only */
 function otherDriverId(){if(!activeRequest||!user)return null;
   return iAmHelper?activeRequest.requester_id:activeRequest.helper_id;}
 async function sendMyExactLocation(force){
-  if(!sb||!user||!myPos||!activeRequest||activeRequest.status!=="accepted")return;
+  if(!sb||!user||!myPos||!validLatLng(myPos[0],myPos[1])
+    ||!activeRequest||activeRequest.status!=="accepted")return;
   const now=Date.now();
   if(!force&&now-lastExactAt<5000)return;
   if(!force&&lastExactPos&&distKm(myPos,lastExactPos)<0.025&&now-lastExactAt<15000)return;
@@ -2301,9 +2667,9 @@ async function pollOtherLocation(){
   try{const {data,error}=await sb.rpc("get_request_locations",{p_request:reqId});
     if(error||!activeRequest||activeRequest.id!==reqId)return;
     const row=(data||[]).find(r=>r.driver_id===otherDriverId());
-    if(row){otherPos=[Number(row.lat),Number(row.lng)];
+    if(row&&validLatLng(row.lat,row.lng)){otherPos=[Number(row.lat),Number(row.lng)];
       otherPosAt=new Date(row.updated_at).getTime()||Date.now();}
-    else if(iAmHelper&&activeRequest.exact_lat!=null&&!otherPos){
+    else if(iAmHelper&&validLatLng(activeRequest.exact_lat,activeRequest.exact_lng)&&!otherPos){
       otherPos=[Number(activeRequest.exact_lat),Number(activeRequest.exact_lng)];otherPosAt=0;}
   }catch(e){}
   drawOtherMarker();drawRoute();fetchRoadRoute(false);
@@ -2319,7 +2685,7 @@ function stopLiveLocation(clearServer,reqId){
   const id=reqId||liveLocFor||(activeRequest&&activeRequest.id);
   clearInterval(liveLocTimer);liveLocTimer=null;liveLocFor=null;
   otherPos=null;otherPosAt=0;lastExactAt=0;lastExactPos=null;matchFittedFor=null;
-  roadRoute=null;routeSeq++;routeInFlight=false;
+  roadRoute=null;routeSeq++;routeInFlight=false;lastRouteAt=0;
   if(map){if(exactMarker){map.removeLayer(exactMarker);exactMarker=null;}
     if(routeLine){map.removeLayer(routeLine);routeLine=null;}
     if(routeCasing){map.removeLayer(routeCasing);routeCasing=null;}}
@@ -2436,38 +2802,47 @@ function speakNav(text){try{if(!window.speechSynthesis)return;
   const u=new SpeechSynthesisUtterance(text);u.rate=1;speechSynthesis.speak(u);}catch(e){}}
 function startGuidance(){
   if(!activeRequest||activeRequest.status!=="accepted")return;
-  guidanceOn=true;voiceOn=voiceDefaultOn;navDismissed=false;closeSheets();
+  guidanceOn=true;if(voiceChoiceFor!==activeRequest.id){voiceOn=voiceDefaultOn;voiceChoiceFor=activeRequest.id;}navDismissed=false;closeSheets();
   applyMapFull(true);refreshMapSize(false);
   setTimeout(()=>{if(map){drawOtherMarker();drawRoute();}},180);
   fetchRoadRoute(true);updateNavBanner();}
-function stopGuidance(){guidanceOn=false;voiceOn=false;spokenNav.clear();arrivedShownFor=null;
+function stopGuidance(){guidanceOn=false;voiceOn=false;voiceChoiceFor=null;spokenNav.clear();arrivedShownFor=null;
   if(window.speechSynthesis)try{speechSynthesis.cancel();}catch(e){}
   const b=$("#nav-banner");if(b)b.classList.add("hidden");}
 $("#btn-nav-close").addEventListener("click",()=>{navDismissed=true;updateNavBanner();});
 
 /* share trip + viewer */
 async function shareMyTrip(){
+  if(shareTripInFlight||stopShareInFlight)return;
   if(!activeRequest||activeRequest.status!=="accepted")return;
+  shareTripInFlight=true;const reqId=activeRequest.id,uid=user&&user.id;
+  try{
   const {data,error}=await sb.rpc("create_trip_share",{p_request:activeRequest.id});
   const row=Array.isArray(data)?data[0]:data;
   if(error||!row){toast("Could not create a trip link. Check your connection.");return;}
   tripShareToken=row.token;
-  try{localStorage.setItem("rdm_trip_share_"+activeRequest.id,row.token);}catch(e){}
+  try{lsSet("rdm_trip_share_"+reqId,row.token);}catch(e){}
   const url=location.origin+location.pathname+"?trip="+encodeURIComponent(row.token);
   const text="Follow my RoadMate trip live: "+url;
   renderActive();
   if(navigator.share){try{await navigator.share({title:"RoadMate trip",text,url});return;}
     catch(e){if(e&&e.name==="AbortError")return;}}
   try{await navigator.clipboard.writeText(url);toast("Trip link copied.");}
-  catch(e){toast("Copy this trip link: "+url);}}
+  catch(e){toast("Copy this trip link: "+url);}
+  }finally{shareTripInFlight=false;if(openSheetId==="sheet-active")renderActive();}}
 async function stopShareMyTrip(){
-  if(!tripShareToken)return;
+  if(stopShareInFlight||shareTripInFlight||!tripShareToken)return;
   if(!confirm("Stop sharing your trip? The link will stop working right away."))return;
-  const token=tripShareToken;tripShareToken=null;
-  if(activeRequest)try{localStorage.removeItem("rdm_trip_share_"+activeRequest.id);}catch(e){}
-  const {error}=await sb.rpc("stop_trip_share",{p_token:token});
-  renderActive();
-  toast(error?"Sharing stopped here. Link ends with the request.":"Trip sharing stopped.");}
+  stopShareInFlight=true;
+  const token=tripShareToken,reqId=activeRequest&&activeRequest.id;
+  try{
+    const {error}=await sb.rpc("stop_trip_share",{p_token:token});
+    if(error){toast("Trip sharing could not be stopped yet. Check your connection and try again.");return;}
+    if(tripShareToken===token)tripShareToken=null;
+    if(reqId)lsRemove("rdm_trip_share_"+reqId);
+    toast("Trip sharing stopped.");
+  }catch(e){toast("Trip sharing could not be stopped yet. Check your connection and try again.");}
+  finally{stopShareInFlight=false;if(openSheetId==="sheet-active")renderActive();}}
 async function pollTripShare(token){
   const {data,error}=await sb.rpc("get_trip_share",{p_token:token});
   const row=Array.isArray(data)?data[0]:data;
@@ -2501,12 +2876,12 @@ function startTripViewer(token){
 
 /* rating once per request */
 function ratingDoneIds(){if(!user)return [];
-  try{const a=JSON.parse(localStorage.getItem("rdm_rating_done_"+user.id)||"[]");
+  try{const a=safeJson(lsGet("rdm_rating_done_"+user.id),[]);
     return Array.isArray(a)?a:[];}catch(e){return[];}}
 function ratingIsDone(id){return !id||ratingPrompted.has(id)||ratingDoneIds().includes(id);}
 function markRatingDone(id){if(!id)return;ratingPrompted.add(id);if(!user)return;
   try{const a=ratingDoneIds().filter(x=>x!==id);a.push(id);
-    localStorage.setItem("rdm_rating_done_"+user.id,JSON.stringify(a.slice(-200)));}catch(e){}}
+    lsSet("rdm_rating_done_"+user.id,JSON.stringify(a.slice(-200)));}catch(e){}}
 function dismissRating(id){markRatingDone(id);
   if(sb&&id)sb.rpc("dismiss_rating",{p_request:id}).then(()=>{},()=>{});}
 function showRatingPrompt(id,otherName,helpType){
@@ -2517,19 +2892,31 @@ function showRatingPrompt(id,otherName,helpType){
   $$("#rating-stars button").forEach(b=>b.classList.remove("sel"));
   openSheet("sheet-rating");}
 $$("#rating-stars button").forEach(b=>b.addEventListener("click",async()=>{
-  if(!ratingFor)return;const stars=Number(b.dataset.stars),id=ratingFor;
-  $$("#rating-stars button").forEach(x=>x.classList.toggle("sel",Number(x.dataset.stars)<=stars));
-  const {data,error}=await sb.rpc("submit_rating",{p_request:id,p_stars:stars});
-  if(error){toast("Your rating could not be saved yet. You can skip for now.");return;}
-  const row=Array.isArray(data)?data[0]:data;
-  markRatingDone(id);ratingFor=null;closeSheets();
-  toast(row&&row.inserted===false?"Already rated.":"Rating saved.");}));
+  if(!ratingFor||ratingSubmitting)return;
+  ratingSubmitting=true;
+  const stars=Number(b.dataset.stars),id=ratingFor,uid=user&&user.id;
+  $$("#rating-stars button").forEach(x=>{x.disabled=true;
+    x.classList.toggle("sel",Number(x.dataset.stars)<=stars);});
+  $("#btn-rating-skip").disabled=true;
+  try{
+    const {data,error}=await sb.rpc("submit_rating",{p_request:id,p_stars:stars});
+    if(error){toast("Your rating could not be saved yet. Tap a star to try again, or skip.");return;}
+    const row=Array.isArray(data)?data[0]:data;
+    markRatingDone(id);if(ratingFor===id)ratingFor=null;
+    ratingSubmitting=false;closeTopSheet();
+    toast(row&&row.inserted===false?"Already rated.":"Rating saved.");
+  }finally{ratingSubmitting=false;
+    $$("#rating-stars button").forEach(x=>x.disabled=false);
+    $("#btn-rating-skip").disabled=false;}}));
 $("#btn-rating-skip").addEventListener("click",()=>{
-  if(ratingFor)dismissRating(ratingFor);ratingFor=null;closeSheets();});
+  if(ratingSubmitting)return;
+  if(ratingFor)dismissRating(ratingFor);ratingFor=null;closeTopSheet();});
 async function checkPendingRating(){
-  if(activeRequest||!sb||!user)return;
+  if(activeRequest||!sb||!user||!termsAccepted())return;
+  const uid=user.id;
   for(let i=0;i<5;i++){
-    const {data,error}=await sb.rpc("pending_rating");if(error)return;
+    const {data,error}=await sb.rpc("pending_rating");
+    if(error||!user||user.id!==uid)return;
     const row=Array.isArray(data)?data[0]:data;
     if(!row||!row.request_id)return;
     if(!ratingIsDone(row.request_id)){
@@ -2538,27 +2925,30 @@ async function checkPendingRating(){
     if(!res||res.error)return;}}
 
 /* history + read-only chat */
-function openHistory(){closeSheets();openSheet("sheet-history");loadHistory();}
+function openHistory(){openSheet("sheet-history");loadHistory();}
 async function loadHistory(){
   const el=$("#hist-list");if(!el)return;
   if(!sb||!user){el.innerHTML=`<div class="empty"><p>Log in to see your help history.</p></div>`;return;}
+  const uid=user.id,seq=++histSeq;
   el.innerHTML=`<div class="empty"><p>Loading your help history…</p></div>`;
   const {data,error}=await sb.from("help_requests").select("*")
-    .or("requester_id.eq."+user.id+",helper_id.eq."+user.id)
+    .or("requester_id.eq."+uid+",helper_id.eq."+uid)
     .in("status",["resolved","cancelled"])
     .order("created_at",{ascending:false}).limit(100);
+  if(seq!==histSeq||!user||user.id!==uid)return;
   if(error){el.innerHTML=`<div class="empty"><p>Help History could not load. Check your connection and try again.</p></div>`;return;}
   const rows=data||[];
-  const otherIds=[...new Set(rows.map(r=>r.requester_id===user.id?r.helper_id:r.requester_id).filter(Boolean))];
+  const otherIds=[...new Set(rows.map(r=>r.requester_id===uid?r.helper_id:r.requester_id).filter(Boolean))];
   const byId={};
   if(otherIds.length){const {data:profs}=await sb.from("profiles")
     .select("id,first_name,photo_data,rating,helps_given,platform,help_offered").in("id",otherIds);
+    if(seq!==histSeq||!user||user.id!==uid)return;
     (profs||[]).forEach(pr=>byId[pr.id]=pr);}
-  rows.forEach(r=>{const oid=r.requester_id===user.id?r.helper_id:r.requester_id;
+  rows.forEach(r=>{const oid=r.requester_id===uid?r.helper_id:r.requester_id;
     r._otherId=oid||null;r._otherProfile=oid?(byId[oid]||{id:oid,first_name:"Driver"}):null;
     r._otherName=oid?(r._otherProfile.first_name||"Driver"):"No helper";});
-  histRows={helped:rows.filter(r=>r.helper_id===user.id),
-            got:rows.filter(r=>r.requester_id===user.id)};
+  histRows={helped:rows.filter(r=>r.helper_id===uid),
+            got:rows.filter(r=>r.requester_id===uid)};
   renderHistory();}
 function renderHistory(){
   $("#hist-tab-helped").classList.toggle("sel",histTab==="helped");
@@ -2574,7 +2964,7 @@ function renderHistory(){
       ${avatarHtml(r._otherProfile||{first_name:r._otherName})}
       <span class="grow" style="flex:1;min-width:0"><strong>${esc(r._otherName)}</strong>
       <span class="live-pill${r.status==="resolved"?"":" cancelled"}">${r.status==="resolved"?"Resolved":"Cancelled"}</span>
-      <span class="small" style="display:block">${esc(r.help_type)} · agreed offer $${esc(r.offer_amount??0)}</span>
+      <span class="small" style="display:block">${esc(r.help_type)} · Offer $${esc(r.offer_amount??0)}</span>
       <span class="small" style="display:block">${esc(when)}</span></span>
       <span class="chev" aria-hidden="true">›</span></button>`;}).join("");
   el.querySelectorAll("[data-hist]").forEach(n=>n.addEventListener("click",()=>{
@@ -2582,6 +2972,7 @@ function renderHistory(){
 $("#hist-tab-helped").addEventListener("click",()=>{histTab="helped";renderHistory();});
 $("#hist-tab-got").addEventListener("click",()=>{histTab="got";renderHistory();});
 async function openHistoryChat(r){
+  const uid=user&&user.id,seq=++histChatSeq;
   $("#history-chat-title").textContent=r._otherName;
   $("#history-chat-sub").textContent=r.help_type+" · $"+(r.offer_amount??0)
     +" · "+(r.status==="resolved"?"Resolved":"Cancelled")+" · read-only";
@@ -2589,11 +2980,12 @@ async function openHistoryChat(r){
   openSheet("sheet-history-chat");
   const {data,error}=await sb.from("messages").select("*")
     .eq("request_id",r.id).order("created_at",{ascending:true});
+  if(seq!==histChatSeq||!user||user.id!==uid)return;
   if(error){$("#history-chat-list").innerHTML=`<div class="empty"><p>This chat could not load. Check your connection and try again.</p></div>`;return;}
   $("#history-chat-list").innerHTML=data&&data.length
     ?data.map(m=>chatMsgHtml(m)).join("")
     :`<div class="empty"><p>No messages in this request.</p></div>`;}
-$("#btn-history-back").addEventListener("click",()=>openSheet("sheet-history"));
+$("#btn-history-back").addEventListener("click",()=>closeTopSheet());
 
 /* report / block from driver card */
 function openReport(id,name,requestId){
@@ -2612,24 +3004,30 @@ $("#btn-report-submit").addEventListener("click",async()=>{
   const btn=$("#btn-report-submit");btn.disabled=true;btn.innerHTML='<span class="spin"></span>Sending…';
   const {error}=await sb.rpc("report_driver",{p_reported:reportTarget.id,
     p_request:reportTarget.requestId,p_reason:reportReason,
-    p_note:$("#report-note").value.trim()||null});
+    p_note:$("#report-note").value.trim().slice(0,500)||null});
   btn.disabled=false;btn.textContent="Send report";
   if(error){toast("Your report could not be sent. Check your connection and try again.");return;}
-  reportTarget=null;closeSheets();toast("Report sent.");});
+  reportTarget=null;closeTopSheet();toast("Report sent.");});
 async function blockDriver(id,name){
   if(!confirm("Block "+(name||"this driver")+"? You will not see each other's offers, and you cannot match or chat. They are not told."))return;
   const {error}=await sb.rpc("block_driver",{p_blocked:id});
   if(error){toast("Could not block this driver. Check your connection.");return;}
-  hiddenDrivers.add(id);
+  hiddenDrivers.add(id);hiddenLoadedFor=user?user.id:hiddenLoadedFor;
   if(activeRequest&&otherDriverId()===id){
+    const reqId=activeRequest.id;
     if(callState)await sendCallSignal("end",{reason:"blocked"},callState.id).catch(()=>false);
     if(incomingCall)await sendCallSignal("decline",{reason:"blocked"},incomingCall.id).catch(()=>false);
-    cleanupCall();hideIncomingCall(null);}
-  closeSheets();pollNearby();pollOffers();if(openSheetId==="sheet-profile")renderBlockedList();
+    suppressCallOutcome=true;rememberClosed(reqId);
+    clearActiveLocal(true);suppressCallOutcome=false;
+    const ok=await pushCloseToDb(reqId,"cancelled").catch(()=>false);
+    if(!ok)queuePendingClose(reqId,"cancelled");}
+  closeSheets();pollNearby();pollOffers();
+  if(sheetStack.includes("sheet-profile"))renderBlockedList();
   toast((name||"Driver")+" blocked.");}
-
 function handleNotificationAction(action,requestId){
   if(!requestId||!action)return;
+  if(!termsAccepted()){pendingOffers=true;pendingNotifAction={action,requestId};
+    maybeShowTermsGate();return;}
   if(action==="ignore"){ignoreOffer(requestId,true,true);
     toast("Declined quietly. The other driver is not told, and it stays in Offers if you change your mind.");
     return;}
@@ -2679,7 +3077,7 @@ async function beep(force){
       const o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=t0+i*.16;
       o.type="triangle";o.frequency.value=f;
       g.gain.setValueAtTime(.0001,t);
-      g.gain.exponentialRampToValueAtTime(Math.max(.01,.6*(alertVolume/100)),t+.03);
+      g.gain.exponentialRampToValueAtTime(Math.max(.0001,.6*(alertVolume/100)),t+.03);
       g.gain.exponentialRampToValueAtTime(.0001,t+.55);
       o.connect(g);g.connect(audioCtx.destination);
       o.start(t);o.stop(t+.6);});
@@ -2733,6 +3131,7 @@ function syncAlertCountdown(){
 function checkAlertExpiry(){
   if(alertShift.active&&alertShift.expires_at
      &&Date.now()>new Date(alertShift.expires_at).getTime()){
+    alertGen++;
     alertShift={active:false,expires_at:null,paused_until:null,area:null};
     if(sb&&user)sb.rpc("set_alert_shift",{p_active:false}).then(()=>{},()=>{});
     renderAlertLine();renderAlertSection();renderLive();pollOffers();
@@ -2875,16 +3274,24 @@ async function ensurePushSubscription(){
     if(attempt===0)await new Promise(r=>setTimeout(r,800));}
   throw stageError("save-subscription","saving push subscription failed",lastSaveError);}
 function currentPosition(){
-  if(myPos)return Promise.resolve(myPos);
+  if(freshPos())return Promise.resolve(myPos);
   return new Promise((resolve,reject)=>{
     if(!navigator.geolocation)return reject(new Error("no-location"));
     navigator.geolocation.getCurrentPosition(
-      pos=>{myPos=[pos.coords.latitude,pos.coords.longitude];resolve(myPos);},
+      pos=>{if(!validLatLng(pos.coords.latitude,pos.coords.longitude))
+          return reject(new Error("no-location"));
+        myPos=[Number(pos.coords.latitude),Number(pos.coords.longitude)];
+        myPosAt=pos.timestamp||Date.now();
+        if(!freshPos())return reject(new Error("stale-location"));
+        lsSet("rdm_last_pos",JSON.stringify({lat:myPos[0],lng:myPos[1],at:myPosAt}));
+        setMyMarker();resolve(myPos);},
       ()=>reject(new Error("no-location")),
-      {enableHighAccuracy:true,timeout:12000});});}
+      {enableHighAccuracy:true,timeout:12000,maximumAge:0});});}
 async function enableAlerts(){
-  if(alertsEnabling)return;
+  if(alertsEnabling||alertsDisabling)return;
   if(!user){toast("Log in first to turn on Alert shift.");return;}
+  if(!termsAccepted()){maybeShowTermsGate();return;}
+  const uid=user.id,gen=++alertGen;
   if(!pushSupported()){
     toast(isIOS()&&!isStandalone()
       ?"On iPhone, add RoadMate to your Home Screen first (Share, then Add to Home Screen), open it from there, then turn on Alert shift."
@@ -2927,37 +3334,51 @@ async function enableAlerts(){
       toast("Notifications are set up, but starting your Alert shift failed. Try again."
         +(lastShiftError&&lastShiftError.message?" ("+lastShiftError.message+")":""));
       return;}
+    if(gen!==alertGen||!user||user.id!==uid){
+      if(user&&user.id===uid)sb.rpc("set_alert_shift",{p_active:false}).then(()=>{},()=>{});
+      return;}
     alertShift={active:true,expires_at:row.expires_at,
       paused_until:row.paused_until||null,area:a};
     alertAreaAt=Date.now();alertRenewedFor=null;
     renderAlertLine();renderAlertSection();renderLive();pollOffers();if(openSheetId==="sheet-settings")renderAppSettings();
     toast("Alert shift on for "+SHIFT_HOURS+" hours.");
   }finally{alertsEnabling=false;renderAlertSection();}}
-async function disableAlerts(silent){
+function disableAlerts(silent){
+  if(alertsDisabling)return alertsDisabling;
+  alertGen++;
+  const uid=user&&user.id;
   alertShift={active:false,expires_at:null,paused_until:null,area:null};
-  renderAlertLine();renderAlertSection();renderLive();pollOffers();if(openSheetId==="sheet-settings")renderAppSettings();
+  renderAlertLine();renderAlertSection();renderLive();
+  if(!loggingOut)pollOffers();
+  if(openSheetId==="sheet-settings")renderAppSettings();
   if(!silent)toast("Alert shift off.");
-  try{
-    const reg=await withTimeout(
-      navigator.serviceWorker.getRegistration(appBasePath()),3000).catch(()=>null);
-    const sub=reg?await withTimeout(
-      reg.pushManager.getSubscription(),3000).catch(()=>null):null;
-    if(sub){
-      if(sb&&user)await withTimeout(
-        sb.rpc("delete_push_subscription",{p_endpoint:sub.endpoint}),4000).catch(()=>{});
-      await withTimeout(sub.unsubscribe(),3000).catch(()=>{});}
-  }catch(e){}
-  if(sb&&user)await withTimeout(
-    sb.rpc("set_alert_shift",{p_active:false}),4000).catch(()=>{});}
+  alertsDisabling=(async()=>{
+    try{
+      const reg=await withTimeout(
+        navigator.serviceWorker.getRegistration(appBasePath()),3000).catch(()=>null);
+      const sub=reg?await withTimeout(
+        reg.pushManager.getSubscription(),3000).catch(()=>null):null;
+      if(sub){
+        if(sb&&uid)await withTimeout(
+          sb.rpc("delete_push_subscription",{p_endpoint:sub.endpoint}),4000).catch(()=>{});
+        await withTimeout(sub.unsubscribe(),3000).catch(()=>{});}
+    }catch(e){}
+    if(sb&&uid)await withTimeout(
+      sb.rpc("set_alert_shift",{p_active:false}),4000).catch(()=>{});
+  })().finally(()=>{alertsDisabling=null;});
+  return alertsDisabling;}
 async function togglePauseAlerts(){
-  if(!sb||!user||!alertShift.active)return;
-  const paused=alertPaused();
+  if(alertPausing||alertsDisabling||!sb||!user||!alertShift.active)return;
+  alertPausing=true;const uid=user.id,gen=alertGen,paused=alertPaused();
+  try{
   const {data,error}=await sb.rpc("pause_alert_shift",{p_minutes:paused?0:60});
   const row=Array.isArray(data)?data[0]:data;
+  if(gen!==alertGen||!user||user.id!==uid)return;
   if(error||!row){toast("Pause could not be changed. Check your connection and try again.");return;}
   alertShift.paused_until=row.paused_until||null;
   renderAlertLine();renderAlertSection();renderLive();pollOffers();if(openSheetId==="sheet-settings")renderAppSettings();
-  toast(paused?"Alerts resumed.":"Alerts paused for 1 hour.");}
+  toast(paused?"Alerts resumed.":"Alerts paused for 1 hour.");
+  }finally{alertPausing=false;}}
 async function sendTestNotification(){
   if(!sb||!user){toast("Log in first, then send a test notification.");return;}
   toast("Sending test…");
@@ -2978,9 +3399,9 @@ async function sendTestNotification(){
     toast("The test did not go through. "
       +(e&&e.serverMessage?"("+e.serverMessage+") ":"")
       +"Close and reopen the Home Screen app, then retry.");}}
-let alertRenewing=false;
 async function maybeRenewAlertShift(){
-  if(alertRenewing||!sb||!user||!myPos||!alertShiftOn()||alertPaused())return;
+  if(alertRenewing||alertsDisabling||!sb||!user||!freshPos()||!alertShiftOn()||alertPaused())return;
+  const uid=user.id,gen=alertGen,exp=alertShift.expires_at;
   if(document.visibilityState!=="visible")return;
   const left=new Date(alertShift.expires_at).getTime()-Date.now();
   if(left<=0||left>60*60*1000)return;
@@ -2992,26 +3413,29 @@ async function maybeRenewAlertShift(){
       {p_active:true,p_lat:a[0],p_lng:a[1],
        p_radius_km:ALERT_RADIUS_KM,p_hours:SHIFT_HOURS});
     const row=Array.isArray(data)?data[0]:data;
-    if(!error&&row){
-      alertRenewedFor=alertShift.expires_at;
+    if(!error&&row&&gen===alertGen&&user&&user.id===uid&&alertShift.expires_at===exp){
+      alertRenewedFor=exp;
       alertShift={active:true,expires_at:row.expires_at,
         paused_until:row.paused_until||null,area:a};
       alertAreaAt=Date.now();
       renderAlertLine();renderAlertSection();renderLive();
       toast("Alert shift renewed until "+timeText(row.expires_at)+".");}
   }catch(e){}
-  alertRenewing=false;}
+  finally{alertRenewing=false;}}
 async function maybeRefreshAlertArea(){
-  if(!sb||!user||!myPos||!alertShiftOn())return;
+  if(alertAreaInFlight||alertsDisabling||!sb||!user||!freshPos()||!alertShiftOn())return;
   if(Date.now()-alertAreaAt<5*60*1000)return;
-  alertAreaAt=Date.now();
-  const a=approx(myPos);
-  const {data}=await sb.rpc("set_alert_shift",
-    {p_active:true,p_lat:a[0],p_lng:a[1],
-     p_radius_km:ALERT_RADIUS_KM,p_hours:null});
-  const row=Array.isArray(data)?data[0]:data;
-  if(row)alertShift={active:true,expires_at:row.expires_at,
-    paused_until:row.paused_until||null,area:a};}
+  alertAreaInFlight=true;alertAreaAt=Date.now();
+  const uid=user.id,gen=alertGen,a=approx(myPos);
+  try{
+    const {data}=await sb.rpc("set_alert_shift",
+      {p_active:true,p_lat:a[0],p_lng:a[1],
+       p_radius_km:ALERT_RADIUS_KM,p_hours:null});
+    const row=Array.isArray(data)?data[0]:data;
+    if(row&&gen===alertGen&&user&&user.id===uid&&alertShiftOn())
+      alertShift={active:true,expires_at:row.expires_at,
+        paused_until:row.paused_until||null,area:a};
+  }catch(e){}finally{alertAreaInFlight=false;}}
 
 
 /* ---------- Phase 4: chat (same messages table) ---------- */
@@ -3029,7 +3453,7 @@ function updateUnreadBadge(){
   const b=$("#chat-badge");if(b){b.textContent=unread;b.classList.toggle("hidden",!unread);}
   ["#btn-help"].forEach(sel=>{const el=$(sel);if(!el)return;
     el.classList.toggle("has-unread",!!unread);el.dataset.unread=unread;});}
-function renderChat(){
+function renderChat(forceScroll){
   const list=$("#chat-list");if(!list)return;
   const msgs=[...chatMsgs.values()].sort((a,b)=>
     String(a.created_at).localeCompare(String(b.created_at))||String(a.id).localeCompare(String(b.id)));
@@ -3038,13 +3462,13 @@ function renderChat(){
   const nearBottom=list.scrollHeight-list.scrollTop-list.clientHeight<140;
   list.innerHTML=msgs.length?msgs.map(m=>chatMsgHtml(m,m.id===lastMine)).join("")
     :`<div class="chat-empty"><p><strong>No messages yet.</strong></p><p>Say hello, confirm where to meet, and keep it in the app.</p></div>`;
-  if(nearBottom||chatOpen)list.scrollTop=list.scrollHeight;}
-let lastReadRpcAt=0,readRpcInFlight=false,readRpcErrorShownFor=null;
+  if(nearBottom||forceScroll)list.scrollTop=list.scrollHeight;}
+let lastReadRpcAt=0,readRpcInFlight=false,readRpcErrorShownFor=null,pendingReadMark=false;
 const isChatOpen=()=>chatOpen||openSheetId==="sheet-chat";
 function markChatRead(){
   if(!activeRequest)return;
   const times=[...chatMsgs.values()].map(m=>m.created_at).sort();
-  try{localStorage.setItem("rdm_chat_read_"+activeRequest.id,
+  try{lsSet("rdm_chat_read_"+activeRequest.id,
     times.length?times[times.length-1]:new Date().toISOString());}catch(e){}
   /* Tell the backend I have seen the other driver's messages, so their
      receipt flips to Seen (backend: messages.read_at +
@@ -3057,35 +3481,43 @@ function markChatRead(){
      success, and surface an RPC failure once instead of hiding it.
      No fake Seen: the sender's tick still needs backend read_at. */
   const now=Date.now();
-  if(!sb||!user||readRpcInFlight||now-lastReadRpcAt<2000)return;
+  if(!sb||!user)return;
+  if(readRpcInFlight){pendingReadMark=true;return;}
+  if(now-lastReadRpcAt<2000){pendingReadMark=true;
+    setTimeout(()=>{if(pendingReadMark&&isChatOpen()){pendingReadMark=false;lastReadRpcAt=0;markChatRead();}},2100);
+    return;}
   const hasUnreadIncoming=[...chatMsgs.values()].some(m=>m.sender_id!==user.id&&!m.read_at);
   if(!hasUnreadIncoming&&lastReadRpcAt)return;
   lastReadRpcAt=now;readRpcInFlight=true;
   const reqId=activeRequest.id;
+  const uid=user.id;
   sb.rpc("mark_messages_read",{p_request:reqId}).then(({error})=>{
     readRpcInFlight=false;
+    if(!user||user.id!==uid||!activeRequest||activeRequest.id!==reqId)return;
     if(error){
       console.warn("mark_messages_read failed:",error.message||error);
       if(readRpcErrorShownFor!==reqId){readRpcErrorShownFor=reqId;
         toast("Seen receipts could not update. Your messages still work.");}
       return;}
     const at=new Date().toISOString();
-    chatMsgs.forEach(m=>{if(m.sender_id!==user.id&&!m.read_at)m.read_at=at;});
+    chatMsgs.forEach(m=>{if(m.sender_id!==uid&&!m.read_at)m.read_at=at;});
+    if(pendingReadMark){pendingReadMark=false;lastReadRpcAt=0;
+      if(isChatOpen())markChatRead();}
   }).catch(e=>{readRpcInFlight=false;
     console.warn("mark_messages_read failed:",e&&e.message||e);});}
 function syncChatHeader(){
   const ch=$("#chat-header-profile");if(!ch)return;
   const p=otherProfile||{first_name:"Driver"};
   ch.innerHTML=`${avatarHtml(p)}<span style="min-width:0"><span class="chat-head-name">${esc(p.first_name||"Driver")}</span>
-    <span class="small" style="display:block">★ ${p.rating||"New"} · ${p.helps_given||0} helps given</span></span>`;
+    <span class="small" style="display:block">★ ${esc(p.rating||"New")} · ${esc(p.helps_given||0)} helps given</span></span>`;
   ch.onclick=otherProfile?()=>openDriverCard(otherProfile,{matched:true,requestId:activeRequest&&activeRequest.id}):null;}
 function openChat(){
   if(!activeRequest||activeRequest.status!=="accepted"){
     toast("Chat opens after a driver accepts.");return;}
   syncChatHeader();unread=0;updateUnreadBadge();
-  openSheet("sheet-chat");chatOpen=true;renderChat();markChatRead();pollMessages().then(()=>{if(isChatOpen())markChatRead();});
+  openSheet("sheet-chat");renderChat(true);markChatRead();pollMessages().then(()=>{if(isChatOpen())markChatRead();});
   setTimeout(()=>{const i=$("#chat-input");if(i&&window.innerWidth>700)i.focus();},80);}
-function closeChat(){chatOpen=false;closeSheets();}
+function closeChat(){if(openSheetId==="sheet-chat")closeTopSheet();else removeFromStack("sheet-chat");}
 $("#btn-close-chat").addEventListener("click",closeChat);
 async function sendChatForRequest(requestId,text,opts){
   if(!sb||!user||!requestId||!text)return false;
@@ -3097,7 +3529,7 @@ async function sendChatForRequest(requestId,text,opts){
       :"Your message could not be sent. Check your connection and try again.");
     return false;}
   if(activeRequest&&activeRequest.id===requestId){
-    chatMsgs.set(data.id,data);renderChat();if(isChatOpen())markChatRead();pollMessages();}
+    chatMsgs.set(data.id,data);renderChat(true);if(isChatOpen())markChatRead();pollMessages();}
   return true;}
 async function sendChat(text,opts){
   if(!activeRequest||activeRequest.status!=="accepted"||!text)return false;
@@ -3105,39 +3537,43 @@ async function sendChat(text,opts){
 let sendingChat=false;
 async function sendChatFromUi(){
   if(sendingChat)return;
-  const input=$("#chat-input"),v=input.value.trim();if(!v)return;
+  const input=$("#chat-input"),raw=input.value,v=raw.trim().slice(0,1000);if(!v)return;
   sendingChat=true;const btn=$("#btn-chat-send");btn.disabled=true;btn.textContent="Sending…";
   const ok=await sendChat(v);
-  if(ok)input.value="";
+  if(ok&&input.value===raw)input.value="";
   sendingChat=false;btn.disabled=false;btn.textContent="Send";input.focus();}
 $("#btn-chat-send").addEventListener("click",sendChatFromUi);
 $("#chat-input").addEventListener("keydown",e=>{if(e.key==="Enter")sendChatFromUi();});
-async function pollMessages(){
-  if(!sb||!activeRequest||activeRequest.status!=="accepted"||!user)return;
-  const reqId=activeRequest.id;
-  const {data,error}=await sb.from("messages").select("*").eq("request_id",reqId)
-    .order("created_at",{ascending:true});
-  if(error||!activeRequest||activeRequest.id!==reqId)return;
-  let readAt=null;try{readAt=localStorage.getItem("rdm_chat_read_"+reqId);}catch(e){}
-  let changed=false;
-  (data||[]).forEach(m=>{
-    const prev=chatMsgs.get(m.id);
-    if(prev){
-      if((prev.read_at||null)!==(m.read_at||null)){chatMsgs.set(m.id,m);changed=true;}
-      return;}
-    chatMsgs.set(m.id,m);changed=true;
-    if(m.sender_id!==user.id&&!isChatOpen()&&!countedUnread.has(m.id)
-       &&(!readAt||String(m.created_at)>String(readAt))){
-      countedUnread.add(m.id);unread++;}});
-  if(changed)renderChat();
-  if(isChatOpen()){unread=0;markChatRead();}
-  updateUnreadBadge();}
+function pollMessages(){
+  if(chatInFlight)return chatInFlight;
+  if(!sb||!activeRequest||activeRequest.status!=="accepted"||!user)return Promise.resolve();
+  const reqId=activeRequest.id,uid=user.id;
+  chatInFlight=(async()=>{
+    const {data,error}=await sb.from("messages").select("*").eq("request_id",reqId)
+      .order("created_at",{ascending:true});
+    if(error||!user||user.id!==uid||!activeRequest||activeRequest.id!==reqId)return;
+    const readAt=lsGet("rdm_chat_read_"+reqId);
+    let changed=false;
+    (data||[]).forEach(m=>{
+      const prev=chatMsgs.get(m.id);
+      if(prev){
+        if((prev.read_at||null)!==(m.read_at||null)){chatMsgs.set(m.id,m);changed=true;}
+        return;}
+      chatMsgs.set(m.id,m);changed=true;
+      if(m.sender_id!==uid&&!isChatOpen()&&!countedUnread.has(m.id)
+         &&(!readAt||String(m.created_at)>String(readAt))){
+        countedUnread.add(m.id);unread++;}});
+    if(changed)renderChat(false);
+    if(isChatOpen()){unread=0;markChatRead();}
+    updateUnreadBadge();})().finally(()=>{chatInFlight=null;});
+  return chatInFlight;}
 function startChatPolling(){
   if(!activeRequest||activeRequest.status!=="accepted")return;
   startCallPolling();
   if(chatPollingFor===activeRequest.id&&chatTimer){pollMessages();return;}
   clearInterval(chatTimer);chatPollingFor=activeRequest.id;
-  chatMsgs.clear();countedUnread.clear();unread=0;updateUnreadBadge();renderChat();
+  chatMsgs.clear();countedUnread.clear();unread=0;updateUnreadBadge();
+  const ci=$("#chat-input");if(ci)ci.value="";renderChat();
   pollMessages();chatTimer=setInterval(pollMessages,2000);}
 function stopChatPolling(clear){
   clearInterval(chatTimer);chatTimer=null;chatPollingFor=null;chatOpen=false;
@@ -3228,6 +3664,7 @@ async function pollCallSignals(){
   for(const sig of (data||[])){
     if(sig.id<=lastSignalId)continue;lastSignalId=sig.id;handleCallSignal(sig);}}
 function handleCallSignal(sig){
+  if(hiddenDrivers.has(sig.sender_id))return;
   if(!activeRequest||activeRequest.status!=="accepted"||sig.sender_id!==otherDriverId())return;
   const fresh=Date.now()-new Date(sig.created_at).getTime()<45000;
   if(sig.kind==="offer"){
@@ -3346,7 +3783,7 @@ function fmtCallDuration(sec){sec=Math.max(0,Math.floor(sec||0));
 function showIncomingCall(){
   const ctx=callContextNow();fillCallScreen("call-incoming",ctx);
   $("#call-incoming-sub").textContent="is calling you about your "+(ctx.help||"accepted")+" request.";
-  chatOpen=false;openSheet("sheet-call-incoming");startRinging();fetchIceServers();
+  openSheet("sheet-call-incoming");startRinging();fetchIceServers();
   clearTimeout(incomingCall.timeout);
   incomingCall.timeout=setTimeout(()=>{
     if(incomingCall){const id=incomingCall.id;hideIncomingCall(null);
@@ -3357,7 +3794,7 @@ function hideIncomingCall(msg){
   if(incomingCall)clearTimeout(incomingCall.timeout);
   incomingCall=null;stopRinging();
   const el=$("#sheet-call-incoming");el.classList.remove("open");el.setAttribute("aria-hidden","true");
-  if(openSheetId==="sheet-call-incoming")closeSheets();
+  removeFromStack("sheet-call-incoming");
   if(msg)toast(msg);}
 function setCallStateText(t){const el=$("#call-state");if(el)el.textContent=t;}
 function setCallPhase(phase,text){
@@ -3374,18 +3811,19 @@ function showCallSheet(stateText,phase){
   fillCallScreen("call",callContextNow());
   const mute=$("#btn-call-mute");mute.classList.remove("muted");mute.setAttribute("aria-pressed","false");
   $("#call-mute-label").textContent="Mute";$("#call-timer").textContent="0:00";
-  chatOpen=false;openSheet("sheet-call");setCallPhase(phase||"calling",stateText);renderRecordingUi();}
+  openSheet("sheet-call",{replace:["sheet-call-incoming","sheet-call-ended","sheet-call-failed"].includes(openSheetId)});setCallPhase(phase||"calling",stateText);renderRecordingUi();}
 function hideCallOutcome(){clearTimeout(callOutcomeTimer);callOutcomeTimer=null;
   ["sheet-call-ended","sheet-call-failed"].forEach(id=>{
     const el=$("#"+id);el.classList.remove("open");el.setAttribute("aria-hidden","true");});
-  if(["sheet-call-ended","sheet-call-failed"].includes(openSheetId))closeSheets();}
+  if(["sheet-call-ended","sheet-call-failed"].includes(openSheetId))closeTopSheet();
+  else{removeFromStack("sheet-call-ended");removeFromStack("sheet-call-failed");}}
 function callAgainAvailable(){return !!(activeRequest&&activeRequest.status==="accepted"&&otherProfile);}
 function showCallEnded(durationSec,title){
   fillCallScreen("call-ended",lastCallContext||callContextNow());
   $("#call-ended-title").textContent=title||"Call ended";
   $("#call-ended-duration").textContent=fmtCallDuration(durationSec);
   $("#btn-call-again").classList.toggle("hidden",!callAgainAvailable());
-  chatOpen=false;openSheet("sheet-call-ended");renderRecordingSave();
+  openSheet("sheet-call-ended",{replace:["sheet-call","sheet-call-incoming"].includes(openSheetId)});renderRecordingSave();
   clearTimeout(callOutcomeTimer);
   if(!recState&&!lastRecording)
     callOutcomeTimer=setTimeout(()=>{hideCallOutcome();},10000);}
@@ -3396,7 +3834,7 @@ function showCallFailed(title,message,canRetry){
   if(lastCallError&&!msg.includes(lastCallError))msg+=" ["+lastCallError+"]";
   $("#call-failed-message").textContent=msg;
   $("#btn-call-failed-again").classList.toggle("hidden",!(canRetry&&callAgainAvailable()));
-  chatOpen=false;openSheet("sheet-call-failed");renderRecordingSave();}
+  openSheet("sheet-call-failed",{replace:["sheet-call","sheet-call-incoming"].includes(openSheetId)});renderRecordingSave();}
 /* local-only recording: notice first, file never uploads */
 function recordingSupported(){return typeof MediaRecorder!=="undefined"
   &&!!(window.AudioContext||window.webkitAudioContext)
@@ -3427,7 +3865,11 @@ async function postRecordingNotice(started,requestId){
     ?"Recording started — "+name+" is recording this call on their phone. The file stays on their phone; RoadMate does not store it."
     :"Recording stopped.",{silent:true});}
 async function startRecording(){
+  if(recordingStarting||recordingStopPromise)return;
   if(recState){await stopRecording("manual");return;}
+  recordingStarting=true;
+  try{await startRecordingInner();}finally{recordingStarting=false;}}
+async function startRecordingInner(){
   if(!callState||callState.state!=="in-call"){toast("Recording opens once the call connects.");return;}
   if(!recordingSupported()){
     toast(isIOS()?"Recording is not supported in this browser on this iPhone. The call itself still works; nothing was recorded."
@@ -3524,7 +3966,10 @@ function makePeerConnection(callId,iceServers){
 function getMicStream(){return navigator.mediaDevices.getUserMedia(
   {audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});}
 async function startCall(){
-  if(callState||incomingCall)return;
+  if(callStarting||callAccepting||callState||incomingCall)return;
+  callStarting=true;
+  try{await startCallInner();}finally{callStarting=false;}}
+async function startCallInner(){
   if(!activeRequest||activeRequest.status!=="accepted"||!otherProfile){
     toast("Call opens after a driver accepts.");return;}
   if(hiddenDrivers.has(otherDriverId())){toast("Calls are blocked between you and this driver.");return;}
@@ -3551,6 +3996,14 @@ async function startCall(){
       endCallWithMessage("No answer after 30 seconds. Try chat, or call again in a moment.",{failed:true,title:"No answer"});}
   },CALL_RING_TIMEOUT_MS);}
 async function acceptIncomingCall(){
+  if(callAccepting||callStarting||!incomingCall)return;
+  callAccepting=true;
+  clearTimeout(incomingCall.timeout);stopRinging();
+  $("#btn-call-accept").disabled=true;$("#btn-call-decline").disabled=true;
+  try{await acceptIncomingCallInner();}
+  finally{callAccepting=false;
+    $("#btn-call-accept").disabled=false;$("#btn-call-decline").disabled=false;}}
+async function acceptIncomingCallInner(){
   if(!incomingCall)return;
   if(!callSupported()){const id=incomingCall.id;hideIncomingCall(null);
     sendCallSignal("decline",{reason:"unsupported"},id);
@@ -3589,7 +4042,7 @@ function cleanupCall(){
   const audio=$("#call-remote-audio");if(audio)audio.srcObject=null;
   $("#btn-tap-hear").classList.add("hidden");
   const el=$("#sheet-call");el.classList.remove("open");el.setAttribute("aria-hidden","true");
-  if(openSheetId==="sheet-call")closeSheets();
+  removeFromStack("sheet-call");
   renderRecordingUi();}
 function endCallWithMessage(msg,opts){
   opts=opts||{};
@@ -3654,8 +4107,9 @@ document.addEventListener("click",async e=>{
 window.addEventListener("pagehide",()=>{if(recState)stopRecording("page-hide").catch(()=>{});});
 document.addEventListener("keydown",e=>{
   if(e.key!=="Escape")return;
-  if(openSheetId==="sheet-chat")closeChat();
-  else if(!["sheet-gate","sheet-call","sheet-call-incoming"].includes(openSheetId))closeSheets();});
+  if(openSheetId==="sheet-incoming"&&incomingId){ignoreOffer(incomingId,false,true);return;}
+  if(["sheet-gate","sheet-call","sheet-call-incoming"].includes(openSheetId))return;
+  if(sheetStack.length)closeTopSheet();});
 
 /* ---------- Phase 5: App Settings ---------- */
 function setToggleHtml(key,on,label,sub){
@@ -3711,26 +4165,26 @@ function renderAppSettings(){
       </div></div>
     <p class="small" style="margin:22px 0 0;text-align:center">RoadMate ${APP_VERSION} · settings are saved on this phone</p>`;
   body.querySelectorAll("[data-nav-app]").forEach(b=>b.addEventListener("click",()=>{
-    try{localStorage.setItem("rdm_nav_app",b.dataset.navApp);}catch(e){}
+    try{lsSet("rdm_nav_app",b.dataset.navApp);}catch(e){}
     renderAppSettings();if(openSheetId==="sheet-active")renderActive();
     toast(b.dataset.navApp==="google"?"Google Maps selected."
       :b.dataset.navApp==="apple"?"Apple Maps selected."
       :"RoadMate directions selected.");}));
   body.querySelectorAll("[data-set-radius]").forEach(b=>b.addEventListener("click",()=>{
     radiusKm=Number(b.dataset.setRadius);
-    try{localStorage.setItem("rdm_radius",String(radiusKm));}catch(e){}
+    try{lsSet("rdm_radius",String(radiusKm));}catch(e){}
     renderAppSettings();renderNearbyList();pollNearby();renderLive();}));
   body.querySelectorAll("[data-set-toggle]").forEach(b=>b.addEventListener("click",()=>{
     const key=b.dataset.setToggle;
     if(key==="wakelock"){wakeLockWanted=!wakeLockWanted;
-      try{localStorage.setItem("rdm_wakelock",wakeLockWanted?"1":"0");}catch(e){}
+      try{lsSet("rdm_wakelock",wakeLockWanted?"1":"0");}catch(e){}
       syncWakeLock();toast(wakeLockWanted?"Screen stays on while live."
         :"Screen can sleep again.");}
     else if(key==="voice"){voiceDefaultOn=!voiceDefaultOn;
-      try{localStorage.setItem("rdm_voice_default",voiceDefaultOn?"1":"0");}catch(e){}
+      try{lsSet("rdm_voice_default",voiceDefaultOn?"1":"0");}catch(e){}
       if(!voiceDefaultOn&&window.speechSynthesis)speechSynthesis.cancel();}
     else if(key==="sound"){soundOn=!soundOn;
-      try{localStorage.setItem("rdm_sound",soundOn?"1":"0");}catch(e){}
+      try{lsSet("rdm_sound",soundOn?"1":"0");}catch(e){}
       if(!soundOn)stopSound();updateSoundPill();}
     renderAppSettings();}));
   const alertsBtn=body.querySelector("[data-set-alerts]");
@@ -3750,7 +4204,7 @@ function renderAppSettings(){
   const vol=body.querySelector("#alert-volume");
   vol.addEventListener("input",()=>{
     alertVolume=Number(vol.value);
-    try{localStorage.setItem("rdm_alert_volume",String(alertVolume));}catch(e){}
+    try{lsSet("rdm_alert_volume",String(alertVolume));}catch(e){}
     body.querySelector("#alert-volume-label").textContent=alertVolume+"%";});
   vol.addEventListener("change",()=>{if(soundOn){primeAudio();beep();}});
   body.querySelector("[data-set-sound-test]").addEventListener("click",()=>{
@@ -3761,10 +4215,19 @@ function renderAppSettings(){
 function openAppSettings(){renderAppSettings();openSheet("sheet-settings");}
 
 /* ---------- Phase 5: profile, blocked ---------- */
-async function loadMyVehicle(){
-  if(!sb||!user)return;
-  try{const {data,error}=await sb.rpc("get_my_vehicle");
-    if(!error)myVehicle=(Array.isArray(data)?data[0]:data)||null;}catch(e){}}
+function loadMyVehicle(){
+  if(!sb||!user)return Promise.resolve(false);
+  if(myVehicleLoadPromise)return myVehicleLoadPromise;
+  const uid=user.id;
+  myVehicleLoadPromise=(async()=>{
+    try{const {data,error}=await sb.rpc("get_my_vehicle");
+      if(!user||user.id!==uid)return false;
+      if(error)return false;
+      myVehicle=(Array.isArray(data)?data[0]:data)||null;
+      myVehicleLoadedFor=uid;return true;
+    }catch(e){return false;}
+    finally{myVehicleLoadPromise=null;}})();
+  return myVehicleLoadPromise;}
 const HELP_ICONS={"General help":"hands","Jump start":"battery","Booster cables":"cable","Booster pack":"battery","Flat tire":"tire","Out of fuel":"fuel","Need a tow":"tow","Tow strap":"tow","Translation help":"language"};
 function profRow(ic,label,value,sub){
   return `<div class="prof-row"><span class="pr-icon">${icon(ic)}</span>
@@ -3784,18 +4247,18 @@ function renderProfile(){
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg></button></div>
     <div class="profile-stats">
       <div class="profile-stat"><span class="ps-icon">${icon("star")}</span>
-        <span style="min-width:0"><strong>${profile.rating||"New"}</strong><span>Rating</span></span></div>
+        <span style="min-width:0"><strong>${esc(profile.rating||"New")}</strong><span>Rating</span></span></div>
       <div class="profile-stat"><span class="ps-icon">${icon("hands")}</span>
-        <span style="min-width:0"><strong id="helps-given-count">${profile.helps_given||0}</strong><span>Helps given</span></span></div>
+        <span style="min-width:0"><strong id="helps-given-count">${esc(profile.helps_given||0)}</strong><span>Helps given</span></span></div>
     </div>
-    <div class="prof-sec"><h3>${icon("profile")}Contact</h3><div class="prof-card">
-      ${profRow("mail","Email",`<span class="profile-email">${esc((user&&user.email)||"Not shown")}</span>`)}
+    <div class="prof-sec"><h3>${icon("shield")}Private — only you</h3><div class="prof-card">
+      ${profRow("mail","Email (private)",`<span class="profile-email">${esc((user&&user.email)||"Not shown")}</span>`,"Never shown to other drivers.")}
+      ${profRow("plate","Licence plate (private)",esc((myVehicle&&myVehicle.plate)||"Not added yet"),"Shown only to a driver you match with, after they accept. Never on the map or in offers.")}
     </div></div>
     <div class="prof-sec"><h3>${icon("car")}Vehicle information</h3><div class="prof-card">
       ${profRow("car","Make and model",esc((myVehicle&&myVehicle.make)||"Vehicle not added yet"))}
       ${profRow("palette","Colour",esc((myVehicle&&myVehicle.colour)||"Not added yet"))}
-      ${profRow("plate","Licence plate",esc((myVehicle&&myVehicle.plate)||"Not added yet"))}
-      <div class="prof-note">${icon("shield")}<span>Vehicle details and plate are shown only to the driver you match with, after they accept. Never on the map or in offers.</span></div>
+      <div class="prof-note">${icon("shield")}<span>Vehicle details are shown only to the driver you match with, after they accept. Never on the map or in offers.</span></div>
     </div></div>
     <div class="prof-sec"><h3>${icon("wrench")}What I can help with</h3>
       <div class="prof-help-grid">${helps.map(h=>
@@ -3806,14 +4269,15 @@ function renderProfile(){
         <span class="pr-value">${esc(alertVal)}</span><span class="pr-sub">${esc(alertSub)}</span></span>
         <span class="chev" aria-hidden="true">›</span></button>
     </div></div>
-    <p class="small" style="margin:18px 0 0">Privacy: only your nearby area is shown, and only while you are live. Exact location, vehicle details and plate are shared only with the driver on an accepted request.</p>`;
+    <p class="small" style="margin:18px 0 0">Privacy: your email is never shown to other drivers. Only your nearby area is shown, and only while you are live. Exact location, vehicle details and plate are shared only with the driver on an accepted request.</p>`;
   $("#btn-edit-profile").addEventListener("click",openProfileEdit);
   $("#prof-alert-row").addEventListener("click",openAlertShift);
   refreshHelpsGiven();}
 async function refreshHelpsGiven(){
-  if(!sb||!user)return;
+  if(!sb||!user)return;const uid=user.id;
   const {count,error}=await sb.from("help_requests").select("id",{count:"exact",head:true})
-    .eq("helper_id",user.id).eq("status","resolved");
+    .eq("helper_id",uid).eq("status","resolved");
+  if(!user||user.id!==uid)return;
   const el=$("#helps-given-count");
   if(!error&&el&&typeof count==="number")el.textContent=count;}
 /* r15: profile view and edit form never stack — editing replaces the
@@ -3829,8 +4293,13 @@ function openProfile(){
   setProfileEditing(false);
   renderProfile();renderBlockedList();openSheet("sheet-profile");
   loadMyVehicle().then(()=>{if(openSheetId==="sheet-profile")renderProfile();});}
-function openProfileEdit(){
+async function openProfileEdit(){
   if(!profile)return;
+  const uid=user&&user.id;
+  if(myVehicleLoadedFor!==uid){
+    const ok=await loadMyVehicle();
+    if(!user||user.id!==uid||!profile)return;
+    if(!ok)toast("Your vehicle details could not load. Saving will not erase them.");}
   $("#edit-name").value=profile.first_name||"";
   $("#edit-platform").value=profile.platform||"Uber";
   $("#edit-vehicle-make").value=(myVehicle&&myVehicle.make)||"";
@@ -3941,7 +4410,7 @@ $("#btn-crop-save").addEventListener("click",()=>{
     toast("RoadMate could not prepare that photo. Try a smaller one.");return;}
   pendingPhoto=dataUrl;
   $("#edit-photo-preview").outerHTML=
-    `<div class="avatar" id="edit-photo-preview"><img src="${dataUrl}" alt="Your photo"></div>`;
+    `<div class="avatar" id="edit-photo-preview"><img src="${esc(dataUrl)}" alt="Your photo"></div>`;
   closePhotoAdjust();syncAdjustBtn();
   toast("Photo ready. Tap Save.");});
 $("#edit-photo-file").addEventListener("change",e=>{
@@ -3952,35 +4421,43 @@ $("#edit-photo-file").addEventListener("change",e=>{
   const objUrl=URL.createObjectURL(file);
   openPhotoAdjust(objUrl,objUrl);});
 $("#btn-save-profile").addEventListener("click",async()=>{
-  if(!sb||!user)return;
-  const row={first_name:$("#edit-name").value.trim(),
+  if(!sb||!user)return;const uid=user.id;
+  const row={first_name:$("#edit-name").value.trim().slice(0,60),
     platform:$("#edit-platform").value,vehicle:"",help_offered:[...editOffers]};
   if(pendingPhoto!==undefined)row.photo_data=pendingPhoto;
   if(!row.first_name){toast("Please enter your first name.");return;}
   if(!row.help_offered.length){toast("Choose at least one kind of help you can offer.");return;}
   const btn=$("#btn-save-profile");btn.disabled=true;btn.innerHTML='<span class="spin"></span>Saving…';
-  const {data,error}=await sb.from("profiles").update(row).eq("id",user.id).select().single();
+  const {data,error}=await sb.from("profiles").update(row).eq("id",uid).select().single();
+  if(!user||user.id!==uid){btn.disabled=false;btn.textContent="Save profile";return;}
   if(error){btn.disabled=false;btn.textContent="Save profile";
     toast("Your profile could not be saved. Check your connection and try again.");return;}
   profile=data;pendingPhoto=undefined;renderAvatar();setMyMarker();
+  if(myVehicleLoadedFor!==uid){
+    btn.disabled=false;btn.textContent="Save profile";
+    toast("Profile saved. Vehicle details were not changed because they could not load.");
+    setProfileEditing(false);renderProfile();return;}
   const veh=await sb.rpc("save_my_vehicle",{
-    p_make:$("#edit-vehicle-make").value.trim()||null,
-    p_colour:$("#edit-vehicle-colour").value.trim()||null,
-    p_plate:$("#edit-vehicle-plate").value.trim()||null});
+    p_make:$("#edit-vehicle-make").value.trim().slice(0,60)||null,
+    p_colour:$("#edit-vehicle-colour").value.trim().slice(0,30)||null,
+    p_plate:$("#edit-vehicle-plate").value.trim().slice(0,12)||null});
   btn.disabled=false;btn.textContent="Save profile";
+  if(!user||user.id!==uid)return;
   if(veh.error)toast("Profile saved, but your vehicle details could not be saved yet.");
-  else{await loadMyVehicle();toast("Profile saved.");}
+  else{myVehicleLoadedFor=null;await loadMyVehicle();toast("Profile saved.");}
   setProfileEditing(false);renderProfile();});
 async function renderBlockedList(){
   const el=$("#blocked-list");if(!el||!sb||!user)return;
+  const uid=user.id;
   const {data,error}=await sb.rpc("list_my_blocks");
+  if(!user||user.id!==uid)return;
   if(error){el.innerHTML=`<div class="empty"><p>Your blocked list could not load. Check your connection and reopen your profile.</p></div>`;return;}
   const rows=data||[];
   el.innerHTML=rows.length?rows.map(r=>
     `<div class="blocked-row">${avatarHtml(r)}
       <span class="grow"><strong>${esc(r.first_name||"Driver")}</strong>
       <span class="small" style="display:block">Blocked</span></span>
-      <button class="btn secondary" type="button" data-unblock="${r.driver_id}" style="width:auto;padding:10px 18px">Unblock</button></div>`).join("")
+      <button class="btn secondary" type="button" data-unblock="${esc(r.driver_id)}" style="width:auto;padding:10px 18px">Unblock</button></div>`).join("")
     :`<div class="empty"><p>You have not blocked any driver.</p></div>`;
   el.querySelectorAll("[data-unblock]").forEach(b=>b.addEventListener("click",async()=>{
     if(!confirm("Unblock this driver? They will be able to match and chat with you again."))return;
@@ -4000,11 +4477,14 @@ $("#btn-profile-logout").addEventListener("click",()=>logout());
         ensurePushSubscription().catch(()=>{});
       if(e.data.type==="push-offer"&&user)pollOffers();
       if(e.data.type==="notification-action"&&user){
+        if(!termsAccepted()){pendingOffers=true;
+          pendingNotifAction={action:e.data.action,requestId:e.data.requestId};
+          maybeShowTermsGate();return;}
         primeAudio();await pollOffers();openOffersPanel();
         handleNotificationAction(e.data.action,e.data.requestId);}});
     try{await registerServiceWorker();}catch(e){}}
   if(!sb){setStatus("#login-status","Loading RoadMate services…");await ensureSupabase();}
-  if(!sb){setStatus("#login-status",
+  if(!sb){showAuth();setStatus("#login-status",
     "RoadMate services could not load yet. Check your connection and tap Log in — RoadMate will retry automatically.");
     const retry=async()=>{if(sb||user||document.visibilityState!=="visible")return;
       if(await ensureSupabase()){setStatus("#login-status","");
@@ -4016,10 +4496,11 @@ $("#btn-profile-logout").addEventListener("click",()=>logout());
     return;}
   setStatus("#login-status","");
   const tripToken=new URLSearchParams(location.search).get("trip");
-  if(tripToken){startTripViewer(tripToken);return;}
+  if(tripToken){hideSplash();startTripViewer(tripToken);return;}
   try{const {data}=await sb.auth.getSession();
     if(data.session){user=data.session.user;await enterApp();}
-  }catch(e){setStatus("#login-status",
+    else showAuth();
+  }catch(e){showAuth();setStatus("#login-status",
     "RoadMate could not check your login. Check your connection and tap Log in to retry.");}
   sb.auth.onAuthStateChange(async(event,session)=>{
     if(event==="SIGNED_IN"&&session&&!user){user=session.user;await enterApp();}});

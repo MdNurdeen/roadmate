@@ -241,3 +241,39 @@ Login uses the real RoadMate accounts.
   small centre circle is lime green when centred/in view and grey
   when dragged away. An invisible 3px halo keeps the tap target
   at 48px.
+
+- **r24 — bug-fix pass (not published):** strict photo-data validation
+  and escaped image sources; Terms gate can no longer be bypassed by
+  closing Terms, an incoming offer/call, or missing terms_version, and
+  auto-live/offer polling wait for acceptance; logout stops timers and
+  live state first, runs authenticated cleanup (presence off, alert
+  shift off, call signals, exact-location clear) before sign-out, then
+  resets per-user state, with local-scope sign-out fallback; pending
+  registration data is bound to its email and cleared after use/logout;
+  profile load errors no longer create a phantom profile; stale GPS
+  (over 2 minutes) cannot go live, request help, or start/refresh an
+  alert shift; accepted matches no longer expire at 30 minutes while
+  open requests still do; blocking a matched driver ends the match;
+  close fallbacks never overwrite a terminal status; presence/live
+  updates are serialized with generation guards and retry; external
+  directions use the other driver's current position only. Medium
+  fixes cover poll error/in-flight handling, incoming-sheet Escape,
+  call/recording double-tap guards, missing profile/vehicle/hidden
+  retries, idempotent app entry, offline-safe refresh, safe storage,
+  volume 0, strict offer amounts (max $1000), update-offer role/status
+  guards, pending-close mutex, trailing chat Seen marks, chat scroll
+  and draft rules, rating double-submit, history sequencing, alert
+  shift generation/in-flight guards, profile vehicle load before save,
+  async user checks, registration help-type requirement, help-flow
+  reset, escaped rating/helps/driver ids, same-origin service-worker
+  notification URLs, input maxlengths, share-trip in-flight/token
+  retention, route-timer reset, and voice-toggle preservation.
+  Browser fixes: map tiles invalidate on scroll/resize/visibility,
+  extra bottom scroll room so content below the map is reachable, a
+  loading splash instead of a login-form flash, Forgot password via
+  Supabase reset email with a generic message, a dismissible
+  location-off toast remembered for the session, browser Back closing
+  the top sheet, a loading skeleton in the sidebar, a Private profile
+  section for email/plate, Escape closing only the top stacked sheet,
+  and history showing "Offer" instead of "agreed offer" on cancelled
+  requests. Offline Help still requires going live first.
