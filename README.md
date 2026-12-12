@@ -242,6 +242,26 @@ Login uses the real RoadMate accounts.
   when dragged away. An invisible 3px halo keeps the tap target
   at 48px.
 
+- **r32 — offer beep silent with pill gone (Noor, Dec 12 17:15
+  AST):** button gone (r30/r31 reached his phone) but offer arrived
+  with no beep. Code audit vs old neardriver: beep oscillator/gain/
+  interval, pointerdown unlock, sound-on default (80% volume) and
+  fresh-offer selection are identical, and the incoming sheet
+  showing proves the offer was not suppressed/ignored and no own
+  request/call was pausing the beep. Remaining silent paths fixed:
+  (1) iOS silent switch mutes WebAudio under the default session —
+  alerts now set `audioSession.type="playback"`, reset to `"auto"`
+  synchronously in `getMicStream` before the first `getUserMedia`
+  so the mic sees the old app's untouched session (r29's fault was
+  playback forcing on the call tap itself); (2) AudioContext left
+  "interrupted"/closed by another call is recreated inside the tap
+  gesture; (3) alert volume persisted at/near 0 no longer makes the
+  chime inaudible (35% floor, 0% reported in diagnostics);
+  (4) returning to the app with an alert pending retries the beep
+  immediately. Settings Test sound uses the same `beep(true)` path
+  and refreshes its diagnostic line after resume settles. Not proven
+  until Noor retests offer beep + call mic on his phone.
+
 - **r31 — Decline removed, Ignore instead (Noor, Dec 12
   17:11–17:13 AST):** Noor's r29 screenshot showed the Offers
   card buttons broken (Accept a narrow oval, Decline a thin
