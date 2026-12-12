@@ -206,3 +206,30 @@ Login uses the real RoadMate accounts.
   guarantee. Cancel/Back now take 1/3 width squeezed left and
   Next: make an offer / Request help take 2/3, same height, labels
   fully visible at 320px. Steps stay separate.
+
+- **r22 — locate-me back, sounds fixed, top band code-side:** locate-me
+  had slid behind the bottom tab in full map because r20's `100lvh`
+  wrap was taller than the visible screen on iOS; the wrap is back to
+  `100dvh` and GO LIVE/locate-me are fixed to the visible viewport
+  above the bottom tab (z650) in home and full map, with a ring state
+  (ink ring when you are in view, grey when dragged away). Sounds:
+  the live tone scheduled notes into a possibly suspended/interrupted
+  AudioContext after an awaited network call and never waited for
+  resume, and WebAudio's default ambient session is muted by the iOS
+  silent switch; now the app requests the `playback` audio session,
+  unlocks on pointerdown/touchend/click and synchronously in the
+  GO LIVE tap, waits for resume before scheduling any tone (live,
+  offer, test), the live tone is louder and respects the Alert sound
+  setting, Test sound always plays, and a blocked tone shows the
+  tap-to-enable-sound pill instead of failing silently. Defaults stay
+  sound on, volume 80%. Top band: manifest now declares
+  `display_override: fullscreen, standalone` with paper theme/
+  background; the translucent-over-map status bar itself still needs
+  the Home Screen icon re-added once (iOS reads
+  `black-translucent` only when the icon is created). Chat Seen tick:
+  the 30s mark-read throttle delayed marking messages that arrived
+  while the chat was already open and RPC errors were swallowed;
+  marking is now immediate on open/new incoming (2s/in-flight guard),
+  local read_at updates on success, an RPC failure logs and toasts
+  once, and the sender's 2s poll re-renders ✓✓ Seen from backend
+  read_at only (no fake Seen).

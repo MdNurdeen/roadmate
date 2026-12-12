@@ -118,25 +118,30 @@ header .wordmark .app-version{font-size:11px;line-height:1.15}
   background:var(--ink);color:var(--lime);letter-spacing:.02em;white-space:nowrap}
 #btn-golive:active{transform:translateX(-50%) scale(.99)}
 #btn-golive .live-dot{width:9px;height:9px;border-radius:50%;background:var(--lime);flex:none}
-#btn-recenter{position:absolute;z-index:500;right:16px;bottom:16px;width:48px;height:48px;border-radius:50%;
-  background:var(--surface);border:1.5px solid var(--line);display:grid;place-items:center;box-shadow:none!important}
+#btn-recenter{position:absolute;z-index:650;right:16px;bottom:16px;width:48px;height:48px;border-radius:50%;
+  background:var(--surface);border:2px solid var(--ink);color:var(--ink);display:grid;place-items:center;box-shadow:none!important}
 #btn-recenter svg{width:22px;height:22px}
+#btn-recenter.away{border-color:#b9c2bb;color:#9aa5a0}
 body.map-full header,body.map-full .home-below{display:none}
 /* Full map goes behind the top edge: html/body paint map-coloured (no
    paper band above the tiles), the wrap is fixed to the physical top
-   with no padding/border/radius, and 100lvh (large viewport, behind
-   Safari's bars) wins over 100dvh where supported. Controls keep
-   safe-area padding below. */
+   with no padding/border/radius, height 100dvh (r22: 100lvh made the
+   wrap taller than the visible screen on iOS and pushed the bottom
+   controls behind the bottom tab). Controls keep safe-area padding. */
 html{background:var(--paper)}
 html.map-full,body.map-full{background:#e8ece4;overscroll-behavior:none}
 body.map-full #map-wrap{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:min(var(--app-w),100%);
-  height:100vh;height:100dvh;height:100lvh;z-index:600;margin:0;padding:0;border:0;border-radius:0}
+  height:100vh;height:100dvh;z-index:600;margin:0;padding:0;border:0;border-radius:0}
 body.map-full #map{position:absolute;inset:0;width:100%;height:100%}
 #map .leaflet-container{width:100%;height:100%;background:#e8ece4}
 #map .leaflet-pane{left:0;top:0;margin:0}
 body.map-full #btn-offers,body.map-full #btn-help{top:calc(16px + env(safe-area-inset-top,0px))}
-body.map-full #btn-golive{bottom:calc(var(--tab-h) + var(--safe-b) + 16px)}
-body.map-full #btn-recenter{bottom:calc(var(--tab-h) + var(--safe-b) + 16px)}
+/* Bottom controls are fixed to the visible viewport (not the map
+   wrap) so they can never slide under the bottom tab (z700) when
+   iOS viewport units disagree with the visible height (r20 100lvh
+   pushed locate-me/GO LIVE behind the tab on Noor's phone). */
+body.map-full #btn-golive{position:fixed;z-index:650;left:50%;bottom:calc(var(--tab-h) + var(--safe-b) + 16px)}
+body.map-full #btn-recenter{position:fixed;z-index:650;right:max(16px,calc(50% - var(--app-w)/2 + 16px));bottom:calc(var(--tab-h) + var(--safe-b) + 16px)}
 body.map-full .leaflet-control-attribution{margin-bottom:calc(var(--tab-h) + var(--safe-b))}
 .home-below{max-width:100%;margin:0 auto;padding:4px 20px calc(var(--tab-h) + 32px + var(--safe-b))}
 .alert-line{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:16px 0;
@@ -1029,7 +1034,7 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r21";
+const APP_VERSION="r22";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 const HALIFAX=[44.6488,-63.5752];
@@ -1498,15 +1503,20 @@ function initMap(){if(map||typeof L==="undefined")return;
   map.attributionControl.setPrefix(false);map.attributionControl.setPosition("bottomleft");
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
     {maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
-  map.on("moveend zoomend",scheduleAutoCenter);
+  map.on("moveend zoomend",()=>{scheduleAutoCenter();updateRecenterState();});
   setMyMarker();
   setTimeout(()=>map.invalidateSize(),80);}
 function setMyMarker(){if(!map||!myPos)return;
   const need=!!activeRequest&&activeRequest.status==="open"&&!iAmHelper;
   if(myMarker){myMarker.setLatLng(myPos);
     if(myMarker._need!==need){myMarker.setIcon(pinIcon("YOU",need,null));myMarker._need=need;}}
-  else{myMarker=L.marker(myPos,{icon:pinIcon("YOU",need,null),zIndexOffset:1000}).addTo(map);myMarker._need=need;}}
-function recenter(){if(map&&myPos)map.setView(myPos,Math.max(map.getZoom(),15));}
+  else{myMarker=L.marker(myPos,{icon:pinIcon("YOU",need,null),zIndexOffset:1000}).addTo(map);myMarker._need=need;}
+  updateRecenterState();}
+function updateRecenterState(){const b=$("#btn-recenter");if(!b)return;
+  const inView=!!(map&&myPos&&map.getBounds().contains(myPos));
+  b.classList.toggle("away",!inView);
+  b.setAttribute("aria-label",inView?"Centre map on me":"Centre map on me (you are off-screen)");}
+function recenter(){if(map&&myPos){map.setView(myPos,Math.max(map.getZoom(),15));updateRecenterState();}}
 $("#btn-recenter").addEventListener("click",recenter);
 function scheduleAutoCenter(){clearTimeout(autoCenterTimer);if(!live)return;
   autoCenterTimer=setTimeout(()=>{if(live&&myPos&&map&&!map.getBounds().contains(myPos))recenter();},4000);}
@@ -1585,21 +1595,38 @@ async function pushPresence(on,force){
     renderLive();return true;
   }catch(e){renderLive();return false;}
   finally{presenceInFlight=false;}}
+let pendingLiveTone=null;
 function primeAudio(){try{
+  /* iOS: WebAudio defaults to the ambient session, which the ring/
+     silent switch mutes. Ask for the playback session (Safari 17+)
+     so offer/live tones are audible like a native app's. */
+  try{if(navigator.audioSession)navigator.audioSession.type="playback";}catch(e){}
   audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
   if(audioCtx.state!=="running")audioCtx.resume().catch(()=>{});
   const o=audioCtx.createOscillator(),g=audioCtx.createGain();
   g.gain.value=0.0001;o.connect(g);g.connect(audioCtx.destination);
   o.start();o.stop(audioCtx.currentTime+.01);}catch(e){}}
-function playLiveTone(on){
+/* Resume and WAIT for it before scheduling notes. Scheduling into a
+   suspended/interrupted context (the old playLiveTone did this after
+   an awaited network call, outside the tap) silently produced no
+   sound on iOS. Returns true only when the context is running. */
+async function ensureAudio(){try{
+  primeAudio();if(!audioCtx)return false;
+  if(audioCtx.state==="running")return true;
+  await Promise.race([audioCtx.resume().catch(()=>{}),
+    new Promise(r=>setTimeout(r,900))]);
+  return audioCtx.state==="running";}catch(e){return false;}}
+async function playLiveTone(on){
   try{if(navigator.vibrate)navigator.vibrate(on?[40]:[20,40,20]);}catch(e){}
-  try{primeAudio();if(!audioCtx)return;
-    const notes=on?[659.25,880]:[880,587.33],t0=audioCtx.currentTime;
-    notes.forEach((f,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=t0+i*.13;
-      o.type="sine";o.frequency.value=f;
-      g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.18,t+.02);
-      g.gain.exponentialRampToValueAtTime(.0001,t+.16);
-      o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+.17);});
+  if(!soundOn)return;
+  if(!await ensureAudio()){pendingLiveTone=on;updateSoundPill();return;}
+  pendingLiveTone=null;updateSoundPill();
+  try{const notes=on?[659.25,880]:[880,587.33],t0=audioCtx.currentTime+.02;
+    notes.forEach((f,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=t0+i*.15;
+      o.type="triangle";o.frequency.value=f;
+      g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.38,t+.02);
+      g.gain.exponentialRampToValueAtTime(.0001,t+.24);
+      o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+.26);});
   }catch(e){}}
 async function syncWakeLock(){
   const want=live&&wakeLockWanted&&document.visibilityState==="visible"&&"wakeLock" in navigator;
@@ -1627,10 +1654,12 @@ async function setLive(on,silent){
 /* Map pill is GO LIVE only (r11): while online it is hidden and going
    offline happens from the bottom-tab sheet, never from the map. */
 $("#btn-golive").addEventListener("click",async()=>{
+  primeAudio();
   if(live)return;
   await setLive(true);
   if(live)closeSheets();});
 $("#btn-sheet-golive").addEventListener("click",async()=>{
+  primeAudio();
   await setLive(!live);
   if(live)closeSheets();else renderLive();});
 
@@ -2623,29 +2652,25 @@ async function mergeDeclinedFromNotification(){
 function updateSoundPill(){
   const el=$("#btn-enable-sound");if(!el)return;
   const blocked=!audioCtx||audioCtx.state!=="running";
-  el.classList.toggle("hidden",!(blocked&&(!!soundTimer||!!ringTimer||!!ringbackTimer)));}
+  el.classList.toggle("hidden",!(blocked&&(!!soundTimer||!!ringTimer||!!ringbackTimer||pendingLiveTone!==null)));}
 function unlockAudio(){
   if(audioCtx&&audioCtx.state==="running")return;
   primeAudio();updateSoundPill();}
-document.addEventListener("pointerdown",unlockAudio);
+["pointerdown","touchend","click"].forEach(ev=>document.addEventListener(ev,unlockAudio,{capture:true,passive:true}));
 $("#btn-enable-sound").addEventListener("click",()=>{
   primeAudio();
   const done=()=>{updateSoundPill();
-    if(audioCtx&&audioCtx.state==="running"){if(soundTimer)beep();if(ringTimer)ringBeep();if(ringbackTimer)ringbackTone();}};
+    if(audioCtx&&audioCtx.state==="running"){if(soundTimer)beep();if(ringTimer)ringBeep();if(ringbackTimer)ringbackTone();
+      if(pendingLiveTone!==null){const on=pendingLiveTone;pendingLiveTone=null;playLiveTone(on);}}};
   if(audioCtx&&audioCtx.state!=="running"&&audioCtx.resume){
     const pr=audioCtx.resume();if(pr&&pr.then)pr.then(done).catch(done);else done();
   }else done();});
-function beep(){
+async function beep(force){
   try{if(navigator.vibrate)navigator.vibrate([250,100,250]);}catch(e){}
-  if(!soundOn)return;
+  if(!soundOn&&!force)return;
   try{
-    unlockAudio();if(!audioCtx){updateSoundPill();return;}
-    if(audioCtx.state!=="running"){
-      updateSoundPill();
-      const pr=audioCtx.resume();
-      if(pr&&pr.then)pr.then(()=>{updateSoundPill();
-        if(audioCtx.state==="running")beep();}).catch(updateSoundPill);
-      return;}
+    if(!await ensureAudio()){updateSoundPill();return;}
+    updateSoundPill();
     const t0=audioCtx.currentTime+.02;
     [784,988,1319].forEach((f,i)=>{
       const o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=t0+i*.16;
@@ -3011,24 +3036,40 @@ function renderChat(){
   list.innerHTML=msgs.length?msgs.map(m=>chatMsgHtml(m,m.id===lastMine)).join("")
     :`<div class="chat-empty"><p><strong>No messages yet.</strong></p><p>Say hello, confirm where to meet, and keep it in the app.</p></div>`;
   if(nearBottom||chatOpen)list.scrollTop=list.scrollHeight;}
-let lastReadRpcAt=0;
+let lastReadRpcAt=0,readRpcInFlight=false,readRpcErrorShownFor=null;
+const isChatOpen=()=>chatOpen||openSheetId==="sheet-chat";
 function markChatRead(){
   if(!activeRequest)return;
   const times=[...chatMsgs.values()].map(m=>m.created_at).sort();
   try{localStorage.setItem("rdm_chat_read_"+activeRequest.id,
     times.length?times[times.length-1]:new Date().toISOString());}catch(e){}
   /* Tell the backend I have seen the other driver's messages, so their
-     receipt flips to Seen. Needs supabase-v24-read-receipts.sql; until
-     that is applied the RPC errors and we stay silent (no fake Seen),
-     retrying at most every 30s. */
+     receipt flips to Seen (backend: messages.read_at +
+     mark_messages_read(p_request), supabase-v24). r22 fix: the old
+     30s throttle meant a message arriving while the chat was already
+     open (or a chat opened within 30s of the last mark) was not
+     marked for up to 30s, and RPC errors were swallowed silently.
+     Now: mark immediately on open and on each new incoming message
+     while open (in-flight + 2s guard only), update local read_at on
+     success, and surface an RPC failure once instead of hiding it.
+     No fake Seen: the sender's tick still needs backend read_at. */
   const now=Date.now();
-  if(!sb||!user||now-lastReadRpcAt<30000)return;
+  if(!sb||!user||readRpcInFlight||now-lastReadRpcAt<2000)return;
   const hasUnreadIncoming=[...chatMsgs.values()].some(m=>m.sender_id!==user.id&&!m.read_at);
   if(!hasUnreadIncoming&&lastReadRpcAt)return;
-  lastReadRpcAt=now;
-  sb.rpc("mark_messages_read",{p_request:activeRequest.id}).then(({error})=>{
-    if(error)lastReadRpcAt=now; /* back off; local read state still works */
-  }).catch(()=>{});}
+  lastReadRpcAt=now;readRpcInFlight=true;
+  const reqId=activeRequest.id;
+  sb.rpc("mark_messages_read",{p_request:reqId}).then(({error})=>{
+    readRpcInFlight=false;
+    if(error){
+      console.warn("mark_messages_read failed:",error.message||error);
+      if(readRpcErrorShownFor!==reqId){readRpcErrorShownFor=reqId;
+        toast("Seen receipts could not update. Your messages still work.");}
+      return;}
+    const at=new Date().toISOString();
+    chatMsgs.forEach(m=>{if(m.sender_id!==user.id&&!m.read_at)m.read_at=at;});
+  }).catch(e=>{readRpcInFlight=false;
+    console.warn("mark_messages_read failed:",e&&e.message||e);});}
 function syncChatHeader(){
   const ch=$("#chat-header-profile");if(!ch)return;
   const p=otherProfile||{first_name:"Driver"};
@@ -3039,7 +3080,7 @@ function openChat(){
   if(!activeRequest||activeRequest.status!=="accepted"){
     toast("Chat opens after a driver accepts.");return;}
   syncChatHeader();unread=0;updateUnreadBadge();
-  openSheet("sheet-chat");chatOpen=true;renderChat();markChatRead();pollMessages();
+  openSheet("sheet-chat");chatOpen=true;renderChat();markChatRead();pollMessages().then(()=>{if(isChatOpen())markChatRead();});
   setTimeout(()=>{const i=$("#chat-input");if(i&&window.innerWidth>700)i.focus();},80);}
 function closeChat(){chatOpen=false;closeSheets();}
 $("#btn-close-chat").addEventListener("click",closeChat);
@@ -3053,7 +3094,7 @@ async function sendChatForRequest(requestId,text,opts){
       :"Your message could not be sent. Check your connection and try again.");
     return false;}
   if(activeRequest&&activeRequest.id===requestId){
-    chatMsgs.set(data.id,data);renderChat();if(chatOpen)markChatRead();pollMessages();}
+    chatMsgs.set(data.id,data);renderChat();if(isChatOpen())markChatRead();pollMessages();}
   return true;}
 async function sendChat(text,opts){
   if(!activeRequest||activeRequest.status!=="accepted"||!text)return false;
@@ -3082,11 +3123,11 @@ async function pollMessages(){
       if((prev.read_at||null)!==(m.read_at||null)){chatMsgs.set(m.id,m);changed=true;}
       return;}
     chatMsgs.set(m.id,m);changed=true;
-    if(m.sender_id!==user.id&&!chatOpen&&!countedUnread.has(m.id)
+    if(m.sender_id!==user.id&&!isChatOpen()&&!countedUnread.has(m.id)
        &&(!readAt||String(m.created_at)>String(readAt))){
       countedUnread.add(m.id);unread++;}});
   if(changed)renderChat();
-  if(chatOpen){unread=0;markChatRead();}
+  if(isChatOpen()){unread=0;markChatRead();}
   updateUnreadBadge();}
 function startChatPolling(){
   if(!activeRequest||activeRequest.status!=="accepted")return;
@@ -3710,8 +3751,8 @@ function renderAppSettings(){
     body.querySelector("#alert-volume-label").textContent=alertVolume+"%";});
   vol.addEventListener("change",()=>{if(soundOn){primeAudio();beep();}});
   body.querySelector("[data-set-sound-test]").addEventListener("click",()=>{
-    if(!soundOn){toast("Alert sound is off. Turn it on above first.");return;}
-    primeAudio();beep();});
+    primeAudio();beep(true);
+    if(!soundOn)toast("That was a test. Alert sound is still off above.");});
   body.querySelector("[data-open-profile]").addEventListener("click",openProfile);
   if(sheet&&keepScroll)sheet.scrollTop=keepScroll;}
 function openAppSettings(){renderAppSettings();openSheet("sheet-settings");}
