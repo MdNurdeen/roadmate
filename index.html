@@ -19,7 +19,7 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+body{overflow-x:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   background:var(--paper);color:var(--ink);font-size:16px;line-height:1.45;
   padding-bottom:calc(var(--tab-h) + var(--safe-b))}
 body.no-tab{padding-bottom:var(--safe-b)}
@@ -32,16 +32,18 @@ h1{font-size:28px;font-weight:800;letter-spacing:-.02em;margin:0}
 h2{font-size:22px;font-weight:800;letter-spacing:-.01em;margin:0}
 .small{font-size:14px;color:var(--muted)}
 .caption{font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.wordmark{font-size:20px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:baseline;gap:6px}
+.wordmark{font-size:20px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:6px;min-width:0}
+.wordmark .brand-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.wordmark .app-version{flex:none}
 .wordmark .dot{width:8px;height:8px;border-radius:50%;background:var(--lime);align-self:center;flex:none}
 .app-version{font-size:12px;font-weight:600;color:var(--faint)}
 /* buttons: one flat family, no glow, no shadow, ever */
-.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:54px;
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:54px;min-width:0;text-align:center;line-height:1.2;
   border-radius:999px;background:var(--ink);color:var(--lime);font-size:15.5px;font-weight:700;padding:0 20px}
 .btn.lime{background:var(--lime);color:var(--ink)}
 .btn.secondary{background:var(--surface);color:var(--ink);border:1.5px solid var(--line)}
 .btn.destructive{background:var(--surface);color:var(--red);border:1.5px solid var(--red)}
-.btn-row{display:flex;gap:12px}.btn-row .btn{flex:1}
+.btn-row{display:flex;gap:12px}.btn-row .btn{flex:1 1 0;min-width:0;padding:0 12px}
 .quiet{display:flex;align-items:center;justify-content:center;min-height:48px;width:100%;
   color:var(--lime-ink);font-weight:700;font-size:15px}
 .icon-btn{width:48px;height:48px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--ink)}
@@ -78,14 +80,16 @@ h2{font-size:22px;font-weight:800;letter-spacing:-.01em;margin:0}
 .terms-check a{color:var(--lime-ink);font-weight:700}
 .sticky-actions{position:sticky;bottom:calc(12px + var(--safe-b));margin-top:24px}
 /* header + home */
-header{position:relative;z-index:600;display:flex;align-items:center;gap:4px;
-  padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;background:var(--paper)}
-header .wordmark{margin-right:auto;padding-left:4px}
-#btn-help{height:48px;padding:0 16px;border-radius:999px;background:var(--ink);color:var(--lime);
-  font-weight:700;font-size:15px;flex:none}
-#btn-avatar{width:48px;height:48px;flex:none;border-radius:50%;background:var(--ink-2);color:var(--lime);
+header{position:relative;z-index:600;display:flex;align-items:center;gap:6px;width:100%;max-width:100vw;
+  padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px;background:var(--paper)}
+header .icon-btn{width:44px;height:44px}
+header .wordmark{flex:1 1 auto;margin-right:auto;padding-left:2px;gap:4px;font-size:clamp(16px,4.6vw,20px)}
+#btn-help{height:44px;padding:0 12px;border-radius:999px;background:var(--ink);color:var(--lime);
+  font-weight:700;font-size:14.5px;flex:none;white-space:nowrap}
+#btn-avatar{width:44px;height:44px;flex:none;border-radius:50%;background:var(--ink-2);color:var(--lime);
   font-weight:800;font-size:18px;display:grid;place-items:center;overflow:hidden}
 #btn-avatar img{width:100%;height:100%;object-fit:cover}
+@media (max-width:479px){header #btn-refresh{display:none}}
 #map-wrap{position:relative;height:55dvh;min-height:340px;background:#e8ece4}
 #map{position:absolute;inset:0;z-index:1}
 .leaflet-tile-pane{filter:saturate(.55) brightness(1.06) contrast(.94)}
@@ -110,7 +114,8 @@ header .wordmark{margin-right:auto;padding-left:4px}
 body.map-full header,body.map-full .home-below{display:none}
 body.map-full #map-wrap{height:calc(100dvh - var(--tab-h) - var(--safe-b))}
 body.map-full #btn-help-float{display:flex}
-#btn-help-float{display:none;position:fixed;z-index:650;right:16px;
+body.map-full #btn-recenter{bottom:80px}
+#btn-help-float{display:none;position:fixed;z-index:650;right:12px;max-width:calc(100vw - 24px);white-space:nowrap;
   bottom:calc(var(--tab-h) + var(--safe-b) + 16px);height:52px;padding:0 20px;border-radius:999px;
   background:var(--ink);color:var(--lime);font-weight:700;align-items:center;
   box-shadow:0 2px 10px rgba(16,22,19,.25)!important}
@@ -162,6 +167,7 @@ body.map-full #btn-help-float{display:flex}
   box-shadow:0 -8px 32px rgba(16,22,19,.18)}
 .sheet.open{transform:none}
 .sheet .grab{width:44px;height:5px;border-radius:999px;background:var(--line);margin:0 auto 14px}
+.sheet-head>div{min-width:0}
 .sheet-head{display:flex;align-items:flex-start;gap:12px;padding-right:52px;position:relative;margin-bottom:6px}
 .sheet-head .icon-btn{position:absolute;right:-8px;top:-10px}
 .sheet .lead{color:var(--muted);margin:0 0 16px;font-size:15px}
@@ -188,12 +194,12 @@ body.map-full #btn-help-float{display:flex}
   display:grid;place-items:center;font-weight:800;font-size:22px;overflow:hidden;flex:none}
 .avatar img{width:100%;height:100%;object-fit:cover}
 .segmented{display:flex;background:var(--paper);border:1.5px solid var(--line);border-radius:999px;padding:4px;gap:4px;margin:12px 0 4px}
-.segmented button{flex:1;min-height:48px;padding:6px 4px;border-radius:999px;font-weight:700;font-size:14px;color:var(--muted)}
+.segmented button{flex:1 1 0;min-width:0;min-height:48px;padding:6px 4px;line-height:1.2;border-radius:999px;font-weight:700;font-size:14px;color:var(--muted)}
 .segmented button.sel{background:var(--ink);color:var(--lime)}
 .driver-row{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 0;border-bottom:1px solid var(--line)}
 .driver-row:last-child{border-bottom:0}
 .driver-row .grow{flex:1;min-width:0}
-.driver-row .dist{font-weight:800;font-variant-numeric:tabular-nums}
+.driver-row .dist{flex:none;font-weight:800;font-variant-numeric:tabular-nums}
 .live-pill{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--lime-soft);
   color:var(--lime-ink);font-size:12px;font-weight:800;vertical-align:2px}
 .empty{padding:24px 0 8px;color:var(--muted);font-size:15px}
@@ -201,6 +207,7 @@ body.map-full #btn-help-float{display:flex}
 .terms-body{font-size:16px;line-height:1.55}
 .terms-body h3{font-size:17px;margin:22px 0 6px}
 .terms-body p{margin:0 0 10px;color:#2c3833}
+body.map-full .toast{bottom:calc(var(--tab-h) + var(--safe-b) + 146px)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);z-index:900;max-width:min(92vw,480px);
   bottom:calc(var(--tab-h) + var(--safe-b) + 18px);background:var(--ink);color:#fff;
   padding:13px 18px;border-radius:999px;font-size:15px;font-weight:600;text-align:center;
@@ -209,7 +216,7 @@ body.map-full #btn-help-float{display:flex}
 .offer-card{border:1.5px solid var(--line);border-radius:16px;padding:16px;margin:0 0 14px;background:var(--surface)}
 .offer-main{display:flex;gap:14px;align-items:flex-start}
 .offer-text{flex:1;min-width:0}
-.offer-name{font-weight:700;font-size:17px;line-height:1.3}
+.offer-name{overflow-wrap:anywhere;font-weight:700;font-size:17px;line-height:1.3}
 .offer-help{font-weight:600;margin-top:2px}
 .offer-distance{color:var(--muted);font-size:14px;margin-top:2px;font-variant-numeric:tabular-nums}
 .offer-note{color:var(--muted);font-size:14px;margin-top:6px}
@@ -222,10 +229,12 @@ body.map-full #btn-help-float{display:flex}
 #sheet-incoming{background:var(--ink);color:#fff}
 #sheet-incoming .lead{color:rgba(255,255,255,.78)}
 .incoming-main{display:flex;gap:16px;align-items:center;margin:6px 0 4px}
+.incoming-main>div{min-width:0;overflow-wrap:anywhere}
 .incoming-amount{font-size:34px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.15}
 .incoming-actions{display:flex;gap:12px;margin-top:18px}
 .incoming-actions .btn{flex:1;height:54px}
 #sheet-incoming .quiet{color:#fff}
+body.map-full #btn-enable-sound{bottom:calc(var(--tab-h) + var(--safe-b) + 146px)}
 #btn-enable-sound{position:fixed;left:50%;transform:translateX(-50%);z-index:850;
   bottom:calc(var(--tab-h) + var(--safe-b) + 18px);height:52px;padding:0 22px;border-radius:999px;
   background:var(--ink);color:var(--lime);font-weight:800;font-size:15px;
@@ -243,6 +252,7 @@ body.map-full #btn-help-float{display:flex}
 .alert-points .pt-icon{width:44px;height:44px;flex:none;border-radius:50%;background:var(--surface);
   display:grid;place-items:center;color:var(--lime-ink)}
 .alert-points .pt-icon svg{width:21px;height:21px}
+.alert-points li>span:last-child{min-width:0}
 .alert-points strong{display:block}
 .alert-points .pt-sub{display:block;color:#43524b;font-size:14.5px;margin-top:2px}
 .alert-actions{display:grid;gap:12px;margin-top:6px}
@@ -271,6 +281,7 @@ body.map-full #btn-help-float{display:flex}
 .amount-chips{display:flex;gap:12px;margin-top:18px}.amount-chips button{flex:1;height:52px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font-weight:800}
 .amount-chips button.sel{background:var(--lime);color:var(--ink)}
 .summary-pill{display:inline-block;background:var(--lime-soft);color:var(--lime-ink);font-weight:800;border-radius:999px;padding:8px 14px}
+.emergency-line>span{min-width:0}
 .emergency-line{display:flex;gap:14px;align-items:center;background:var(--paper);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;margin:16px 0;font-size:14.5px}
 .emergency-line a{margin-left:auto;flex:none;color:var(--red);font-weight:800;text-decoration:none;min-height:48px;display:flex;align-items:center}
 .active-card{border:1.5px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
@@ -279,15 +290,16 @@ body.map-full #btn-help-float{display:flex}
 .active-actions .wide{grid-column:1/-1}
 .update-card{background:var(--ink);color:#fff;border-radius:16px;padding:18px;margin-top:14px;text-align:center}
 .update-card .offer-amount{font-size:36px}.update-card .offer-amount input{width:120px}
-#nav-banner{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:760;background:var(--ink);color:#fff;border-radius:20px;padding:16px 18px;display:flex;gap:16px;align-items:center;box-shadow:0 8px 28px rgba(16,22,19,.28)}
+#nav-banner{position:fixed;left:12px;right:12px;top:calc(72px + env(safe-area-inset-top,0px));z-index:760;background:var(--ink);color:#fff;border-radius:20px;padding:16px 18px;display:flex;gap:16px;align-items:center;box-shadow:0 8px 28px rgba(16,22,19,.28)}
 #nav-banner .arrow{font-size:38px;line-height:1;color:var(--lime);flex:none;width:48px;text-align:center}
-#nav-banner .grow{flex:1;min-width:0}#nav-banner strong{font-size:19px;line-height:1.25;display:block}
+#nav-banner .grow{flex:1;min-width:0;overflow-wrap:anywhere}#nav-banner strong{font-size:19px;line-height:1.25;display:block}
 #nav-banner .small{color:rgba(255,255,255,.76)}
 #nav-banner .icon-btn{color:#fff}
 .steps{margin:14px 0 0;padding-left:22px;color:var(--muted)}.steps li{margin:7px 0}
 .stars{display:flex;justify-content:center;gap:6px;margin:20px 0}
 .stars button{width:56px;height:56px;font-size:40px;line-height:1;color:var(--line)}
 .stars button.sel{color:var(--lime-ink)}
+.hist-row .chev{flex:none}
 .hist-row{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 0;border-bottom:1px solid var(--line)}
 .chat-msg{max-width:82%;padding:11px 14px;border-radius:16px;margin:8px 0;white-space:pre-wrap;word-break:break-word}
 .chat-msg.me{margin-left:auto;background:var(--lime-soft);border-bottom-right-radius:5px}
@@ -304,7 +316,7 @@ body.map-full #btn-help-float{display:flex}
 .chat-head{display:flex;align-items:center;gap:12px;padding:4px 0 14px;border-bottom:1px solid var(--line)}
 .chat-head-main{display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left;padding:0}
 .chat-head-main .avatar{width:48px;height:48px;font-size:19px}
-.chat-head-name{font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-head-name{display:block;font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #chat-list{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 2px;display:flex;flex-direction:column}
 .chat-row{display:flex;flex-direction:column;margin:4px 0}
 .chat-row.me{align-items:flex-end}.chat-row.them{align-items:flex-start}
@@ -317,7 +329,10 @@ body.map-full #btn-help-float{display:flex}
 .chat-input-row input:focus{border-color:var(--ink)}
 #btn-chat-send{height:54px;padding:0 22px;border-radius:999px;background:var(--ink);color:var(--lime);font-weight:800;flex:none}
 .unread-badge{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:var(--red);color:#fff;font-size:12px;font-weight:800;margin-left:8px;vertical-align:2px}
-.call-sheet{background:var(--ink);color:#fff;text-align:center;align-items:center;justify-content:center;overflow-y:auto}
+.call-sheet{background:var(--ink);color:#fff;text-align:center;align-items:center;justify-content:flex-start;overflow-y:auto}
+.call-sheet>*{flex:none;max-width:100%}
+.call-sheet .caption{margin-top:auto}
+.call-sheet .call-note{margin-bottom:auto}
 .call-sheet .caption{color:rgba(255,255,255,.66)}
 .call-avatar{margin:26px 0 18px}
 .call-avatar .avatar{width:112px;height:112px;font-size:46px;margin:0 auto}
@@ -365,6 +380,7 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
 .profile-top .avatar{width:72px;height:72px;font-size:28px}
 .profile-email{color:var(--muted);font-size:14px;word-break:break-all}
 .photo-edit{display:flex;align-items:center;gap:16px;margin:6px 0 18px}
+.photo-edit>div:last-child{min-width:0}
 .photo-edit .avatar{width:72px;height:72px;font-size:28px}
 .chip-grid{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 16px}
 .chip{min-height:48px;padding:10px 16px;border-radius:999px;background:var(--surface);border:1.5px solid var(--line);font-weight:700}
@@ -385,7 +401,7 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
 
 <!-- ===== Auth (Phase 0) ===== -->
 <section id="view-auth">
-  <div class="wordmark">RoadMate<span class="dot" aria-hidden="true"></span><span class="app-version"></span></div>
+  <div class="wordmark"><span class="brand-name">RoadMate</span><span class="dot" aria-hidden="true"></span><span class="app-version"></span></div>
 
   <div id="auth-login">
     <h1>Welcome back</h1>
@@ -442,7 +458,7 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
   <header>
     <button class="icon-btn" id="btn-menu" type="button" aria-label="Open menu">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-    <div class="wordmark">RoadMate<span class="dot" aria-hidden="true"></span><span class="app-version"></span></div>
+    <div class="wordmark"><span class="brand-name">RoadMate</span><span class="dot" aria-hidden="true"></span><span class="app-version"></span></div>
     <button class="icon-btn" id="btn-refresh" type="button" aria-label="Refresh RoadMate">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v4h-4"/></svg></button>
     <button id="btn-help" type="button">I need help</button>
@@ -745,7 +761,7 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
 
 <!-- trip-share viewer, no account (Phase 3) -->
 <section id="view-trip" class="hidden">
-  <div class="wordmark">RoadMate<span class="dot" aria-hidden="true"></span><span class="app-version"></span></div>
+  <div class="wordmark"><span class="brand-name">RoadMate</span><span class="dot" aria-hidden="true"></span><span class="app-version"></span></div>
   <h1 id="trip-title" style="margin-top:28px">Loading trip…</h1>
   <p class="small" id="trip-sub">This link shows one driver's live location during an accepted help request.</p>
   <div id="trip-map" class="hidden" aria-label="Shared trip map"></div>
@@ -810,7 +826,7 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
 <!-- drawer -->
 <aside id="drawer" aria-hidden="true" aria-label="Menu">
   <div class="drawer-head">
-    <div class="wordmark">RoadMate<span class="dot" aria-hidden="true"></span><span class="app-version"></span></div>
+    <div class="wordmark"><span class="brand-name">RoadMate</span><span class="dot" aria-hidden="true"></span><span class="app-version"></span></div>
     <div class="avatar" id="drawer-avatar" style="margin-top:16px">?</div>
     <div class="drawer-name" id="drawer-name">Driver</div>
     <div class="drawer-email" id="drawer-email"></div>
@@ -821,13 +837,13 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 "use strict";
-/* RoadMate redesign r4 — Phase 0 shell/auth + Phase 1 home/map/pin
+/* RoadMate redesign r5 — Phase 0 shell/auth + Phase 1 home/map/pin
    + Phase 2 offers/alert shift + Phase 3 request/matched/directions/share/rating/history
    + Phase 4 chat/voice call (same TURN) + Phase 5 settings/profile/polish.
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r4";
+const APP_VERSION="r5";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 const HALIFAX=[44.6488,-63.5752];
@@ -1323,8 +1339,9 @@ function renderLive(){
   tab.classList.toggle("matched",matched);
   $("#btn-avatar").classList.toggle("need",finding&&!iAmHelper);
   const helpBtn=$("#btn-help"),helpFloat=$("#btn-help-float");
-  [helpBtn,helpFloat].forEach(b=>{if(!b)return;b.classList.toggle("finding",finding);b.classList.toggle("matched",matched);
-    b.textContent=finding?"Finding helper…":matched?(iAmHelper?"Helping now":"Help is on the way"):"I need help";});
+  [helpBtn,helpFloat].forEach(b=>{if(!b)return;b.classList.toggle("finding",finding);b.classList.toggle("matched",matched);});
+  if(helpBtn)helpBtn.textContent=finding?"Finding…":matched?(iAmHelper?"Helping now":"Help coming"):"I need help";
+  if(helpFloat)helpFloat.textContent=finding?"Finding helper…":matched?(iAmHelper?"Helping now":"Help is on the way"):"I need help";
   $("#tab-title").textContent=finding?"Finding helper…":matched?(iAmHelper?"Helping now":"Help is on the way")
     :live?(fresh?"You're online":"You're online · reconnecting"):"You're offline";
   $("#tab-sub").textContent=finding?"Tap to see your request"
@@ -1452,7 +1469,7 @@ function openDriverCard(p,opts){if(!p)return;opts=opts||{};
   const matched=!!opts.matched;
   $("#driver-body").innerHTML=
     `<div style="display:flex;gap:16px;align-items:center">${avatarHtml(p)}
-       <div><strong>${esc(p.first_name||"Driver")}</strong> <span class="live-pill">${matched?"Accepted":"Live"}</span>
+       <div style="min-width:0;overflow-wrap:anywhere"><strong>${esc(p.first_name||"Driver")}</strong> <span class="live-pill">${matched?"Accepted":"Live"}</span>
        <div class="small">${esc(p.platform||"")}</div>
        <div class="small">★ ${p.rating||"New"} · ${p.helps_given||0} helps given</div></div></div>
      <p style="margin:18px 0 4px"><strong>Can help with</strong></p>
@@ -1784,7 +1801,7 @@ function renderActive(){
     el.innerHTML=`<div class="active-card">
       <button type="button" id="matched-driver" style="display:flex;gap:16px;align-items:center;width:100%;text-align:left;padding:0">
         ${avatarHtml(otherProfile||{first_name:name})}
-        <span><strong style="font-size:18px">${esc(name)}</strong> <span class="live-pill">Accepted</span>
+        <span style="min-width:0;overflow-wrap:anywhere"><strong style="font-size:18px">${esc(name)}</strong> <span class="live-pill">Accepted</span>
         <span class="small" style="display:block">★ ${(otherProfile&&otherProfile.rating)||"New"} · ${(otherProfile&&otherProfile.helps_given)||0} helps given</span>
         ${matchedVehicle&&vehicleText(matchedVehicle)?`<span class="small" style="display:block">Vehicle: ${esc(vehicleText(matchedVehicle))}</span>`:""}</span></button>
       ${r.note?`<p style="margin:14px 0 0">“${esc(r.note)}”</p>`:""}

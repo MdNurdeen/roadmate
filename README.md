@@ -10,7 +10,7 @@ push — no backend migration, no new secrets (public anon key only).
 
 ## Version
 
-Redesign builds use their own series: r1, r2, r3, **r4**, …
+Redesign builds use their own series: r1, r2, r3, r4, **r5**, …
 Version label beside the RoadMate name matches the build; service-worker
 cache is `roadmate-design-rN`, isolated from the live app.
 
@@ -78,3 +78,5 @@ only after a match. Declining is silent.
 
 Any static server, e.g. `python3 -m http.server` in this folder.
 Login uses the real RoadMate accounts.
+
+- **r5 — phone-width QA fix:** header rebuilt so the profile avatar can never be pushed out of view (flexible wordmark, uniform 44px header row, refresh icon in header only where it fits — always in the drawer, shorter header status labels); full-screen map stacks locate-me above the floating "I need help" pill with clear spacing; directions banner sits below the Offers/GO LIVE pills; toasts and the enable-sound pill clear the map stack; button/segmented/text overflow guards across sheets, offers, chat, call, settings, profile and history.

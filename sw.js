@@ -1,8 +1,8 @@
-// RoadMate redesign service worker (r4).
+// RoadMate redesign service worker (r5).
 // Isolated cache series "roadmate-design-*" so the redesign can never
 // poison the live app's cache or update checks, and vice versa.
 // Shell files are network-first; live data always comes from network.
-const CACHE = "roadmate-design-r4";
+const CACHE = "roadmate-design-r5";
 const SHELL = ["./", "./index.html", "./manifest.json", "./icon.svg"];
 
 async function fetchNoStore(url) {
