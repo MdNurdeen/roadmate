@@ -7,7 +7,8 @@
 <title>RoadMate — Drivers Helping Drivers</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" href="favicon.png" sizes="64x64" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 :root{
@@ -185,14 +186,47 @@ body.map-full #btn-home-tab{visibility:visible;pointer-events:auto}
 .row .chev{color:var(--faint);font-size:20px;flex:none}
 .row .badge{min-width:26px;height:26px;padding:0 7px;border-radius:999px;background:var(--lime);
   color:var(--ink);display:grid;place-items:center;font-size:13px;font-weight:800}
-#drawer{position:fixed;top:0;bottom:0;left:0;z-index:820;width:min(320px,86vw);background:var(--surface);
+#drawer{position:fixed;top:0;bottom:0;left:0;z-index:820;width:min(320px,86vw);background:var(--paper);
   transform:translateX(-105%);transition:transform .26s ease-out;overflow-y:auto;
-  padding:calc(16px + env(safe-area-inset-top,0px)) 20px calc(20px + var(--safe-b));
+  display:flex;flex-direction:column;padding:0;
   box-shadow:8px 0 32px rgba(16,22,19,.16)}
 #drawer.open{transform:none}
-#drawer .drawer-head{padding:8px 0 18px;border-bottom:1px solid var(--line);margin-bottom:6px}
-#drawer .drawer-name{font-size:20px;font-weight:800;margin-top:10px}
-#drawer .drawer-email{font-size:14px;color:var(--muted);word-break:break-all}
+/* sidebar in the profile-card language: dark hero, lime-soft icon rows */
+#drawer .drawer-hero{background:var(--ink);color:#fff;
+  padding:calc(16px + env(safe-area-inset-top,0px)) 20px 20px}
+#drawer .drawer-hero .wordmark{font-size:16px}
+#drawer .drawer-hero .app-version{color:rgba(255,255,255,.6)}
+#drawer .drawer-who{display:flex;align-items:center;gap:14px;margin-top:18px;min-width:0}
+#drawer .drawer-who .avatar{width:68px;height:68px;font-size:27px;border:3px solid var(--lime);outline:2px solid rgba(182,230,46,.35);outline-offset:2px}
+#drawer .drawer-who>div{min-width:0}
+#drawer .drawer-name{font-size:21px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+#drawer .drawer-email{font-size:13.5px;color:rgba(255,255,255,.72);word-break:break-all;margin-top:2px}
+#drawer .drawer-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#drawer .drawer-meta .meta-pill{display:inline-flex;align-items:center;gap:6px;min-height:34px;
+  padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.1);
+  font-size:13px;font-weight:700;color:#fff}
+#drawer .drawer-meta .meta-pill svg{width:16px;height:16px;color:var(--lime);flex:none}
+#drawer .drawer-meta .meta-pill .live-dot{width:8px;height:8px;border-radius:50%;background:#9aa5a0;flex:none}
+#drawer .drawer-meta .meta-pill.on .live-dot{background:var(--lime)}
+#drawer .drawer-meta .meta-pill.rating{background:var(--lime);color:var(--ink)}
+#drawer .drawer-meta .meta-pill.rating svg{color:var(--ink)}
+#drawer-items{flex:1;display:flex;flex-direction:column;padding:18px 16px calc(16px + var(--safe-b))}
+#drawer .drawer-sec{margin:0 0 16px}
+#drawer .drawer-sec>h3{font-size:12.5px;font-weight:700;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--muted);margin:0 4px 8px}
+#drawer .drawer-card{border:1.5px solid var(--line);border-radius:16px;overflow:hidden;background:var(--surface)}
+#drawer .row{min-height:62px;padding:10px 14px}
+#drawer .row .row-icon{width:42px;height:42px}
+#drawer .row strong{font-size:15.5px}
+#drawer .drawer-logout{margin-top:auto;padding-top:6px}
+#drawer .drawer-logout .row{border:1.5px solid var(--red);border-radius:16px;background:var(--surface)}
+#drawer .drawer-logout .row-icon{background:#fdecec;color:var(--red)}
+#drawer .drawer-logout strong{color:var(--red)}
+#drawer .drawer-logout .chev{color:var(--red)}
+#drawer .drawer-foot{text-align:center;font-size:12.5px;color:var(--faint);padding:14px 0 2px}
+@media (max-width:360px){#drawer .drawer-who{gap:12px}
+  #drawer .drawer-who .avatar{width:60px;height:60px;font-size:24px}
+  #drawer .drawer-name{font-size:19px}}
 .avatar{position:relative;width:56px;height:56px;border-radius:50%;background:var(--ink-2);color:var(--lime);
   display:grid;place-items:center;font-weight:800;font-size:22px;overflow:hidden;flex:none;padding:0}
 .avatar img{position:absolute;inset:0;display:block;width:100%;height:100%;
@@ -880,11 +914,16 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
 
 <!-- drawer -->
 <aside id="drawer" aria-hidden="true" aria-label="Menu">
-  <div class="drawer-head">
+  <div class="drawer-hero">
     <div class="wordmark"><span class="brand-name">RoadMate</span><span class="dot" aria-hidden="true"></span><span class="app-version"></span></div>
-    <div class="avatar" id="drawer-avatar" style="margin-top:16px">?</div>
-    <div class="drawer-name" id="drawer-name">Driver</div>
-    <div class="drawer-email" id="drawer-email"></div>
+    <div class="drawer-who">
+      <div class="avatar" id="drawer-avatar">?</div>
+      <div>
+        <div class="drawer-name" id="drawer-name">Driver</div>
+        <div class="drawer-email" id="drawer-email"></div>
+      </div>
+    </div>
+    <div class="drawer-meta" id="drawer-meta"></div>
   </div>
   <div id="drawer-items"></div>
 </aside>
@@ -898,7 +937,7 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r11";
+const APP_VERSION="r12";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 const HALIFAX=[44.6488,-63.5752];
@@ -1093,18 +1132,32 @@ function renderDrawer(){
   $("#drawer-email").textContent=(user&&user.email)||"";
   const av=$("#drawer-avatar");
   if(validPhoto(profile))av.innerHTML=`<img src="${profile.photo_data}" alt="">`;else av.textContent=name[0].toUpperCase();
+  $("#drawer-meta").innerHTML=
+    `<span class="meta-pill${live?" on":""}"><span class="live-dot" aria-hidden="true"></span>${live?"Live now":"Offline"}</span>
+     <span class="meta-pill rating">${icon("star")}${esc((profile&&profile.rating)||"New")}</span>
+     <span class="meta-pill">${icon("hands")}${esc((profile&&profile.helps_given)||0)} helps given</span>`;
   const items=[
-    ["profile","My profile","Photo, vehicle, what you can help with",openProfile],
-    ["drivers","Drivers near you",live?nearbyRows.length+" live within "+(radiusKm===999?"any distance":radiusKm+" km"):"Go live to see who is near",openNearby],
-    ["offers","Offers",offersReachable()&&visibleOffers().length?visibleOffers().length+" near you right now":"",openOffersPanel,offersReachable()?visibleOffers().length:0],
-    ["history","Help History","",openHistory],
-    ["settings","App Settings","",openAppSettings],
-    ["refresh","Refresh RoadMate","",refreshApp],
-    ["logout","Log out / Switch account","",()=>logout()]];
-  $("#drawer-items").innerHTML=items.map((it,i)=>
+    ["profile","My profile","Photo, vehicle, what you can help with",openProfile,0,"Menu"],
+    ["drivers","Drivers near you",live?nearbyRows.length+" live within "+(radiusKm===999?"any distance":radiusKm+" km"):"Go live to see who is near",openNearby,0,"Menu"],
+    ["offers","Offers",offersReachable()&&visibleOffers().length?visibleOffers().length+" near you right now":"",openOffersPanel,offersReachable()?visibleOffers().length:0,"Menu"],
+    ["history","Help History","",openHistory,0,"Menu"],
+    ["settings","App Settings","",openAppSettings,0,"App"],
+    ["refresh","Refresh RoadMate","Get the newest version",refreshApp,0,"App"],
+    ["logout","Log out / Switch account","",()=>logout(),0,""]];
+  const rowHtml=(it,i)=>
     `<button type="button" class="row" data-drawer="${i}"><span class="row-icon">${icon(it[0])}</span>
      <span class="grow"><strong>${it[1]}</strong>${it[2]?`<span class="row-sub">${esc(it[2])}</span>`:""}</span>
-     ${it[4]?`<span class="badge">${it[4]}</span>`:""}<span class="chev" aria-hidden="true">›</span></button>`).join("");
+     ${it[4]?`<span class="badge">${it[4]}</span>`:""}<span class="chev" aria-hidden="true">›</span></button>`;
+  let drawerHtml="",lastSec=null;
+  items.forEach((it,i)=>{
+    if(it[0]==="logout"){drawerHtml+=`</div></div><div class="drawer-logout">${rowHtml(it,i)}</div>`;return;}
+    if(it[5]!==lastSec){
+      if(lastSec!==null)drawerHtml+="</div></div>";
+      drawerHtml+=`<div class="drawer-sec"><h3>${it[5]}</h3><div class="drawer-card">`;
+      lastSec=it[5];}
+    drawerHtml+=rowHtml(it,i);});
+  drawerHtml+=`<div class="drawer-foot">RoadMate <span class="app-version">${APP_VERSION}</span></div>`;
+  $("#drawer-items").innerHTML=drawerHtml;
   $$("#drawer-items [data-drawer]").forEach(b=>b.addEventListener("click",()=>items[Number(b.dataset.drawer)][3]()));
 }
 $("#btn-avatar").addEventListener("click",openDrawer);

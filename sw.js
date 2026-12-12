@@ -2,8 +2,8 @@
 // Isolated cache series "roadmate-design-*" so the redesign can never
 // poison the live app's cache or update checks, and vice versa.
 // Shell files are network-first; live data always comes from network.
-const CACHE = "roadmate-design-r11";
-const SHELL = ["./", "./index.html", "./manifest.json", "./icon.svg"];
+const CACHE = "roadmate-design-r12";
+const SHELL = ["./", "./index.html", "./manifest.json", "./icon.svg", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./favicon.png"];
 
 async function fetchNoStore(url) {
   return fetch(url, { cache: "no-store", credentials: "same-origin" });
@@ -81,8 +81,8 @@ self.addEventListener("push", (e) => {
     }))).catch(() => {});
   e.waitUntil(Promise.all([pingClients, self.registration.showNotification(data.title, {
     body: data.body,
-    icon: "icon.svg",
-    badge: "icon.svg",
+    icon: "icon-192.png",
+    badge: "icon-192.png",
     tag: data.kind === "call" && data.requestId
       ? "roadmate-call-" + data.requestId
       : data.requestId ? "roadmate-request-" + data.requestId : "roadmate-alert",
