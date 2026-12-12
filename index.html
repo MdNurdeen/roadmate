@@ -3,7 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f7f8f4">
+<meta name="theme-color" id="meta-theme" content="#f7f8f4">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<!-- black-translucent lets the home-screen app draw under the iOS
+     status bar (map to the very top edge); the paper band Noor saw
+     was the default opaque status-bar area. -->
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RoadMate — Drivers Helping Drivers</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -116,7 +122,18 @@ header .wordmark .app-version{font-size:11px;line-height:1.15}
   background:var(--surface);border:1.5px solid var(--line);display:grid;place-items:center;box-shadow:none!important}
 #btn-recenter svg{width:22px;height:22px}
 body.map-full header,body.map-full .home-below{display:none}
-body.map-full #map-wrap{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:min(var(--app-w),100%);height:100dvh;z-index:600;margin:0}
+/* Full map goes behind the top edge: html/body paint map-coloured (no
+   paper band above the tiles), the wrap is fixed to the physical top
+   with no padding/border/radius, and 100lvh (large viewport, behind
+   Safari's bars) wins over 100dvh where supported. Controls keep
+   safe-area padding below. */
+html{background:var(--paper)}
+html.map-full,body.map-full{background:#e8ece4;overscroll-behavior:none}
+body.map-full #map-wrap{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:min(var(--app-w),100%);
+  height:100vh;height:100dvh;height:100lvh;z-index:600;margin:0;padding:0;border:0;border-radius:0}
+body.map-full #map{position:absolute;inset:0;width:100%;height:100%}
+#map .leaflet-container{width:100%;height:100%;background:#e8ece4}
+#map .leaflet-pane{left:0;top:0;margin:0}
 body.map-full #btn-offers,body.map-full #btn-help{top:calc(16px + env(safe-area-inset-top,0px))}
 body.map-full #btn-golive{bottom:calc(var(--tab-h) + var(--safe-b) + 16px)}
 body.map-full #btn-recenter{bottom:calc(var(--tab-h) + var(--safe-b) + 16px)}
@@ -996,7 +1013,7 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r19";
+const APP_VERSION="r20";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 const HALIFAX=[44.6488,-63.5752];
@@ -1439,7 +1456,7 @@ async function logout(){if(loggingOut)return;loggingOut=true;closeSheets();
   updateOfferCounts();renderAlertLine();
   try{localStorage.removeItem("rdm_live");}catch(e){}
   $("#view-home").classList.add("hidden");$("#bottom-tab").classList.add("hidden");
-  document.body.classList.add("no-tab");document.body.classList.remove("map-full");syncHomeTabBtn();
+  document.body.classList.add("no-tab");applyMapFull(false);
   $("#auth-login").classList.remove("hidden");$("#auth-register").classList.add("hidden");
   $("#login-pass").value="";$("#view-auth").classList.remove("hidden");
   loggingOut=false;toast("Logged out.");}
@@ -1479,12 +1496,34 @@ function scheduleAutoCenter(){clearTimeout(autoCenterTimer);if(!live)return;
   autoCenterTimer=setTimeout(()=>{if(live&&myPos&&map&&!map.getBounds().contains(myPos))recenter();},4000);}
 function syncHomeTabBtn(){const b=$("#btn-home-tab");
   if(b)b.disabled=!document.body.classList.contains("map-full");}
+/* One place owns map-full state: body + html class (html paints the
+   area behind the status bar map-coloured) and the theme-color meta
+   (paper normally, map colour in full map so Safari's bar blends
+   with the tiles instead of showing a paper band on top). */
+function applyMapFull(full){
+  document.body.classList.toggle("map-full",full);
+  document.documentElement.classList.toggle("map-full",full);
+  const meta=document.querySelector('meta[name="theme-color"]');
+  if(meta)meta.setAttribute("content",full?"#e8ece4":"#f7f8f4");
+  syncHomeTabBtn();}
+/* Leaflet must re-measure after the wrap jumps to full height, or
+   tiles stop short (grey/cut band at the top). Retry across the
+   iOS toolbar/status-bar settle instead of trusting one 60ms tick. */
+function refreshMapSize(recenterAfter){
+  if(!map)return;
+  const kick=()=>{if(map)map.invalidateSize({animate:false});};
+  requestAnimationFrame(kick);
+  [60,180,400].forEach(ms=>setTimeout(kick,ms));
+  if(recenterAfter)setTimeout(()=>{if(map&&document.body.classList.contains("map-full"))recenter();},180);}
 function exitFullMap(){if(!document.body.classList.contains("map-full"))return;
-  document.body.classList.remove("map-full");syncHomeTabBtn();
-  setTimeout(()=>{if(map)map.invalidateSize();},60);}
-function setFullMap(full){
-  document.body.classList.toggle("map-full",full);syncHomeTabBtn();
-  setTimeout(()=>{if(map){map.invalidateSize();if(full)recenter();}},60);}
+  applyMapFull(false);refreshMapSize(false);}
+function setFullMap(full){applyMapFull(full);refreshMapSize(full);}
+/* Safari bars collapsing/expanding and rotation change the visible
+   height; re-measure so tiles never leave a cut band. */
+let mapResizeTimer=null;
+window.addEventListener("resize",()=>{clearTimeout(mapResizeTimer);
+  mapResizeTimer=setTimeout(()=>refreshMapSize(false),120);});
+window.addEventListener("orientationchange",()=>setTimeout(()=>refreshMapSize(false),250));
 $("#btn-home-tab").addEventListener("click",e=>{e.stopPropagation();
   closeSheets();exitFullMap();window.scrollTo({top:0,behavior:"smooth"});});
 /* Tapping the home map itself opens the full-screen map. A tap is a
@@ -2349,9 +2388,9 @@ function speakNav(text){try{if(!window.speechSynthesis)return;
   const u=new SpeechSynthesisUtterance(text);u.rate=1;speechSynthesis.speak(u);}catch(e){}}
 function startGuidance(){
   if(!activeRequest||activeRequest.status!=="accepted")return;
-  guidanceOn=true;voiceOn=voiceDefaultOn;navDismissed=false;closeSheets();exitFullMap();
-  document.body.classList.add("map-full");syncHomeTabBtn();
-  setTimeout(()=>{if(map){map.invalidateSize();drawOtherMarker();drawRoute();}},60);
+  guidanceOn=true;voiceOn=voiceDefaultOn;navDismissed=false;closeSheets();
+  applyMapFull(true);refreshMapSize(false);
+  setTimeout(()=>{if(map){drawOtherMarker();drawRoute();}},180);
   fetchRoadRoute(true);updateNavBanner();}
 function stopGuidance(){guidanceOn=false;voiceOn=false;spokenNav.clear();arrivedShownFor=null;
   if(window.speechSynthesis)try{speechSynthesis.cancel();}catch(e){}

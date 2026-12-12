@@ -180,3 +180,20 @@ Login uses the real RoadMate accounts.
   chat/matched avatars get the same single lime ring, map pin name
   labels slightly larger, lime-soft text selection and thin
   sheet/drawer/chat scrollbars on desktop.
+
+- **r20 — full-screen map behind the top edge (iOS):** the paper band
+  above the full map was the iOS status-bar/theme area. Added
+  `apple-mobile-web-app-capable` +
+  `apple-mobile-web-app-status-bar-style: black-translucent` (and
+  `mobile-web-app-capable`) so the Home Screen app draws under the
+  status bar; in full map the theme-color meta switches paper →
+  map colour (#e8ece4) and html/body paint map-coloured, both
+  restored on exit/logout. Map wrap is fixed to the physical top
+  with no padding/border/radius, height 100vh → 100dvh → 100lvh
+  (large viewport wins, behind Safari's bars), #map/Leaflet panes
+  inset 0, and Leaflet re-measures on rAF + 60/180/400ms retries and
+  on resize/orientation change so tiles never stop short at the top.
+  Offers/Help/GO LIVE/locate-me keep safe-area padding.
+  Honest limit: in a Safari browser tab the map cannot go behind
+  Safari's own address bar — only the Home Screen app can go behind
+  the status bar to the very top edge.
