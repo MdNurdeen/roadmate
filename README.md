@@ -10,7 +10,7 @@ push — no backend migration, no new secrets (public anon key only).
 
 ## Version
 
-Redesign builds use their own series: r1, r2, **r3**, …
+Redesign builds use their own series: r1, r2, r3, **r4**, …
 Version label beside the RoadMate name matches the build; service-worker
 cache is `roadmate-design-rN`, isolated from the live app.
 
@@ -45,13 +45,26 @@ cache is `roadmate-design-rN`, isolated from the live app.
   Apple/Google Maps secondary, share-trip link + no-account viewer
   (grey dot when stale), rating once per request with pending-rating
   restore, and Help History (Helped / Got help) with read-only chat.
-  Chat + voice call arrive in Phase 4, so that button says so plainly.
-- Phase 4 — Chat and voice call.
-- Phase 5 — Settings, profile, polish, accessibility pass.
+  Chat + voice call landed in Phase 4 (r4).
+- **Phase 4 — Chat + voice call (r4):** full-screen chat (automatic
+  first message, ordered live messages with timestamps, unread badge,
+  recording notices in-thread), matched-only voice call on the same
+  Cloudflare TURN + Supabase signalling (incoming/outgoing/in-call/
+  ended/failed screens, ringtone, ringback, “RoadMate call connected”
+  prompt, timer, mute, tap-to-hear recovery, local-only recording with
+  chat notice and save/share, silent decline, glare/busy/no-answer
+  handling, call push). No phone numbers are shared.
+- **Phase 5 — Settings, profile, polish (r4):** App Settings (navigation
+  app, keep screen on, radius, voice guidance, Alert shift mirror with
+  pause/test, alert sound + volume + test, install help), profile
+  (photo pick/remove with on-device resize, name/platform/vehicle/plate,
+  can-help chips, helps given, blocked drivers with unblock, logged-in
+  email, log out / switch), focus-visible and reduced-motion polish.
+  No map-style options.
 - Phase 6 — Cutover decision (only on Noor's word, after phone proof).
 
-Until their phase lands, Chat + call / App Settings say
-plainly that they arrive in a later phase — no dead taps, nothing fake.
+All redesign phases through Phase 5 are built. Phase 6 is Noor's
+cutover decision after phone proof — no dead taps, nothing fake.
 
 ## Privacy (unchanged)
 
