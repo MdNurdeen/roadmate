@@ -115,3 +115,11 @@ Login uses the real RoadMate accounts.
   honest: receipts read "Sent" only, never a fake "Seen", and the
   mark-read call backs off silently. The existing 2s message poll picks
   up `read_at` changes, so Seen appears live without reopening chat.
+
+- **r16 — install-help buttons removed:** the "Add RoadMate to Home
+  Screen" button is removed from the bottom-tab App Settings sheet
+  (Your account section) and from the My profile actions, along with
+  their help-text elements, click listeners and the now-dead
+  install-prompt helper. Explanatory Home Screen guidance inside the
+  Alert shift / notifications flow stays, since push alerts still need
+  the Home Screen app on iPhone. No other design or behaviour change.

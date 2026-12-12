@@ -855,8 +855,6 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
     <p class="small" style="margin:0">Blocked drivers cannot match or chat with you, and you will not see each other's offers.</p>
     <div id="blocked-list"><div class="empty"><p>Loading blocked drivers…</p></div></div></div>
   <div class="set-actions" id="profile-actions">
-    <button class="btn secondary" id="btn-install-help" type="button">Add RoadMate to Home Screen</button>
-    <p class="small hidden" id="install-text" style="margin:0"></p>
     <button class="btn destructive" id="btn-profile-logout" type="button">Log out</button>
   </div>
 </section>
@@ -965,7 +963,7 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r15";
+const APP_VERSION="r16";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 const HALIFAX=[44.6488,-63.5752];
@@ -1006,7 +1004,7 @@ let chatMsgs=new Map(),countedUnread=new Set(),unread=0,chatTimer=null,chatPolli
 let callState=null,incomingCall=null,lastSignalId=0,callPollTimer=null,callPollFor=null,callPollInFlight=false,callPollBackoffTimer=null;
 let ringTimer=null,ringbackTimer=null,lastCallError="",lastCallContext=null,callOutcomeTimer=null;
 let recState=null,lastRecording=null,recordingStopPromise=null,myVehicle=null,pendingPhoto=undefined,editOffers=new Set();
-let deferredInstallPrompt=null,suppressCallOutcome=false;
+let suppressCallOutcome=false;
 try{const p=JSON.parse(localStorage.getItem("rdm_last_pos")||"null");if(p&&p[0])myPos=p;}catch(e){}
 
 function clearOffersRoute(){
@@ -3578,8 +3576,6 @@ function renderAppSettings(){
     <div class="set-sec"><h3>Your account</h3>
       <div class="set-actions">
         <button type="button" class="btn secondary" data-open-profile>My profile</button>
-        <button type="button" class="btn secondary" data-install-help>Add RoadMate to Home Screen</button>
-        <p class="small hidden" data-install-text style="margin:0"></p>
       </div></div>
     <p class="small" style="margin:22px 0 0;text-align:center">RoadMate ${APP_VERSION} · settings are saved on this phone</p>`;
   body.querySelectorAll("[data-nav-app]").forEach(b=>b.addEventListener("click",()=>{
@@ -3629,12 +3625,10 @@ function renderAppSettings(){
     if(!soundOn){toast("Alert sound is off. Turn it on above first.");return;}
     primeAudio();beep();});
   body.querySelector("[data-open-profile]").addEventListener("click",openProfile);
-  body.querySelector("[data-install-help]").addEventListener("click",e=>
-    showInstallHelp(body.querySelector("[data-install-text]")));
   if(sheet&&keepScroll)sheet.scrollTop=keepScroll;}
 function openAppSettings(){renderAppSettings();openSheet("sheet-settings");}
 
-/* ---------- Phase 5: profile, blocked, install ---------- */
+/* ---------- Phase 5: profile, blocked ---------- */
 async function loadMyVehicle(){
   if(!sb||!user)return;
   try{const {data,error}=await sb.rpc("get_my_vehicle");
@@ -3863,21 +3857,6 @@ async function renderBlockedList(){
     if(error){b.disabled=false;toast("RoadMate could not unblock this driver. Check your connection.");return;}
     await loadHiddenDrivers();renderBlockedList();pollNearby();pollOffers();
     toast("Driver unblocked.");}));}
-window.addEventListener("beforeinstallprompt",e=>{
-  e.preventDefault();deferredInstallPrompt=e;});
-async function showInstallHelp(textEl){
-  if(deferredInstallPrompt){
-    deferredInstallPrompt.prompt();
-    try{await deferredInstallPrompt.userChoice;}catch(e){}
-    deferredInstallPrompt=null;return;}
-  const msg=isStandalone()
-    ?"RoadMate is already on your Home Screen. Alerts can reach you with the app closed when Alert shift is on and notifications are allowed."
-    :isIOS()
-    ?"On iPhone, tap Share, then Add to Home Screen. Open RoadMate from the new icon and allow notifications so Alert shift can reach you with the app closed."
-    :"On Android, tap the browser menu, then Install app or Add to Home Screen. Open RoadMate from the new icon and allow notifications.";
-  if(textEl){textEl.textContent=msg;textEl.classList.remove("hidden");}
-  else toast(msg);}
-$("#btn-install-help").addEventListener("click",()=>showInstallHelp($("#install-text")));
 $("#btn-profile-logout").addEventListener("click",()=>logout());
 
 /* ---------- boot ---------- */
