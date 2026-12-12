@@ -63,6 +63,34 @@ cache is `roadmate-design-rN`, isolated from the live app.
   No map-style options.
 - Phase 6 — Cutover decision (only on Noor's word, after phone proof).
 
+- **r41 — silent audio prime + cancelled helper can re-accept
+  (Noor, Dec 12 17:44/17:48 AST):** Fixes the random beep once after
+  every refresh on the first tap (no offer present): iOS ignores
+  media-element muting/volume, so the r33 "muted" prime of the chime
+  WAV was audible. The prime now plays a generated silent WAV on the
+  same element, then restores the chime source; first tap is silent
+  unless a real unanswered offer alert is pending. Test sound and
+  the urgent offer beep are unchanged; mic untouched, no playback
+  audio-session forcing. Helper who accepted then cancelled: the
+  reopened request stays in their Offers (Accept+Map) so they can
+  re-accept if they change their mind, with the alert suppressed
+  (no beep, no incoming sheet). Needs
+  `supabase-r41-cancelled-helper-can-reaccept.sql` run in Supabase
+  (removes the r35 view exclusion + accept guard; exclusion record
+  kept for history). Before the SQL runs the client fails safe with
+  a clear message and keeps the offer quiet. Push audit: SW
+  notification already `silent:false`, `renotify:true`, per-request
+  tag, vibrate pattern; subscription re-ensured on app return
+  (throttled) as well as on Alert-shift restore. iOS limit: closed
+  app = Apple default notification sound/vibration once per push,
+  never the custom repeating chime (native app only).
+  Post-accept route: same-spot accounts (Noor's two test accounts)
+  no longer hide the connector — other marker offsets ~80 m for
+  display, short very thin black line + "Arrived · same spot"
+  label, fit pads for the active sheet and refits after it settles;
+  helper gets requester exact spot from the accepted row at once,
+  requester gets an interim presence marker/line until the helper's
+  exact row lands; OSRM skipped when same-spot.
 - **r40 — close route control (Noor, Dec 12 17:42 AST):** While an
   explicit Map route preview is showing, a small dark "Close route"
   pill (X, no glow) floats under the Offers pill. Tapping it clears

@@ -1085,7 +1085,7 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r40";
+const APP_VERSION="r41";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 /* r24: safe storage — private-mode/quota errors must never break boot */
@@ -1120,7 +1120,7 @@ let openOffers=[],incomingId=null,offersPollSeq=0,offersLoadError="",ownOpenOffe
 let selectedOfferId=null,selectedOfferExplicit=false,offerMarker=null,offerLine=null,offerDistMarker=null,offerPreviewFor=null,offerFittedKey="";
 let offerRoute=null,offerRouteSeq=0,offerRouteKey="",offerOriginRetryAt=0;
 let activeRequest=null,otherProfile=null,iAmHelper=false;
-let otherPos=null,otherPosAt=0,exactMarker=null,routeLine=null,roadRoute=null,routeSeq=0,lastRouteAt=0,routeInFlight=false;
+let otherPos=null,otherPosAt=0,exactMarker=null,routeLine=null,routeDistMarker=null,roadRoute=null,routeSeq=0,lastRouteAt=0,routeInFlight=false;
 let liveLocTimer=null,liveLocFor=null,lastExactAt=0,lastExactPos=null,matchFittedFor=null,matchedVehicle=null,tripShareToken=null;
 let guidanceOn=false,voiceOn=false,voiceChoiceFor=null,navDismissed=false,spokenNav=new Set(),arrivedShownFor=null;
 let selectedHelp="General help",selectedOffer=20,histTab="helped",histRows={helped:[],got:[]};
@@ -2568,10 +2568,18 @@ async function acceptOffer(id,btn){
     const {data,error}=await sb.rpc("accept_help_request",{p_id:id});
     const row=Array.isArray(data)?data[0]:data;
     if(error||!row){
-      suppressedOffers.delete(id);persistOfferSets();
-      toast(error&&/blocked/i.test(error.message||"")
-        ?"You cannot match with this driver."
-        :"That offer was already taken or expired.");
+      const em=(error&&error.message)||"";
+      if(/excluded/i.test(em)){
+        /* r41 SQL not run yet: server still blocks re-accept after a
+           helper cancel. Fail safe: keep the offer suppressed (no
+           beep/incoming sheet for the canceller) and say so plainly. */
+        suppressedOffers.add(id);persistOfferSets();
+        toast("You cancelled this one before, and re-accepting is not switched on yet. It stays quiet in your Offers.");
+      }else{
+        suppressedOffers.delete(id);persistOfferSets();
+        toast(/blocked/i.test(em)
+          ?"You cannot match with this driver."
+          :"That offer was already taken or expired.");}
       pollOffers();return;}
     suppressedOffers.delete(id);persistOfferSets();
     activeRequest=row;iAmHelper=true;incomingId=null;
@@ -2847,7 +2855,9 @@ function clearActiveLocal(clearServer){
   stopGuidance();renderLive();setMyMarker();}
 /* ---------- Cancel with reason (r35, Noor) ----------
    Helper cancels an accepted request: it REOPENS for other drivers
-   (Finding helper), the canceller is excluded and never re-beeped,
+   (Finding helper); r41 (Noor): it also stays in the canceller's
+   Offers (Accept+Map, suppressed alert only — no beep/incoming
+   sheet) so they can re-accept if they change their mind,
    exact sharing/chat with them stops. Requester cancels: ends for
    both, helper sees the reason. Backend: supabase-r35-*.sql must be
    run first; if the helper RPC is missing we fail safe (match stays,
@@ -2862,7 +2872,7 @@ function openCancelSheet(){
   cancelReasonSel=reasons[0];
   $("#cancel-title").textContent=helper?"Cancel helping?":"Cancel your request?";
   $("#cancel-sub").textContent=helper
-    ?"The request will reopen for other drivers near them. You will not be offered it again."
+    ?"The request will reopen for other drivers near them. It stays in your Offers (quiet, no beeping) in case you change your mind and want to accept it again."
     :"This ends the request for both drivers.";
   $("#cancel-note").value="";
   const render=()=>{$("#cancel-reasons").innerHTML=reasons.map(r=>
@@ -2887,7 +2897,7 @@ async function confirmCancel(){
       if(callState)await sendCallSignal("end",{reason:"helper-cancelled"},callState.id).catch(()=>false);
       if(incomingCall)await sendCallSignal("decline",{reason:"helper-cancelled"},incomingCall.id).catch(()=>false);
       suppressCallOutcome=true;clearActiveLocal(true);closeSheets();suppressCallOutcome=false;
-      toast("Cancelled. The request reopened for other drivers.");
+      toast("Cancelled. The request reopened — it stays quiet in your Offers if you change your mind.");
       pollOffers();return;}
     /* requester: reason RPC, fail-safe fallback to old close */
     const rpc=await sb.rpc("cancel_help_request",{p_id:id,p_reason:reason,p_note:note||null})
@@ -3017,12 +3027,25 @@ async function pollOtherLocation(){
   if(!sb||!user||!activeRequest||activeRequest.status!=="accepted")return;
   const reqId=activeRequest.id;
   try{const {data,error}=await sb.rpc("get_request_locations",{p_request:reqId});
-    if(error||!activeRequest||activeRequest.id!==reqId)return;
-    const row=(data||[]).find(r=>r.driver_id===otherDriverId());
+    if(!activeRequest||activeRequest.id!==reqId)return;
+    const row=!error?(data||[]).find(r=>r.driver_id===otherDriverId()):null;
     if(row&&validLatLng(row.lat,row.lng)){otherPos=[Number(row.lat),Number(row.lng)];
       otherPosAt=new Date(row.updated_at).getTime()||Date.now();}
     else if(iAmHelper&&validLatLng(activeRequest.exact_lat,activeRequest.exact_lng)&&!otherPos){
+      /* helper: requester's exact spot from the accepted row, at once */
       otherPos=[Number(activeRequest.exact_lat),Number(activeRequest.exact_lng)];otherPosAt=0;}
+    else if(!otherPos){
+      /* r41: requester side (or RPC hiccup) — interim marker/line from
+         the helper's live approximate presence until their exact
+         location row lands (seconds). Never leaves a blank map. */
+      const oid=otherDriverId();
+      if(oid){const {data:pres}=await sb.from("presence")
+        .select("approx_lat,approx_lng,updated_at").eq("driver_id",oid)
+        .order("updated_at",{ascending:false}).limit(1);
+        const pr=pres&&pres[0];
+        if(pr&&validLatLng(pr.approx_lat,pr.approx_lng)
+          &&activeRequest&&activeRequest.id===reqId){
+          otherPos=[Number(pr.approx_lat),Number(pr.approx_lng)];otherPosAt=0;}}}
   }catch(e){}
   drawOtherMarker();drawRoute();fetchRoadRoute(false);
   const line=$("#live-loc-line");if(line)line.textContent=liveLocText();
@@ -3032,6 +3055,10 @@ function startLiveLocation(){
   if(liveLocFor===activeRequest.id&&liveLocTimer)return;
   stopLiveLocation(false);liveLocFor=activeRequest.id;
   sendMyExactLocation(true);pollOtherLocation();
+  /* r41: redraw + refit after the active sheet settles, so the
+     route is not fitted under the sheet / stale map size */
+  setTimeout(()=>{if(activeRequest&&activeRequest.status==="accepted"){
+    if(map)map.invalidateSize();drawOtherMarker();drawRoute();fitMatch(true);}},450);
   liveLocTimer=setInterval(()=>{sendMyExactLocation(false);pollOtherLocation();},5000);}
 function stopLiveLocation(clearServer,reqId){
   const id=reqId||liveLocFor||(activeRequest&&activeRequest.id);
@@ -3039,28 +3066,63 @@ function stopLiveLocation(clearServer,reqId){
   otherPos=null;otherPosAt=0;lastExactAt=0;lastExactPos=null;matchFittedFor=null;
   roadRoute=null;routeSeq++;routeInFlight=false;lastRouteAt=0;
   if(map){if(exactMarker){map.removeLayer(exactMarker);exactMarker=null;}
-    if(routeLine){map.removeLayer(routeLine);routeLine=null;}}
+    if(routeLine){map.removeLayer(routeLine);routeLine=null;}
+    if(routeDistMarker){map.removeLayer(routeDistMarker);routeDistMarker=null;}}
   if(clearServer&&sb&&user&&id)
     try{sb.rpc("clear_request_location",{p_request:id}).then(()=>{},()=>{});}catch(e){}}
+/* r41 (Noor, Dec 12 17:49 AST): after accepting, no connector line
+   showed. His two test accounts are at the SAME spot, so the route
+   was zero-length and the other marker sat exactly under YOU —
+   invisible. Same-spot (<60 m) now offsets the other marker ~80 m
+   for display, draws a short visible thin black line to it, and
+   labels it arrived; fit pads for the active sheet. */
+function sameSpot(){return !!(myPos&&otherPos&&distKm(myPos,otherPos)<0.06);}
+function otherDisplayPos(){
+  if(!otherPos)return null;
+  if(!sameSpot())return otherPos;
+  return [otherPos[0]+0.00072,
+    otherPos[1]+0.00072/Math.max(0.3,Math.cos(otherPos[0]*Math.PI/180))];}
+function fitMatch(force){
+  if(!map||!myPos||!otherPos||!activeRequest)return;
+  if(!force&&matchFittedFor===activeRequest.id)return;
+  matchFittedFor=activeRequest.id;
+  const sheet=document.getElementById("sheet-active"),wrap=$("#map-wrap");
+  let bottomPad=72;
+  if(sheet&&wrap&&sheetStack.includes("sheet-active")){
+    const overlap=wrap.getBoundingClientRect().bottom-sheet.getBoundingClientRect().top;
+    if(overlap>0)bottomPad=Math.min(overlap+20,Math.max(72,map.getSize().y*0.5));}
+  try{
+    if(sameSpot())map.setView(myPos,Math.max(map.getZoom(),16));
+    else map.fitBounds(L.latLngBounds([myPos,otherDisplayPos()]).pad(0.18),
+      {maxZoom:16,paddingTopLeft:[56,84],paddingBottomRight:[56,bottomPad]});
+  }catch(e){}}
 function drawOtherMarker(){
   if(!map||!otherPos||!activeRequest||activeRequest.status!=="accepted")return;
   const name=otherProfile?otherProfile.first_name:"Driver";
   const signal=otherPosAt&&Date.now()-otherPosAt>45000?"offline":"online";
-  if(exactMarker){exactMarker.setLatLng(otherPos);
+  const pos=otherDisplayPos();
+  if(exactMarker){exactMarker.setLatLng(pos);
     exactMarker.setIcon(pinIcon(name,false,signal));}
-  else{exactMarker=L.marker(otherPos,{icon:pinIcon(name,false,signal),zIndexOffset:900}).addTo(map);
-    exactMarker.on("click",()=>{if(otherProfile)
+  else{exactMarker=L.marker(pos,{icon:pinIcon(name,false,signal),zIndexOffset:900}).addTo(map);
+    exactMarker.on("click",()=>{if(otherProfile&&activeRequest)
       openDriverCard(otherProfile,{matched:true,requestId:activeRequest.id});});}
-  if(myPos&&matchFittedFor!==activeRequest.id){matchFittedFor=activeRequest.id;
-    try{map.fitBounds(L.latLngBounds([myPos,otherPos]).pad(0.25),{maxZoom:15});}catch(e){}}}
+  fitMatch(false);}
 function drawRoute(){
   if(offerPreviewFor&&activeRequest&&activeRequest.status==="accepted")clearOfferPreview();
   if(!map||!myPos||!otherPos||!activeRequest||activeRequest.status!=="accepted")return;
-  const rr=roadRoute&&roadRoute.reqId===activeRequest.id?roadRoute:null;
-  const latlngs=rr?rr.coords:[myPos,otherPos];
+  const rr=!sameSpot()&&roadRoute&&roadRoute.reqId===activeRequest.id?roadRoute:null;
+  const latlngs=rr?rr.coords:[myPos,otherDisplayPos()];
   /* r38 (Noor): sleek very thin black line only, road route + fallback alike */
   if(routeLine){routeLine.setLatLngs(latlngs);routeLine.setStyle({color:"#101613",weight:2,dashArray:null});}
   else routeLine=L.polyline(latlngs,{color:"#101613",weight:2,opacity:.95,lineCap:"round",lineJoin:"round"}).addTo(map);
+  const km=distKm(myPos,otherPos);
+  const label=sameSpot()?"Arrived · same spot":"~"+km.toFixed(1)+" km";
+  const mid=[(myPos[0]+otherDisplayPos()[0])/2,(myPos[1]+otherDisplayPos()[1])/2];
+  if(routeDistMarker){routeDistMarker.setLatLng(mid);
+    if(routeDistMarker._label!==label){routeDistMarker.setIcon(offerDistIcon(label));
+      routeDistMarker._label=label;}}
+  else{routeDistMarker=L.marker(mid,{icon:offerDistIcon(label),
+      zIndexOffset:960,interactive:false}).addTo(map);routeDistMarker._label=label;}
   if(exactMarker)exactMarker.setZIndexOffset(900);
   if(myMarker)myMarker.setZIndexOffset(1000);}
 
@@ -3093,6 +3155,7 @@ function parseNavSteps(route,coords){
       distKm:(st.distance||0)/1000};});}
 async function fetchRoadRoute(force){
   if(!myPos||!otherPos||!activeRequest||activeRequest.status!=="accepted")return;
+  if(sameSpot())return; /* degenerate OSRM route; arrived line shows */
   const now=Date.now();
   if(routeInFlight||(!force&&now-lastRouteAt<15000))return;
   routeInFlight=true;lastRouteAt=now;const seq=++routeSeq,reqId=activeRequest.id;
@@ -3413,8 +3476,17 @@ document.addEventListener("pointerdown",unlockAudio,{once:false});
 /* Returning from background / another call can leave the context
    suspended or interrupted with an offer alert pending: retry the
    beep at once instead of waiting for the next interval. */
+let lastPushEnsureAt=0;
 document.addEventListener("visibilitychange",()=>{
-  if(document.visibilityState==="visible"&&soundTimer)beep();});
+  if(document.visibilityState!=="visible")return;
+  if(soundTimer)beep();
+  /* r41 push audit: a subscription can rotate/expire while the app
+     is closed; re-ensure (throttled) on return so closed-app push
+     keeps a live endpoint saved server-side. */
+  if(user&&alertShiftActive()&&pushSupported()
+    &&Notification.permission==="granted"
+    &&Date.now()-lastPushEnsureAt>10*60*1000){
+    lastPushEnsureAt=Date.now();ensurePushSubscription().catch(()=>{});}});
 window.addEventListener("pageshow",()=>{if(soundTimer)beep();});
 let beepRetrying=false,beepAudio=null,beepAudioUrl=null,beepAudioUnlocked=false,beepAudioPriming=false,beepAudioGen=0;
 /* r34 urgent offer alert (Noor: r33 beep works but too low/slow):
@@ -3454,18 +3526,47 @@ function ensureBeepAudio(){
   try{beepAudio=new Audio(url);beepAudio.preload="auto";
     beepAudio.setAttribute("playsinline","");}catch(e){beepAudio=null;}
   return beepAudio;}
-/* Unlock the media element inside a real tap (muted play/pause) so
+/* r41 (Noor, Dec 12 17:44 AST): random beep ONCE after every refresh,
+   on the first tap of anything, no offer present. Root cause: the
+   r33 unlock prime played the actual chime WAV with el.muted=true,
+   but iOS ignores media-element muting/volume (hardware volume
+   only), so the "muted" prime was audible. Fix: prime the SAME
+   element with a generated SILENT wav (all-zero samples), then
+   restore the chime source. First tap after refresh is now truly
+   silent unless a real unanswered offer alert is pending
+   (soundTimer / updateSoundPill path, unchanged). */
+let silentAudioUrl=null;
+function silentWavUrl(){
+  if(silentAudioUrl)return silentAudioUrl;
+  try{
+    const sr=44100,n=Math.floor(sr*.05);
+    const bytes=new Uint8Array(44+n*2),dv=new DataView(bytes.buffer);
+    const wstr=(o,t)=>{for(let i=0;i<t.length;i++)bytes[o+i]=t.charCodeAt(i);};
+    wstr(0,"RIFF");dv.setUint32(4,36+n*2,true);wstr(8,"WAVEfmt ");
+    dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);
+    dv.setUint32(24,sr,true);dv.setUint32(28,sr*2,true);
+    dv.setUint16(32,2,true);dv.setUint16(34,16,true);
+    wstr(36,"data");dv.setUint32(40,n*2,true);
+    /* sample data left all-zero: digital silence */
+    silentAudioUrl=URL.createObjectURL(new Blob([bytes],{type:"audio/wav"}));
+  }catch(e){silentAudioUrl=null;}
+  return silentAudioUrl;}
+/* Unlock the media element inside a real tap (SILENT play/pause) so
    later offer beeps outside a gesture are allowed by iOS. */
 function primeBeepAudio(){
   const el=ensureBeepAudio();
   if(!el||beepAudioUnlocked||beepAudioPriming||(soundTimer))return;
+  const silent=silentWavUrl(),chime=beepWavUrl();
+  if(!silent||!chime)return;
   beepAudioPriming=true;const gen=++beepAudioGen;
-  try{el.muted=true;const pr=el.play();
+  try{el.muted=true;el.volume=0;el.src=silent;const pr=el.play();
     const done=ok=>{if(gen!==beepAudioGen)return; /* real beep took over */
-      beepAudioPriming=false;try{el.pause();el.currentTime=0;}catch(e){}
+      beepAudioPriming=false;
+      try{el.pause();el.src=chime;el.load();}catch(e){}
       el.muted=false;if(ok)beepAudioUnlocked=true;};
     if(pr&&pr.then)pr.then(()=>done(true)).catch(()=>done(false));else done(true);
-  }catch(e){beepAudioPriming=false;try{el.muted=false;}catch(_){}}}
+  }catch(e){beepAudioPriming=false;
+    try{el.src=chime;el.load();el.muted=false;}catch(_){}}}
 function beep(force){
   if(navigator.vibrate)navigator.vibrate([180,60,180,60,300]);
   if(!soundOn&&!force){lastBeepDiag="blocked: Alert sound is off";return;}
@@ -3474,6 +3575,8 @@ function beep(force){
   const el=ensureBeepAudio();
   if(el){
     try{beepAudioGen++;beepAudioPriming=false;beepAudioUnlocked=true;
+      const chimeUrl=beepWavUrl();
+      if(chimeUrl&&el.src!==chimeUrl)el.src=chimeUrl;
       el.muted=false;el.volume=Math.min(1,volM/100);el.currentTime=0;
       const pr=el.play();
       lastBeepDiag="played via media · volume "+volM+"% · session "+audioSessionType();
