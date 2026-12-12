@@ -135,3 +135,21 @@ Login uses the real RoadMate accounts.
   Sidebar/profile email text is smaller (fluid clamp size) so a long
   email fits the sidebar width without being cut, wrapping cleanly
   only on the narrowest screens.
+
+- **r18 — Help button:** the top-right map button now reads just
+  "Help" with a hand icon (inline SVG, same stroke style as the app
+  icons, no emoji) instead of "I need help". Same dark pill, lime
+  text, position and height aligned with Offers; tap behaviour
+  unchanged. Finding/matched states still read "Finding…",
+  "Help coming" / "Helping now"; the aria-label stays "I need help"
+  when idle.
+  Full-app audit in the same r18: photo-adjust now opens above the
+  sheets (it sat underneath them); rating stars and call controls fit
+  a 320px phone; all main buttons share one 54px minimum height and
+  wrapped labels are never cut; sidebar avatar is a single lime ring
+  (no halo); bottom-tab subtext fits without truncation; map pin name
+  pills are wider; sheet/drawer/directions-banner drop shadows are
+  removed (pulse rings stay); Alert shift pause/test buttons stay
+  tappable when off and explain with a toast instead of looking dead;
+  offer amount inputs shrink on narrow phones; profile stat cards
+  tighten on small screens; long call names wrap.

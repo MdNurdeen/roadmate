@@ -39,12 +39,12 @@ h2{font-size:22px;font-weight:800;letter-spacing:-.01em;margin:0}
 .wordmark .dot{width:8px;height:8px;border-radius:50%;background:var(--lime);align-self:center;flex:none}
 .app-version{font-size:12px;font-weight:600;color:var(--faint)}
 /* buttons: one flat family, no glow, no shadow, ever */
-.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:54px;min-width:0;text-align:center;line-height:1.2;
-  border-radius:999px;background:var(--ink);color:var(--lime);font-size:15.5px;font-weight:700;padding:0 20px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;min-width:0;text-align:center;line-height:1.2;
+  border-radius:999px;background:var(--ink);color:var(--lime);font-size:15.5px;font-weight:700;padding:10px 20px}
 .btn.lime{background:var(--lime);color:var(--ink)}
 .btn.secondary{background:var(--surface);color:var(--ink);border:1.5px solid var(--line)}
 .btn.destructive{background:var(--surface);color:var(--red);border:1.5px solid var(--red)}
-.btn-row{display:flex;gap:12px}.btn-row .btn{flex:1 1 0;min-width:0;padding:0 12px}
+.btn-row{display:flex;gap:12px}.btn-row .btn{flex:1 1 0;min-width:0;padding:10px 12px;font-size:14.5px}
 .quiet{display:flex;align-items:center;justify-content:center;min-height:48px;width:100%;
   color:var(--lime-ink);font-weight:700;font-size:15px}
 .icon-btn{width:48px;height:48px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--ink)}
@@ -88,6 +88,7 @@ header .wordmark{grid-column:2;justify-self:center;flex-direction:column;gap:0;l
 header .brand-row{display:flex;align-items:center;gap:5px}
 header .wordmark .app-version{font-size:11px;line-height:1.15}
 #btn-help{top:16px;right:16px;background:var(--ink);color:var(--lime);white-space:nowrap}
+#btn-help svg{width:20px;height:20px;flex:none}
 #btn-avatar{position:relative;width:48px;height:48px;flex:none;border-radius:50%;background:transparent;color:var(--lime);
   font-weight:800;font-size:16px;display:grid;place-items:center;overflow:visible;padding:0}
 #btn-avatar img,#btn-avatar .avatar-letter{position:absolute;left:4px;top:4px;width:40px;height:40px;border-radius:50%;
@@ -105,7 +106,7 @@ header .wordmark .app-version{font-size:11px;line-height:1.15}
 #btn-offers{top:16px;left:16px;background:var(--surface);color:var(--ink);border:1.5px solid var(--line)}
 #btn-offers .count{min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:var(--lime);
   color:var(--ink);display:grid;place-items:center;font-size:13px;font-weight:800}
-#btn-golive{bottom:16px;left:50%;transform:translateX(-50%);height:52px;padding:0 22px;
+#btn-golive{bottom:16px;left:50%;transform:translateX(-50%);height:54px;padding:0 22px;
   background:var(--ink);color:var(--lime);letter-spacing:.02em;white-space:nowrap}
 #btn-golive:active{transform:translateX(-50%) scale(.99)}
 #btn-golive .live-dot{width:9px;height:9px;border-radius:50%;background:var(--lime);flex:none}
@@ -125,14 +126,14 @@ body.map-full #btn-recenter{bottom:16px}
 .plain ol{margin:8px 0 0;padding-left:22px;color:var(--muted);font-size:15px}
 .plain li{margin:4px 0}
 /* pin: 40px lime circle, sleek 1.5px ink outline, black car, pill half-overlap */
-.pin-wrap{width:52px;display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.pin-wrap{width:76px;display:flex;flex-direction:column;align-items:center;pointer-events:none}
 .pin-circle{position:relative;width:40px;height:40px;border-radius:50%;background:var(--lime);
   border:1.5px solid var(--ink);display:grid;place-items:center;flex:none}
 .pin-circle svg{width:32px;height:auto;display:block}
 .pin-signal{position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;
   background:var(--green);border:2px solid #fff}
 .pin-signal.offline{background:#9aa5a0}
-.pin-label{margin-top:-8px;max-width:52px;padding:2px 8px;border-radius:999px;background:var(--ink);
+.pin-label{margin-top:-8px;max-width:76px;padding:2px 8px;border-radius:999px;background:var(--ink);
   color:#fff;font-size:9.5px;font-weight:800;letter-spacing:.03em;white-space:nowrap;
   overflow:hidden;text-overflow:ellipsis;position:relative;z-index:1}
 .pin-circle.need{background:var(--lime);animation:pinpulse 1.1s ease-in-out infinite}
@@ -158,7 +159,7 @@ body.map-full #btn-recenter{bottom:16px}
 #btn-home-tab svg{width:27px;height:27px}
 body.map-full #btn-home-tab{visibility:visible;pointer-events:auto}
 #tab-title{display:block;font-size:16px;font-weight:800;line-height:1.25}
-#tab-sub{display:block;font-size:13px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tab-sub{display:block;font-size:12.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tab-main .icon-btn{color:#fff}
 #btn-settings{width:52px;height:52px;flex:none;color:#fff;opacity:1}
 #btn-settings svg{width:27px;height:27px}
@@ -169,7 +170,7 @@ body.map-full #btn-home-tab{visibility:visible;pointer-events:auto}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:810;background:var(--surface);
   border-radius:22px 22px 0 0;padding:12px 20px calc(20px + var(--safe-b));
   max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;transform:translateY(105%);transition:transform .26s ease-out;
-  box-shadow:0 -8px 32px rgba(16,22,19,.18)}
+  border-top:1.5px solid var(--line)}
 .sheet.open{transform:none}
 .sheet.dragging{transition:none}
 .sheet .grab{width:72px;height:26px;margin:-10px auto 2px;position:relative;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -193,7 +194,7 @@ body.map-full #btn-home-tab{visibility:visible;pointer-events:auto}
 #drawer{position:fixed;top:0;bottom:0;left:0;z-index:820;width:min(320px,86vw);background:var(--paper);
   transform:translateX(-105%);transition:transform .26s ease-out;overflow-y:auto;
   display:flex;flex-direction:column;padding:0;
-  box-shadow:8px 0 32px rgba(16,22,19,.16)}
+  border-right:1.5px solid var(--line)}
 #drawer.open{transform:none}
 /* sidebar in the profile-card language: dark hero, lime-soft icon rows */
 #drawer .drawer-hero{background:var(--ink);color:#fff;
@@ -201,7 +202,7 @@ body.map-full #btn-home-tab{visibility:visible;pointer-events:auto}
 #drawer .drawer-hero .wordmark{font-size:16px}
 #drawer .drawer-hero .app-version{color:rgba(255,255,255,.6)}
 #drawer .drawer-who{display:flex;align-items:center;gap:14px;margin-top:18px;min-width:0}
-#drawer .drawer-who .avatar{width:68px;height:68px;font-size:27px;border:3px solid var(--lime);outline:2px solid rgba(182,230,46,.35);outline-offset:2px}
+#drawer .drawer-who .avatar{width:68px;height:68px;font-size:27px;border:3px solid var(--lime)}
 #drawer .drawer-who>div{min-width:0}
 #drawer .drawer-name{font-size:21px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
 #drawer .drawer-email{font-size:clamp(10.5px,3.1vw,12px);line-height:1.35;color:rgba(255,255,255,.72);overflow-wrap:anywhere;margin-top:2px}
@@ -274,7 +275,7 @@ body.map-full .toast{bottom:calc(var(--tab-h) + var(--safe-b) + 76px)}
 .declined-pill{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--paper);
   border:1.5px solid var(--line);color:var(--muted);font-size:12px;font-weight:800;vertical-align:2px}
 .offer-actions{display:flex;gap:12px;margin-top:14px}
-.offer-actions .btn{flex:1;height:52px}
+.offer-actions .btn{flex:1}
 .offers-note{background:var(--amber-bg);color:var(--amber);border-radius:12px;
   padding:12px 14px;font-size:14px;font-weight:600;margin:0 0 14px}
 #sheet-incoming{background:var(--ink);color:#fff}
@@ -287,7 +288,7 @@ body.map-full .toast{bottom:calc(var(--tab-h) + var(--safe-b) + 76px)}
 #sheet-incoming .quiet{color:#fff}
 body.map-full #btn-enable-sound{bottom:calc(var(--tab-h) + var(--safe-b) + 84px)}
 #btn-enable-sound{position:fixed;left:50%;transform:translateX(-50%);z-index:850;
-  bottom:calc(var(--tab-h) + var(--safe-b) + 18px);height:52px;padding:0 22px;border-radius:999px;
+  bottom:calc(var(--tab-h) + var(--safe-b) + 18px);min-height:54px;padding:0 22px;border-radius:999px;
   background:var(--ink);color:var(--lime);font-weight:800;font-size:15px;
   box-shadow:none!important}
 /* alert shift (Phase 2) */
@@ -332,8 +333,8 @@ body.map-full #nav-banner{top:calc(76px + env(safe-area-inset-top,0px))}
 .help-chip.sel{background:var(--lime-soft);border-color:var(--lime-ink);color:var(--lime-ink)}
 .offer-amount-card{background:var(--ink);color:#fff;border-radius:22px;padding:24px 20px;text-align:center;margin:16px 0}
 .offer-amount{display:flex;align-items:center;justify-content:center;gap:4px;font-size:44px;font-weight:800;color:var(--lime)}
-.offer-amount input{width:150px;background:transparent;border:0;outline:0;color:var(--lime);font:inherit;text-align:center;padding:0}
-.amount-chips{display:flex;gap:12px;margin-top:18px}.amount-chips button{flex:1;height:52px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font-weight:800}
+.offer-amount input{width:min(180px,52vw);background:transparent;border:0;outline:0;color:var(--lime);font:inherit;text-align:center;padding:0}
+.amount-chips{display:flex;gap:12px;margin-top:18px}.amount-chips button{flex:1;min-height:54px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font-weight:800}
 .amount-chips button.sel{background:var(--lime);color:var(--ink)}
 .summary-pill{display:inline-block;background:var(--lime-soft);color:var(--lime-ink);font-weight:800;border-radius:999px;padding:8px 14px}
 .emergency-line>span{min-width:0}
@@ -341,18 +342,18 @@ body.map-full #nav-banner{top:calc(76px + env(safe-area-inset-top,0px))}
 .emergency-line a{margin-left:auto;flex:none;color:var(--red);font-weight:800;text-decoration:none;min-height:48px;display:flex;align-items:center}
 .active-card{border:1.5px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
 .active-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
-.active-actions .btn{height:52px;padding:0 12px}
+.active-actions .btn{padding:10px 10px;font-size:14.5px}
 .active-actions .wide{grid-column:1/-1}
 .update-card{background:var(--ink);color:#fff;border-radius:16px;padding:18px;margin-top:14px;text-align:center}
-.update-card .offer-amount{font-size:36px}.update-card .offer-amount input{width:120px}
-#nav-banner{position:fixed;left:12px;right:12px;top:calc(136px + env(safe-area-inset-top,0px));z-index:760;background:var(--ink);color:#fff;border-radius:20px;padding:16px 18px;display:flex;gap:16px;align-items:center;box-shadow:0 8px 28px rgba(16,22,19,.28)}
+.update-card .offer-amount{font-size:36px}.update-card .offer-amount input{width:min(150px,46vw)}
+#nav-banner{position:fixed;left:12px;right:12px;top:calc(136px + env(safe-area-inset-top,0px));z-index:760;background:var(--ink);color:#fff;border-radius:20px;padding:16px 18px;display:flex;gap:16px;align-items:center}
 #nav-banner .arrow{font-size:38px;line-height:1;color:var(--lime);flex:none;width:48px;text-align:center}
 #nav-banner .grow{flex:1;min-width:0;overflow-wrap:anywhere}#nav-banner strong{font-size:19px;line-height:1.25;display:block}
 #nav-banner .small{color:rgba(255,255,255,.76)}
 #nav-banner .icon-btn{color:#fff}
 .steps{margin:14px 0 0;padding-left:22px;color:var(--muted)}.steps li{margin:7px 0}
 .stars{display:flex;justify-content:center;gap:6px;margin:20px 0}
-.stars button{width:56px;height:56px;font-size:40px;line-height:1;color:var(--line)}
+.stars button{width:clamp(48px,15vw,56px);height:56px;font-size:clamp(34px,10vw,40px);line-height:1;color:var(--line)}
 .stars button.sel{color:var(--lime-ink)}
 .hist-row .chev{flex:none}
 .hist-row{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 0;border-bottom:1px solid var(--line)}
@@ -361,7 +362,7 @@ body.map-full #nav-banner{top:calc(76px + env(safe-area-inset-top,0px))}
 .chat-msg.them{background:var(--surface);border:1.5px solid var(--line);border-bottom-left-radius:5px}
 #view-trip{max-width:720px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) 20px 32px}
 #trip-map{height:58dvh;min-height:360px;border-radius:22px;overflow:hidden;background:#e8ece4;margin-top:18px}
-.safety-actions{display:flex;gap:12px;margin-top:18px}.safety-actions .btn{flex:1;height:52px}
+.safety-actions{display:flex;gap:12px;margin-top:18px}.safety-actions .btn{flex:1}
 
 /* Phase 4 chat + voice call */
 #btn-help{position:absolute}
@@ -408,12 +409,12 @@ body.map-full #nav-banner{top:calc(76px + env(safe-area-inset-top,0px))}
 .call-avatar .avatar{width:112px;height:112px;font-size:46px;margin:0 auto}
 .call-avatar.ringing .avatar{animation:callring 1.1s ease-in-out infinite}
 @keyframes callring{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
-.call-name{font-size:30px;font-weight:800;letter-spacing:-.02em;margin:0}
+.call-name{font-size:30px;font-weight:800;letter-spacing:-.02em;margin:0;overflow-wrap:anywhere}
 .call-context{display:inline-block;margin-top:10px;padding:6px 13px;border-radius:999px;background:rgba(255,255,255,.12);color:var(--lime);font-weight:700;font-size:14px}
 .call-status{color:rgba(255,255,255,.82);font-size:16px;margin:18px 0 0;max-width:420px}
 .call-timer{font-size:38px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:14px}
-.call-controls{display:flex;justify-content:center;gap:28px;margin-top:34px;flex-wrap:wrap}
-.call-control{display:flex;flex-direction:column;align-items:center;gap:9px;color:#fff;font-weight:700;font-size:14px;min-width:76px}
+.call-controls{display:flex;justify-content:center;gap:20px;margin-top:34px;flex-wrap:wrap}
+.call-control{display:flex;flex-direction:column;align-items:center;gap:9px;color:#fff;font-weight:700;font-size:14px;min-width:72px}
 .call-round{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.14);color:#fff;border:1.5px solid rgba(255,255,255,.28)}
 .call-round svg{width:27px;height:27px}
 .call-round.accept{background:var(--lime);color:var(--ink);border-color:var(--lime)}
@@ -427,7 +428,7 @@ body.map-full #nav-banner{top:calc(76px + env(safe-area-inset-top,0px))}
 .call-rec{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:6px 12px;border-radius:999px;background:rgba(217,35,35,.18);color:#ffb3b3;font-weight:800;font-variant-numeric:tabular-nums}
 .call-rec .rec-dot{width:10px;height:10px;border-radius:50%;background:var(--red)}
 .call-note{color:rgba(255,255,255,.68);font-size:14px;line-height:1.5;max-width:440px;margin:28px auto 0}
-#btn-tap-hear{margin-top:18px;height:52px;padding:0 22px;border-radius:999px;background:var(--lime);color:var(--ink);font-weight:800}
+#btn-tap-hear{margin-top:18px;min-height:54px;padding:0 22px;border-radius:999px;background:var(--lime);color:var(--ink);font-weight:800}
 .recording-save{margin-top:20px;padding:16px;border-radius:16px;background:rgba(255,255,255,.1);text-align:left;max-width:440px;width:100%}
 .recording-save strong{display:block;margin-bottom:4px}
 .recording-save .small{color:rgba(255,255,255,.76)}
@@ -444,7 +445,7 @@ body.map-full #nav-banner{top:calc(76px + env(safe-area-inset-top,0px))}
 .set-toggle{min-width:72px;height:48px;padding:0 16px;border-radius:999px;background:var(--paper);border:1.5px solid var(--line);color:var(--muted);font-weight:800;flex:none}
 .set-toggle.on{background:var(--lime);border-color:var(--lime);color:var(--ink)}
 .set-actions{display:grid;gap:10px;margin:14px 0}
-.set-actions .btn{height:52px}
+.set-actions .btn{min-height:54px}
 input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
 .profile-hero{display:flex;align-items:center;gap:16px;background:var(--ink);color:#fff;border-radius:20px;padding:18px;margin:8px 0 14px}
 .profile-hero .avatar{width:76px;height:76px;font-size:30px;border:2px solid var(--lime)}
@@ -477,11 +478,11 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
 .prof-help-chip{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:9px 15px;border-radius:999px;background:var(--lime-soft);border:1.5px solid var(--lime);color:var(--ink);font-weight:700;font-size:15px}
 .prof-help-chip svg{width:19px;height:19px;color:var(--lime-ink);flex:none}
 .profile-email{font-size:clamp(12px,3.4vw,14px);line-height:1.35;overflow-wrap:anywhere}
-@media (max-width:360px){.profile-hero{gap:12px;padding:16px}.profile-hero .avatar{width:64px;height:64px;font-size:26px}.profile-hero-name{font-size:20px}}
+@media (max-width:360px){.profile-stat{padding:12px;gap:10px}.profile-stat .ps-icon{width:36px;height:36px}.profile-hero{gap:12px;padding:16px}.profile-hero .avatar{width:64px;height:64px;font-size:26px}.profile-hero-name{font-size:20px}}
 .photo-edit{display:flex;align-items:center;gap:16px;margin:6px 0 18px}
 .photo-edit>div:last-child{min-width:0}
 .photo-edit .avatar{width:72px;height:72px;font-size:28px}
-#photo-adjust{position:fixed;inset:0;z-index:120;background:var(--paper);display:flex;flex-direction:column;align-items:center;padding:20px 20px calc(20px + env(safe-area-inset-bottom));overflow-y:auto}
+#photo-adjust{position:fixed;inset:0;z-index:1000;background:var(--paper);display:flex;flex-direction:column;align-items:center;padding:20px 20px calc(20px + env(safe-area-inset-bottom));overflow-y:auto}
 #photo-adjust.hidden{display:none}
 #photo-adjust h2{margin:8px 0 4px}
 #crop-view{position:relative;width:min(78vw,300px);height:min(78vw,300px);border-radius:50%;overflow:hidden;flex:none;margin:18px 0 6px;background:var(--ink-2);touch-action:none;cursor:grab;border:2px solid var(--line)}
@@ -574,7 +575,7 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
   <div id="map-wrap">
     <div id="map" aria-label="Map of drivers near you"></div>
     <button class="map-pill" id="btn-offers" type="button">Offers<span class="count hidden" id="offers-count">0</span></button>
-    <button class="map-pill" id="btn-help" type="button">I need help</button>
+    <button class="map-pill" id="btn-help" type="button" aria-label="I need help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11.5V6a1.8 1.8 0 0 1 3.6 0v4M10.6 10V4.8a1.8 1.8 0 0 1 3.6 0V10M14.2 10V6a1.8 1.8 0 0 1 3.6 0v6.5c0 4.5-3 7.5-7 7.5-3.2 0-4.9-1.4-6.6-4.6L3 12.6c-.5-1.2.9-2.3 2-1.6l2 1.3"/></svg><span id="help-label">Help</span></button>
     <button class="map-pill hidden" id="btn-golive" type="button" aria-pressed="false"><span class="live-dot" aria-hidden="true"></span><span id="golive-label">GO LIVE</span></button>
     <button id="btn-recenter" type="button" aria-label="Centre map on me">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg></button>
@@ -609,7 +610,7 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></button>
     <span id="tab-centre"><span id="tab-dot" aria-hidden="true"></span>
     <span id="tab-text"><span id="tab-title">You're offline</span>
-    <span id="tab-sub">Tap GO LIVE on the map to be seen by nearby drivers</span></span></span>
+    <span id="tab-sub">Tap GO LIVE to be seen</span></span></span>
     <button class="icon-btn" id="btn-settings" type="button" aria-label="App settings">
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button>
   </div>
@@ -835,7 +836,7 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
   <div id="profile-body"></div>
   <div id="profile-edit" class="hidden">
     <div class="photo-edit"><div class="avatar" id="edit-photo-preview">?</div>
-      <div><button class="btn secondary" id="btn-photo-pick" type="button" style="height:48px;width:auto;padding:0 18px">Add / change photo</button>
+      <div><button class="btn secondary" id="btn-photo-pick" type="button" style="width:auto;padding:10px 18px">Add / change photo</button>
       <button class="quiet hidden" id="btn-photo-adjust" type="button" style="justify-content:flex-start;width:auto">Adjust photo</button>
       <button class="quiet" id="btn-photo-remove" type="button" style="justify-content:flex-start;width:auto">Remove photo</button>
       <div class="small">Optional. Other drivers see your photo so they can recognise you.</div></div></div>
@@ -963,7 +964,7 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r17";
+const APP_VERSION="r18";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 const HALIFAX=[44.6488,-63.5752];
@@ -1559,14 +1560,15 @@ function renderLive(){
   $("#btn-avatar").classList.toggle("need",finding&&!iAmHelper);
   const helpBtn=$("#btn-help"),helpFloat=$("#btn-help-float");
   [helpBtn,helpFloat].forEach(b=>{if(!b)return;b.classList.toggle("finding",finding);b.classList.toggle("matched",matched);});
-  if(helpBtn)helpBtn.textContent=finding?"Finding…":matched?(iAmHelper?"Helping now":"Help coming"):"I need help";
-  if(helpFloat)helpFloat.textContent=finding?"Finding helper…":matched?(iAmHelper?"Helping now":"Help is on the way"):"I need help";
+  const helpLabel=$("#help-label");if(helpLabel)helpLabel.textContent=finding?"Finding…":matched?(iAmHelper?"Helping now":"Help coming"):"Help";
+  if(helpBtn)helpBtn.setAttribute("aria-label",finding?"Finding helper":matched?(iAmHelper?"Helping now":"Help is on the way"):"I need help");
+  if(helpFloat)helpFloat.textContent=finding?"Finding helper…":matched?(iAmHelper?"Helping now":"Help is on the way"):"Help";
   $("#tab-title").textContent=finding?"Finding helper…":matched?(iAmHelper?"Helping now":"Help is on the way")
     :live?(fresh?"You're online":"You're online · reconnecting"):"You're offline";
   $("#tab-sub").textContent=finding?"Tap to see your request"
-    :matched?"Tap to open chat, call and directions"
+    :matched?"Tap for chat and directions"
     :live?"Swipe up to go offline"
-    :"Tap GO LIVE on the map to be seen";
+    :"Tap GO LIVE to be seen";
   $("#tab-main").setAttribute("aria-label",live
     ?"You're online. Swipe up or tap for online options."
     :"You're offline. Tap for options, or tap GO LIVE at the bottom of the map to go live.");
@@ -2666,19 +2668,19 @@ function renderAlertSection(){
            ?'<span class="spin"></span>Turning on Alert shift…'
            :on?"Turn off Alert shift":"Turn on Alert shift"}</button>
        <div class="btn-row">
-         <button class="btn secondary" id="btn-alert-pause" type="button" ${on?"":"disabled"}>
+         <button class="btn secondary" id="btn-alert-pause" type="button" style="${on?"":"opacity:.45"}" aria-disabled="${!on}">
            ${paused?"Resume alerts":"Pause 1 hour"}</button>
-         <button class="btn secondary" id="btn-alert-test" type="button" ${on?"":"disabled"}>
+         <button class="btn secondary" id="btn-alert-test" type="button" style="${on?"":"opacity:.45"}" aria-disabled="${!on}">
            Send test notification</button>
        </div></div>`;
   const tg=$("#btn-alert-toggle");
   if(tg)tg.addEventListener("click",()=>alertShift.active?disableAlerts(false):enableAlerts());
   const pz=$("#btn-alert-pause");
   if(pz)pz.addEventListener("click",()=>{
-    if(pz.disabled){toast("Turn on Alert shift first.");return;}togglePauseAlerts();});
+    if(!alertShiftOn()){toast("Turn on Alert shift first.");return;}togglePauseAlerts();});
   const ts=$("#btn-alert-test");
   if(ts)ts.addEventListener("click",()=>{
-    if(ts.disabled){toast("Turn on Alert shift first.");return;}sendTestNotification();});
+    if(!alertShiftOn()){toast("Turn on Alert shift first.");return;}sendTestNotification();});
   syncAlertCountdown();}
 function openAlertShift(){renderAlertSection();openSheet("sheet-alert");}
 function appBasePath(){
@@ -3561,8 +3563,8 @@ function renderAppSettings(){
       <div class="set-actions">
         <button type="button" class="btn${on?" destructive":""}" data-set-alerts aria-pressed="${on}">${on?"Turn off Alert shift":"Turn on Alert shift"}</button>
         <div class="btn-row">
-          <button type="button" class="btn secondary" data-set-alerts-pause ${on?"":"disabled"}>${paused?"Resume alerts":"Pause 1 hour"}</button>
-          <button type="button" class="btn secondary" data-set-alerts-test ${on?"":"disabled"}>Send test notification</button>
+          <button type="button" class="btn secondary" data-set-alerts-pause style="${on?"":"opacity:.45"}" aria-disabled="${!on}">${paused?"Resume alerts":"Pause 1 hour"}</button>
+          <button type="button" class="btn secondary" data-set-alerts-test style="${on?"":"opacity:.45"}" aria-disabled="${!on}">Send test notification</button>
         </div>
         <button type="button" class="btn secondary" data-open-alert-shift>How Alert shift works</button>
       </div>
@@ -3608,11 +3610,11 @@ function renderAppSettings(){
     renderAppSettings();});
   const pauseBtn=body.querySelector("[data-set-alerts-pause]");
   pauseBtn.addEventListener("click",async()=>{
-    if(pauseBtn.disabled){toast("Turn on Alert shift first.");return;}
+    if(!alertShiftOn()){toast("Turn on Alert shift first.");return;}
     pauseBtn.disabled=true;await togglePauseAlerts();renderAppSettings();});
   const testBtn=body.querySelector("[data-set-alerts-test]");
   testBtn.addEventListener("click",()=>{
-    if(testBtn.disabled){toast("Turn on Alert shift first.");return;}
+    if(!alertShiftOn()){toast("Turn on Alert shift first.");return;}
     sendTestNotification();});
   body.querySelector("[data-open-alert-shift]").addEventListener("click",openAlertShift);
   const vol=body.querySelector("#alert-volume");
@@ -3848,7 +3850,7 @@ async function renderBlockedList(){
     `<div class="blocked-row">${avatarHtml(r)}
       <span class="grow"><strong>${esc(r.first_name||"Driver")}</strong>
       <span class="small" style="display:block">Blocked</span></span>
-      <button class="btn secondary" type="button" data-unblock="${r.driver_id}" style="width:auto;height:48px;padding:0 18px">Unblock</button></div>`).join("")
+      <button class="btn secondary" type="button" data-unblock="${r.driver_id}" style="width:auto;padding:10px 18px">Unblock</button></div>`).join("")
     :`<div class="empty"><p>You have not blocked any driver.</p></div>`;
   el.querySelectorAll("[data-unblock]").forEach(b=>b.addEventListener("click",async()=>{
     if(!confirm("Unblock this driver? They will be able to match and chat with you again."))return;
