@@ -93,3 +93,25 @@ Login uses the real RoadMate accounts.
 
 - **r13 — smaller lime-ring header avatar + car pulse, lime stays:** home header merged profile avatar is a bit smaller (40px visual circle centred in the same 48px tap target, photo fills the circle, initials fallback centred) with a sleek 2.5px lime outline ring in every state — offline, online, finding and matched; the old red need-ring on the header avatar is gone (while finding a helper the lime ring pulses gently, never red). RoadMate wordmark stays centred (equal 48px header sides); sidebar hero avatar unchanged. Map car marker while seeking help: the lime circle background stays lime — it no longer turns red — instead a red ring pulses outward around the car (the pulse system from before), with the red name pill, visible on your own YOU pin and on a requester's pin for other live drivers who can see their offer; it stops on accept/resolve/cancel. Reduced-motion: static rings, no pulse animation.
 - **r14 — no big pop-up alerts + chat/call icon:** routine feedback after actions (go live/offline, request sent, offer updated, saved, resolved, alert shift, settings, etc.) is no longer a big pop-up — it is a small subtle pill above the bottom tab (13.5px, max 360px/86vw, no shadow, no overlay/scrim, pointer-events none so it never blocks taps), auto-dismissing in ~2s, one at a time (a new message replaces the current). Errors use the same small pill in dark red, slightly longer (~3.8s) with clear text; long instructions also stay a little longer. Messages were shortened ("Request sent.", "Offer updated to $X.", "Resolved.", "Profile saved."), and toasts were removed where the change is already obvious (refreshing, terms accepted, logging out, directions on, sound on, offer-sound test). Kept as proper dialogs only where a choice is needed: cancel/resolve request, stop trip sharing, block/unblock driver; incoming offer and incoming call alerts are unchanged (they must alert). Matched/help card "Chat + call" text button is now a clean combined icon button — chat bubble with a lime phone badge, 54px circular tap target on the right of the driver name/rating/helps row, vertically centred, unread badge kept (top-right), aria-label "Chat and call" — opening the full-screen chat as before, phone icon inside chat unchanged. That text existed in only that one place.
+
+- **r15 — profile no longer stacks + "Log out":** My profile view and the
+  edit form no longer stack on top of each other — tapping the pencil
+  replaces the profile view (hero, stats, sections, blocked drivers and
+  the action buttons hide) with the edit form alone, and Save/Cancel
+  brings the view back; reopening the profile always starts on the view.
+  Duplicated info removed from the stacked cards: rating shows only in
+  the Rating stat box (not also in the hero), and platform shows only in
+  the hero (not also as a Contact row; Contact keeps the email). The
+  logout button reads simply "Log out" in both the profile and the
+  sidebar (no more "Log out / Switch account" wording); tapping it logs
+  out as before.
+  Chat read receipts: under your latest message in the live chat, a small
+  line reads "✓ Sent", flipping to "✓✓ Seen" (lime) once the other driver
+  opens the chat — no pop-up. This needs the one-time backend step
+  `supabase-v24-read-receipts.sql` (in driver-help-app) run in the
+  Supabase SQL editor: it adds `messages.read_at` and the
+  `mark_messages_read` RPC (participant-only, cannot mark your own
+  messages, no RLS loosening). Until that SQL is applied the app stays
+  honest: receipts read "Sent" only, never a fake "Seen", and the
+  mark-read call backs off silently. The existing 2s message poll picks
+  up `read_at` changes, so Seen appears live without reopening chat.
