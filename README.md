@@ -63,6 +63,15 @@ cache is `roadmate-design-rN`, isolated from the live app.
   No map-style options.
 - Phase 6 — Cutover decision (only on Noor's word, after phone proof).
 
+- **r39 — route only on Map tap (Noor, Dec 12 17:41 AST):** Offer
+  route preview (requester marker, very thin black road line,
+  fitBounds) now shows ONLY after an explicit Map button tap on an
+  offer card. Opening/reopening Offers clears any route, card-body
+  taps only highlight the card, the incoming offer sheet shows no
+  route behind it, and offer polls/new offers never auto-draw.
+  Explicit Map selection persists until Ignore/Accept or reopening
+  Offers. Thin black line (weight 2, no casing), audio,
+  cancel-with-reason and all-drivers default unchanged.
 - **r38 — very thin black route line (Noor, Dec 12 17:40 AST):**
   Green/lime outline casing removed entirely from every connecting
   line (offer Map preview, incoming sheet preview, post-accept road

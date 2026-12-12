@@ -1080,7 +1080,7 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r38";
+const APP_VERSION="r39";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 /* r24: safe storage — private-mode/quota errors must never break boot */
@@ -2242,11 +2242,11 @@ function persistOfferSets(){
       lsSet("rdm_suppressed_offers",list);
       lsSet("rdm_declined_offers",list);}catch(e){}}
 
-/* Offer location preview (r25, r37 road route): when an offer alert
-   shows, the Offers panel is open, or an offer is selected, the map
-   shows the requester with a solid road-following route line from me
-   to them and a road distance/ETA label, fitted to
-   both points. PRIVACY: pre-accept this uses ONLY the approximate
+/* Offer location preview (r25, r37 road route, r39 Map-only): the
+   requester marker + solid road-following route line + fitBounds
+   show ONLY after an explicit Map button tap on an offer card.
+   Opening Offers, tapping a card body, the incoming offer sheet and
+   offer polls never auto-draw it (Noor, Dec 12 17:41 AST). PRIVACY: pre-accept this uses ONLY the approximate
    area from open_requests_approx, re-rounded client-side to the same
    ~500 m grid (approx()) so even a misconfigured view could not put
    an exact pin on the map. Exact location + road route remain
@@ -2264,23 +2264,18 @@ function clearOfferPreview(){
 function previewTargetOffer(){
   if(!user||!termsAccepted()||!offersReachable())return null;
   if(activeRequest&&activeRequest.status==="accepted")return null;
+  /* r39: no route behind the incoming offer sheet. An explicit Map
+     selection is kept, so it can redraw once that sheet is gone. */
+  if(sheetStack.includes("sheet-incoming"))return null;
+  /* r39: explicit Map tap only. Opening Offers, card-body taps,
+     incoming alerts and polls never select a preview target. An
+     explicit selection still wins for Ignored (suppressed) offers:
+     suppression stops beeps/alerts, never the Map preview. */
+  if(!selectedOfferExplicit||!selectedOfferId)return null;
   const rows=visibleOffers().filter(o=>offerApproxPos(o));
-  if(!rows.length)return null;
-  /* r37 fix: an explicit Map/card tap wins even if the offer was
-     Ignored (suppressed). Before, pick() excluded suppressed offers,
-     so Map on an ignored offer silently showed nothing. Suppression
-     only stops beeps/incoming alerts, never the map preview. */
-  if(incomingId&&sheetStack.includes("sheet-incoming")){
-    const inc=rows.find(o=>o.id===incomingId&&!suppressedOffers.has(o.id));
-    if(inc)return inc;}
-  if(selectedOfferExplicit&&selectedOfferId){
-    const sel=rows.find(o=>o.id===selectedOfferId);
-    if(sel)return sel;
-    selectedOfferExplicit=false;selectedOfferId=null;}
-  const sel=selectedOfferId?rows.find(o=>o.id===selectedOfferId&&!suppressedOffers.has(o.id)):null;
+  const sel=rows.find(o=>o.id===selectedOfferId);
   if(sel)return sel;
-  if(sheetStack.includes("sheet-offers"))
-    return rows.find(o=>!suppressedOffers.has(o.id))||rows[0]||null;
+  selectedOfferExplicit=false;selectedOfferId=null;
   return null;}
 function fitOfferPreview(points){
   if(!map||!points.length)return;
@@ -2383,7 +2378,10 @@ function syncOfferPreview(forceFit){
   drawOfferPreview(o,!!forceFit||changed);
   if(changed&&live)drawDriverPins(nearbyRows);}
 function updateOfferPreviewLine(){
-  if(!offerPreviewFor)return;
+  /* r39: location updates only maintain an explicit Map route,
+     never draw one, and never behind the incoming sheet. */
+  if(!offerPreviewFor||!selectedOfferExplicit)return;
+  if(sheetStack.includes("sheet-incoming"))return;
   const o=openOffers.find(x=>x.id===offerPreviewFor);
   if(o)drawOfferPreview(o,false);else syncOfferPreview(false);}
 function selectOfferOnMap(id,closePanel){
@@ -2397,10 +2395,12 @@ function selectOfferOnMap(id,closePanel){
   syncOfferPreview(true);
   setTimeout(()=>syncOfferPreview(true),closePanel?350:300);}
 function openOffersPanel(){
+  /* r39: reopening Offers clears any Map route — it shows again
+     only on the next explicit Map tap. */
+  selectedOfferId=null;selectedOfferExplicit=false;clearOfferPreview();
   renderOffers();openSheet("sheet-offers");
   $("#btn-offers").setAttribute("aria-expanded","true");
   updateOfferCounts();
-  setTimeout(()=>syncOfferPreview(true),300);
   if(offersReachable())pollOffers().catch(()=>{});}
 async function pollOffers(){
   if(offersInFlight){offersRerun=true;return;}
@@ -2454,12 +2454,13 @@ async function pollOffersOnce(){
     +" · sound "+(soundOn?"on":"off")+" "+alertVolume+"%"
     +(activeRequest?" · own request active (beep paused)":"")
     +(callState||incomingCall?" · in call (beep paused)":"");
-  if(fresh&&!selectedOfferExplicit&&!activeRequest&&!callState&&!incomingCall)selectedOfferId=fresh.id;
+  /* r39: polls/new offers never auto-select or auto-draw a route;
+     sync only maintains an explicit Map selection. */
   syncOfferPreview(false);
   if(fresh&&!activeRequest&&!callState&&!incomingCall){
     if(incomingId!==fresh.id){incomingId=fresh.id;renderIncoming(fresh);}
-    if(!sheetStack.includes("sheet-incoming")){openSheet("sheet-incoming");
-      setTimeout(()=>syncOfferPreview(true),300);}
+    if(!sheetStack.includes("sheet-incoming")){clearOfferPreview();
+      openSheet("sheet-incoming");}
     startSound();
   }else{
     if(!fresh){incomingId=null;removeFromStack("sheet-incoming");}
@@ -2510,7 +2511,10 @@ function renderOffers(){
   el.querySelectorAll("[data-offer-card]").forEach(card=>
     card.addEventListener("click",e=>{
       if(e.target.closest("button"))return;
-      selectOfferOnMap(card.dataset.offerCard,false);}));}
+      /* r39: card-body tap = selection highlight only, no route.
+         Route/marker/fit happen only on the Map button. */
+      selectedOfferId=card.dataset.offerCard;selectedOfferExplicit=false;
+      clearOfferPreview();renderOffers();}));}
 /* Ignore (Noor, r31): dismisses the alert and stops the beep; the
    offer stays in Offers, still acceptable, and never beeps again
    (suppressedOffers excludes it from incoming alerts). */
