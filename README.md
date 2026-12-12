@@ -10,7 +10,7 @@ push — no backend migration, no new secrets (public anon key only).
 
 ## Version
 
-Redesign builds use their own series: r1, r2, r3, r4, **r5**, …
+Redesign builds use their own series: r1, r2, r3, r4, r5, **r6**, …
 Version label beside the RoadMate name matches the build; service-worker
 cache is `roadmate-design-rN`, isolated from the live app.
 
@@ -80,3 +80,5 @@ Any static server, e.g. `python3 -m http.server` in this folder.
 Login uses the real RoadMate accounts.
 
 - **r5 — phone-width QA fix:** header rebuilt so the profile avatar can never be pushed out of view (flexible wordmark, uniform 44px header row, refresh icon in header only where it fits — always in the drawer, shorter header status labels); full-screen map stacks locate-me above the floating "I need help" pill with clear spacing; directions banner sits below the Offers/GO LIVE pills; toasts and the enable-sound pill clear the map stack; button/segmented/text overflow guards across sheets, offers, chat, call, settings, profile and history.
+
+- **r6 — Noor's phone fixes:** no shadow strip at the top (theme colour matches the paper header; header/bottom tab and all map buttons are flat, white pills keep a hairline only); tapping the home map opens the full-screen map (tap vs drag distinguished, buttons/pins/controls excluded); bottom-tab app-settings sliders icon enlarged (28px glyph, 52px tap target); Offers cards and the incoming-offer alert headline what the driver needs (help type, or the note for Other), with requester name/photo/rating smaller below; GO LIVE moved to the bottom centre of the map (thumb reach, short dark pill, lime text) and I need help moved to the top-right of the map at the same height as Offers, in both home and full-screen map; the bottom-left expand/collapse box button is removed — tapping the home map opens full view, and a small centred “✕ Close map” pill above GO LIVE exits it; every profile photo fills its whole circle edge-to-edge (cover, centred, clipped by the circle, no gaps), initials fallback centred.

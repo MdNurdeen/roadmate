@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#101613">
+<meta name="theme-color" content="#f7f8f4">
 <title>RoadMate — Drivers Helping Drivers</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -81,14 +81,14 @@ h2{font-size:22px;font-weight:800;letter-spacing:-.01em;margin:0}
 .sticky-actions{position:sticky;bottom:calc(12px + var(--safe-b));margin-top:24px}
 /* header + home */
 header{position:relative;z-index:600;display:flex;align-items:center;gap:6px;width:100%;max-width:100vw;
-  padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px;background:var(--paper)}
+  padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px;background:var(--paper);box-shadow:none}
 header .icon-btn{width:44px;height:44px}
 header .wordmark{flex:1 1 auto;margin-right:auto;padding-left:2px;gap:4px;font-size:clamp(16px,4.6vw,20px)}
-#btn-help{height:44px;padding:0 12px;border-radius:999px;background:var(--ink);color:var(--lime);
-  font-weight:700;font-size:14.5px;flex:none;white-space:nowrap}
-#btn-avatar{width:44px;height:44px;flex:none;border-radius:50%;background:var(--ink-2);color:var(--lime);
-  font-weight:800;font-size:18px;display:grid;place-items:center;overflow:hidden}
-#btn-avatar img{width:100%;height:100%;object-fit:cover}
+#btn-help{top:12px;right:12px;background:var(--ink);color:var(--lime);white-space:nowrap}
+#btn-avatar{position:relative;width:44px;height:44px;flex:none;border-radius:50%;background:var(--ink-2);color:var(--lime);
+  font-weight:800;font-size:18px;display:grid;place-items:center;overflow:hidden;padding:0}
+#btn-avatar img{position:absolute;inset:0;display:block;width:100%;height:100%;
+  object-fit:cover;object-position:center}
 @media (max-width:479px){header #btn-refresh{display:none}}
 #map-wrap{position:relative;height:55dvh;min-height:340px;background:#e8ece4}
 #map{position:absolute;inset:0;z-index:1}
@@ -97,28 +97,28 @@ header .wordmark{flex:1 1 auto;margin-right:auto;padding-left:2px;gap:4px;font-s
 .leaflet-control-attribution a{color:#777!important}
 .map-pill{position:absolute;z-index:500;height:48px;padding:0 16px;border-radius:999px;
   display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;
-  box-shadow:0 2px 10px rgba(16,22,19,.18)!important}
-#btn-offers{top:12px;left:12px;background:var(--surface);color:var(--ink)}
+  box-shadow:none!important}
+#btn-offers{top:12px;left:12px;background:var(--surface);color:var(--ink);border:1.5px solid var(--line)}
 #btn-offers .count{min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:var(--lime);
   color:var(--ink);display:grid;place-items:center;font-size:13px;font-weight:800}
-#btn-golive{top:12px;right:12px;background:var(--ink);color:var(--lime);letter-spacing:.02em}
+#btn-golive{bottom:16px;left:50%;transform:translateX(-50%);height:52px;padding:0 22px;
+  background:var(--ink);color:var(--lime);letter-spacing:.02em;white-space:nowrap}
+#btn-golive:active{transform:translateX(-50%) scale(.99)}
 #btn-golive .live-dot{width:9px;height:9px;border-radius:50%;background:var(--lime);flex:none}
 #btn-golive.live{background:var(--surface);color:var(--red);border:1.5px solid var(--red)}
 #btn-golive.live .live-dot{background:var(--red)}
 #btn-recenter{position:absolute;z-index:500;right:12px;bottom:16px;width:48px;height:48px;border-radius:50%;
-  background:var(--surface);display:grid;place-items:center;box-shadow:0 2px 10px rgba(16,22,19,.18)!important}
+  background:var(--surface);border:1.5px solid var(--line);display:grid;place-items:center;box-shadow:none!important}
 #btn-recenter svg{width:22px;height:22px}
-#btn-expand{position:absolute;z-index:500;left:12px;bottom:16px;width:48px;height:48px;border-radius:50%;
-  background:var(--surface);display:grid;place-items:center;box-shadow:0 2px 10px rgba(16,22,19,.18)!important}
-#btn-expand svg{width:20px;height:20px}
+#btn-exit-full{position:absolute;z-index:500;left:50%;transform:translateX(-50%);bottom:76px;
+  height:40px;padding:0 16px;border-radius:999px;background:var(--surface);color:var(--ink);
+  border:1.5px solid var(--line);display:none;align-items:center;gap:6px;
+  font-weight:700;font-size:14px;white-space:nowrap;box-shadow:none!important}
+#btn-exit-full:active{transform:translateX(-50%) scale(.99)}
+body.map-full #btn-exit-full{display:flex}
 body.map-full header,body.map-full .home-below{display:none}
 body.map-full #map-wrap{height:calc(100dvh - var(--tab-h) - var(--safe-b))}
-body.map-full #btn-help-float{display:flex}
-body.map-full #btn-recenter{bottom:80px}
-#btn-help-float{display:none;position:fixed;z-index:650;right:12px;max-width:calc(100vw - 24px);white-space:nowrap;
-  bottom:calc(var(--tab-h) + var(--safe-b) + 16px);height:52px;padding:0 20px;border-radius:999px;
-  background:var(--ink);color:var(--lime);font-weight:700;align-items:center;
-  box-shadow:0 2px 10px rgba(16,22,19,.25)!important}
+body.map-full #btn-recenter{bottom:16px}
 .home-below{max-width:640px;margin:0 auto;padding:4px 20px 28px}
 .alert-line{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:16px 0;
   border-bottom:1px solid var(--line);font-size:15px}
@@ -144,7 +144,7 @@ body.map-full #btn-recenter{bottom:80px}
 @keyframes pinpulse{0%,100%{background:var(--lime);transform:scale(1)}50%{background:var(--red);transform:scale(1.06)}}
 /* bottom tab */
 #bottom-tab{position:fixed;left:0;right:0;bottom:0;z-index:700;background:var(--ink);color:#fff;
-  padding-bottom:var(--safe-b)}
+  padding-bottom:var(--safe-b);box-shadow:none}
 #bottom-tab .tab-line{height:3px;background:rgba(255,255,255,.14);overflow:hidden;position:relative}
 #bottom-tab.online .tab-line{background:transparent}
 #bottom-tab.online .tab-line i{position:absolute;top:0;left:0;height:100%;width:38%;
@@ -158,6 +158,8 @@ body.map-full #btn-recenter{bottom:80px}
 #tab-title{display:block;font-size:16px;font-weight:800;line-height:1.25}
 #tab-sub{display:block;font-size:13px;color:rgba(255,255,255,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tab-main .icon-btn{color:#fff}
+#btn-settings{width:52px;height:52px;flex:none}
+#btn-settings svg{width:28px;height:28px}
 /* sheets + drawer */
 .scrim{position:fixed;inset:0;z-index:800;background:rgba(16,22,19,.45);opacity:0;pointer-events:none;transition:opacity .25s}
 .scrim.open{opacity:1;pointer-events:auto}
@@ -190,9 +192,10 @@ body.map-full #btn-recenter{bottom:80px}
 #drawer .drawer-head{padding:8px 0 18px;border-bottom:1px solid var(--line);margin-bottom:6px}
 #drawer .drawer-name{font-size:20px;font-weight:800;margin-top:10px}
 #drawer .drawer-email{font-size:14px;color:var(--muted);word-break:break-all}
-.avatar{width:56px;height:56px;border-radius:50%;background:var(--ink-2);color:var(--lime);
-  display:grid;place-items:center;font-weight:800;font-size:22px;overflow:hidden;flex:none}
-.avatar img{width:100%;height:100%;object-fit:cover}
+.avatar{position:relative;width:56px;height:56px;border-radius:50%;background:var(--ink-2);color:var(--lime);
+  display:grid;place-items:center;font-weight:800;font-size:22px;overflow:hidden;flex:none;padding:0}
+.avatar img{position:absolute;inset:0;display:block;width:100%;height:100%;
+  object-fit:cover;object-position:center}
 .segmented{display:flex;background:var(--paper);border:1.5px solid var(--line);border-radius:999px;padding:4px;gap:4px;margin:12px 0 4px}
 .segmented button{flex:1 1 0;min-width:0;min-height:48px;padding:6px 4px;line-height:1.2;border-radius:999px;font-weight:700;font-size:14px;color:var(--muted)}
 .segmented button.sel{background:var(--ink);color:var(--lime)}
@@ -207,7 +210,7 @@ body.map-full #btn-recenter{bottom:80px}
 .terms-body{font-size:16px;line-height:1.55}
 .terms-body h3{font-size:17px;margin:22px 0 6px}
 .terms-body p{margin:0 0 10px;color:#2c3833}
-body.map-full .toast{bottom:calc(var(--tab-h) + var(--safe-b) + 146px)}
+body.map-full .toast{bottom:calc(var(--tab-h) + var(--safe-b) + 132px)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);z-index:900;max-width:min(92vw,480px);
   bottom:calc(var(--tab-h) + var(--safe-b) + 18px);background:var(--ink);color:#fff;
   padding:13px 18px;border-radius:999px;font-size:15px;font-weight:600;text-align:center;
@@ -216,8 +219,11 @@ body.map-full .toast{bottom:calc(var(--tab-h) + var(--safe-b) + 146px)}
 .offer-card{border:1.5px solid var(--line);border-radius:16px;padding:16px;margin:0 0 14px;background:var(--surface)}
 .offer-main{display:flex;gap:14px;align-items:flex-start}
 .offer-text{flex:1;min-width:0}
-.offer-name{overflow-wrap:anywhere;font-weight:700;font-size:17px;line-height:1.3}
-.offer-help{font-weight:600;margin-top:2px}
+.offer-need{overflow-wrap:anywhere;font-weight:800;font-size:19px;line-height:1.25}
+.offer-who{display:flex;align-items:center;gap:10px;margin-top:12px;min-width:0}
+.offer-who .avatar{width:40px;height:40px;font-size:16px}
+.offer-name{overflow-wrap:anywhere;font-weight:600;font-size:14.5px;line-height:1.3;color:var(--muted)}
+.offer-help{font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
 .offer-distance{color:var(--muted);font-size:14px;margin-top:2px;font-variant-numeric:tabular-nums}
 .offer-note{color:var(--muted);font-size:14px;margin-top:6px}
 .declined-pill{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--paper);
@@ -234,11 +240,11 @@ body.map-full .toast{bottom:calc(var(--tab-h) + var(--safe-b) + 146px)}
 .incoming-actions{display:flex;gap:12px;margin-top:18px}
 .incoming-actions .btn{flex:1;height:54px}
 #sheet-incoming .quiet{color:#fff}
-body.map-full #btn-enable-sound{bottom:calc(var(--tab-h) + var(--safe-b) + 146px)}
+body.map-full #btn-enable-sound{bottom:calc(var(--tab-h) + var(--safe-b) + 132px)}
 #btn-enable-sound{position:fixed;left:50%;transform:translateX(-50%);z-index:850;
   bottom:calc(var(--tab-h) + var(--safe-b) + 18px);height:52px;padding:0 22px;border-radius:999px;
   background:var(--ink);color:var(--lime);font-weight:800;font-size:15px;
-  box-shadow:0 6px 24px rgba(16,22,19,.28)!important}
+  box-shadow:none!important}
 /* alert shift (Phase 2) */
 .timer-card{background:var(--ink);color:#fff;border-radius:16px;padding:18px;margin:0 0 18px}
 .timer-card .caption{color:rgba(255,255,255,.66)}
@@ -259,9 +265,10 @@ body.map-full #btn-enable-sound{bottom:calc(var(--tab-h) + var(--safe-b) + 146px
 .mini-bar{display:block;height:6px;border-radius:999px;background:var(--line);overflow:hidden;margin-top:8px}
 .mini-bar i{display:block;height:100%;background:var(--lime);border-radius:999px}
 
+body.map-full #nav-banner{top:calc(72px + env(safe-area-inset-top,0px))}
 /* Phase 3 request/matched/directions/history */
 #btn-avatar.need{box-shadow:0 0 0 3px var(--red)!important}
-#btn-help.finding{background:var(--lime-soft);color:var(--ink)}
+#btn-help.finding{background:var(--lime-soft);color:var(--ink);border:1.5px solid var(--line)}
 #btn-help.matched{background:var(--lime);color:var(--ink)}
 #bottom-tab.finding{background:var(--lime-soft);color:var(--ink)}
 #bottom-tab.finding #tab-sub{color:var(--muted)}
@@ -290,7 +297,7 @@ body.map-full #btn-enable-sound{bottom:calc(var(--tab-h) + var(--safe-b) + 146px
 .active-actions .wide{grid-column:1/-1}
 .update-card{background:var(--ink);color:#fff;border-radius:16px;padding:18px;margin-top:14px;text-align:center}
 .update-card .offer-amount{font-size:36px}.update-card .offer-amount input{width:120px}
-#nav-banner{position:fixed;left:12px;right:12px;top:calc(72px + env(safe-area-inset-top,0px));z-index:760;background:var(--ink);color:#fff;border-radius:20px;padding:16px 18px;display:flex;gap:16px;align-items:center;box-shadow:0 8px 28px rgba(16,22,19,.28)}
+#nav-banner{position:fixed;left:12px;right:12px;top:calc(132px + env(safe-area-inset-top,0px));z-index:760;background:var(--ink);color:#fff;border-radius:20px;padding:16px 18px;display:flex;gap:16px;align-items:center;box-shadow:0 8px 28px rgba(16,22,19,.28)}
 #nav-banner .arrow{font-size:38px;line-height:1;color:var(--lime);flex:none;width:48px;text-align:center}
 #nav-banner .grow{flex:1;min-width:0;overflow-wrap:anywhere}#nav-banner strong{font-size:19px;line-height:1.25;display:block}
 #nav-banner .small{color:rgba(255,255,255,.76)}
@@ -461,20 +468,18 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
     <div class="wordmark"><span class="brand-name">RoadMate</span><span class="dot" aria-hidden="true"></span><span class="app-version"></span></div>
     <button class="icon-btn" id="btn-refresh" type="button" aria-label="Refresh RoadMate">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v4h-4"/></svg></button>
-    <button id="btn-help" type="button">I need help</button>
     <button id="btn-avatar" type="button" aria-label="My profile">?</button>
   </header>
 
   <div id="map-wrap">
     <div id="map" aria-label="Map of drivers near you"></div>
     <button class="map-pill" id="btn-offers" type="button">Offers<span class="count hidden" id="offers-count">0</span></button>
+    <button class="map-pill" id="btn-help" type="button">I need help</button>
     <button class="map-pill" id="btn-golive" type="button" aria-pressed="false"><span class="live-dot" aria-hidden="true"></span><span id="golive-label">GO LIVE</span></button>
-    <button id="btn-expand" type="button" aria-label="Full-screen map">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button>
+    <button id="btn-exit-full" type="button" aria-label="Exit full-screen map">✕ Close map</button>
     <button id="btn-recenter" type="button" aria-label="Centre map on me">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg></button>
   </div>
-  <button id="btn-help-float" type="button">I need help</button>
 
   <div class="home-below">
     <button class="alert-line" id="alert-line" type="button">
@@ -505,7 +510,7 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
     <span id="tab-text"><span id="tab-title">You're offline</span>
     <span id="tab-sub">Tap GO LIVE on the map to be seen by nearby drivers</span></span>
     <button class="icon-btn" id="btn-settings" type="button" aria-label="App settings">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 7h9M18 7h1M5 12h3M12 12h7M5 17h11M20 17h-1"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg></button>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3.5 7h9M17.5 7h3M3.5 12h3.5M12 12h8.5M3.5 17h12M20.5 17h0"/><circle cx="15" cy="7" r="2.4"/><circle cx="9.5" cy="12" r="2.4"/><circle cx="18" cy="17" r="2.4"/></svg></button>
   </div>
 </nav>
 
@@ -837,13 +842,13 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 "use strict";
-/* RoadMate redesign r5 — Phase 0 shell/auth + Phase 1 home/map/pin
+/* RoadMate redesign r6 — Phase 0 shell/auth + Phase 1 home/map/pin
    + Phase 2 offers/alert shift + Phase 3 request/matched/directions/share/rating/history
    + Phase 4 chat/voice call (same TURN) + Phase 5 settings/profile/polish.
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r5";
+const APP_VERSION="r6";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 const HALIFAX=[44.6488,-63.5752];
@@ -995,7 +1000,6 @@ $("#btn-menu").addEventListener("click",openDrawer);
 $("#btn-avatar").addEventListener("click",openProfile);
 $("#btn-settings").addEventListener("click",e=>{e.stopPropagation();openAppSettings();});
 $("#btn-help").addEventListener("click",openHelpFlow);
-$("#btn-help-float").addEventListener("click",openHelpFlow);
 $("#btn-offers").addEventListener("click",()=>{
   if(openSheetId==="sheet-offers")closeSheets();else openOffersPanel();});
 $("#alert-line").addEventListener("click",openAlertShift);
@@ -1249,10 +1253,25 @@ function scheduleAutoCenter(){clearTimeout(autoCenterTimer);if(!live)return;
 function exitFullMap(){if(!document.body.classList.contains("map-full"))return;
   document.body.classList.remove("map-full");
   setTimeout(()=>{if(map)map.invalidateSize();},60);}
-$("#btn-expand").addEventListener("click",()=>{
-  const full=document.body.classList.toggle("map-full");
-  $("#btn-expand").setAttribute("aria-label",full?"Exit full-screen map":"Full-screen map");
-  setTimeout(()=>{if(map){map.invalidateSize();if(full)recenter();}},60);});
+function setFullMap(full){
+  document.body.classList.toggle("map-full",full);
+  setTimeout(()=>{if(map){map.invalidateSize();if(full)recenter();}},60);}
+$("#btn-exit-full").addEventListener("click",()=>setFullMap(false));
+/* Tapping the home map itself opens the full-screen map. A tap is a
+   short press with almost no movement, so panning/dragging never
+   triggers it; map buttons, pins and Leaflet controls are excluded. */
+(function(){let down=null;
+  const wrap=$("#map-wrap");
+  wrap.addEventListener("pointerdown",e=>{down={x:e.clientX,y:e.clientY,t:Date.now()};},{passive:true});
+  wrap.addEventListener("pointerup",e=>{
+    if(!down)return;const d=down;down=null;
+    if(document.body.classList.contains("map-full"))return;
+    if(Date.now()-d.t>500)return;
+    if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>10)return;
+    if(e.target.closest("button,a,.leaflet-marker-icon,.leaflet-control"))return;
+    if(!e.target.closest("#map"))return;
+    setFullMap(true);},{passive:true});
+  wrap.addEventListener("pointercancel",()=>{down=null;},{passive:true});})();
 function startWatching(restart){
   if(!navigator.geolocation)return;
   if(watchId!==null&&!restart)return;
@@ -1347,10 +1366,10 @@ function renderLive(){
   $("#tab-sub").textContent=finding?"Tap to see your request"
     :matched?"Tap to open chat, call and directions"
     :live?"Swipe up to go offline"
-    :"Tap GO LIVE on the map to be seen by nearby drivers";
+    :"Tap GO LIVE below to be seen";
   $("#tab-main").setAttribute("aria-label",live
     ?"You're online. Swipe up or tap for online options."
-    :"You're offline. Tap for options, or tap GO LIVE on the map to go live.");
+    :"You're offline. Tap for options, or tap GO LIVE at the bottom of the map to go live.");
   const go=$("#btn-golive");
   go.classList.toggle("live",live);go.setAttribute("aria-pressed",String(live));
   $("#golive-label").textContent=live?"GO OFFLINE":"GO LIVE";
@@ -1583,12 +1602,13 @@ async function pollOffers(){
     stopSound();}}
 function renderIncoming(o){
   const name=o._requester?o._requester.first_name:"Nearby driver";
+  const need=(o.help_type==="Other"&&o.note)?o.note:o.help_type;
   $("#incoming-body").innerHTML=
     `<div class="incoming-main">${avatarHtml(o._requester||{first_name:name})}
-       <div><strong style="font-size:18px">${esc(name)}</strong>
-       <div style="color:rgba(255,255,255,.78)">${esc(o.help_type)} · ${kmText(o.km)}</div>
+       <div><strong style="font-size:20px">${esc(need)}</strong>
+       <div style="color:rgba(255,255,255,.78)">${esc(name)} · ${kmText(o.km)}</div>
        <div class="incoming-amount">$${esc(o.offer_amount??0)} offer</div></div></div>`
-    +(o.note?`<p style="margin:8px 0 0;color:rgba(255,255,255,.85)">“${esc(o.note)}”</p>`:"");}
+    +(o.note&&need!==o.note?`<p style="margin:8px 0 0;color:rgba(255,255,255,.85)">“${esc(o.note)}”</p>`:"");}
 function renderOffers(){
   const el=$("#offers-body");if(!el)return;
   if(!offersReachable()){
@@ -1604,14 +1624,15 @@ function renderOffers(){
   el.innerHTML=rows.length?notes+rows.map(o=>{
     const declined=declinedOffers.has(o.id);
     const name=o._requester?o._requester.first_name:"Nearby driver";
-    return `<article class="offer-card"><div class="offer-main">
-      ${avatarHtml(o._requester||{first_name:name})}
-      <div class="offer-text">
-        <div class="offer-name">${esc(name)}${declined?' <span class="declined-pill">Declined</span>':""}</div>
-        <div class="offer-help">${esc(o.help_type)} · $${esc(o.offer_amount??0)} offer</div>
-        <div class="offer-distance">${kmText(o.km)}</div>
-        ${o.note?`<div class="offer-note">“${esc(o.note)}”</div>`:""}
-      </div></div>
+    const need=(o.help_type==="Other"&&o.note)?o.note:o.help_type;
+    const showNote=o.note&&need!==o.note;
+    const rating=o._requester?` · ★ ${esc(o._requester.rating||"New")} · ${esc(o._requester.helps_given||0)} helps given`:"";
+    return `<article class="offer-card">
+      <div class="offer-need">${esc(need)}${declined?' <span class="declined-pill">Declined</span>':""}</div>
+      <div class="offer-help">$${esc(o.offer_amount??0)} offer · ${kmText(o.km)}</div>
+      ${showNote?`<div class="offer-note">“${esc(o.note)}”</div>`:""}
+      <div class="offer-who">${avatarHtml(o._requester||{first_name:name})}
+        <div class="offer-text"><div class="offer-name">${esc(name)}${rating}</div></div></div>
       <div class="offer-actions">
         <button class="btn" type="button" data-accept="${esc(o.id)}">Accept</button>
         ${declined?"":`<button class="btn secondary" type="button" data-decline="${esc(o.id)}">Decline</button>`}
