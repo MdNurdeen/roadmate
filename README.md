@@ -63,6 +63,21 @@ cache is `roadmate-design-rN`, isolated from the live app.
   No map-style options.
 - Phase 6 — Cutover decision (only on Noor's word, after phone proof).
 
+- **r46 — Home Screen badge sync (Noor, Dec 12 18:08 AST):** Red
+  badge "1" stuck on the RoadMate icon with no notification
+  pending; refresh/close/reopen did not clear it. Cause: r44
+  declarative push sets `app_badge:1`, but nothing cleared it.
+  The app now syncs the icon badge to the real pending count
+  (reachable offers not ignored/suppressed) via
+  `navigator.setAppBadge(n)` / `clearAppBadge()`, guarded for
+  browsers without the Badging API: on load (clears a stuck
+  badge before auth resolves; the first offers poll re-sets it
+  if a real offer is pending), on focus/pageshow/visibility
+  return, and on every offers-count update — polls, accept,
+  ignore, resolve/cancel and logout all flow through
+  `updateOfferCounts()`. Ignored and cancelled-quiet offers stay
+  in Offers but do not keep the badge lit. No pop-ups (r45),
+  declarative push (r44) and audio unchanged.
 - **r45 — No pop-ups at all (Noor, Dec 12 18:02 AST):** Screenshot
   showed a giant dark oval "Accepted. Location shared with this
   driver." toast covering the Helping now sheet. Noor: "We don't

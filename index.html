@@ -1072,7 +1072,7 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r45";
+const APP_VERSION="r46";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 /* r24: safe storage — private-mode/quota errors must never break boot */
@@ -2218,9 +2218,31 @@ window.addEventListener("offline",renderLive);
 function kmText(km){return km<900?"~"+km.toFixed(1)+" km away":"Nearby";}
 function visibleOffers(){return openOffers.filter(o=>(!user||o.requester_id!==user.id)
   &&!hiddenDrivers.has(o.requester_id));}
+/* r46 (Noor): Home Screen badge stuck on "1" with nothing pending.
+   r44 declarative push sets app_badge:1, but nothing ever cleared
+   it. Sync the icon badge to the real pending count: reachable
+   offers that have not been ignored/suppressed (ignored and
+   cancelled-quiet offers stay in Offers but must not keep the
+   badge lit). Zero clears it. Guarded: Badging API is absent on
+   some browsers, and a rejected promise must never break offers. */
+let lastAppBadge=null;
+function syncAppBadge(){
+  try{
+    if(!("setAppBadge" in navigator)&&!("clearAppBadge" in navigator))return;
+    const n=(user&&offersReachable())
+      ?visibleOffers().filter(o=>!suppressedOffers.has(o.id)).length:0;
+    if(n===lastAppBadge)return;
+    lastAppBadge=n;
+    const r=n>0
+      ?(navigator.setAppBadge?navigator.setAppBadge(n):null)
+      :(navigator.clearAppBadge?navigator.clearAppBadge()
+        :(navigator.setAppBadge?navigator.setAppBadge(0):null));
+    if(r&&r.catch)r.catch(()=>{lastAppBadge=null;});
+  }catch(e){lastAppBadge=null;}}
 function updateOfferCounts(){
   const n=offersReachable()?visibleOffers().length:0;
-  const el=$("#offers-count");if(el){el.textContent=n;el.classList.toggle("hidden",!n);}}
+  const el=$("#offers-count");if(el){el.textContent=n;el.classList.toggle("hidden",!n);}
+  syncAppBadge();}
 function persistOfferSets(){
   try{const list=JSON.stringify([...suppressedOffers].slice(-200));
       lsSet("rdm_suppressed_offers",list);
@@ -5176,6 +5198,14 @@ async function renderBlockedList(){
 $("#btn-profile-logout").addEventListener("click",()=>logout());
 
 /* ---------- boot ---------- */
+/* r46: clear a stuck icon badge on load, and re-sync whenever the
+   app returns to the foreground (visibility handler also polls
+   offers, which re-syncs via updateOfferCounts). */
+syncAppBadge();
+window.addEventListener("focus",syncAppBadge);
+window.addEventListener("pageshow",syncAppBadge);
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible")syncAppBadge();});
 (async function init(){
   if("serviceWorker" in navigator){
     navigator.serviceWorker.addEventListener("message",async e=>{
