@@ -63,6 +63,38 @@ cache is `roadmate-design-rN`, isolated from the live app.
   No map-style options.
 - Phase 6 — Cutover decision (only on Noor's word, after phone proof).
 
+- **r37 — offer Map road route (Noor, Dec 12 17:35 AST):** Map on an
+  offer card now reliably shows the requester: explicit Map/card
+  selection wins even for Ignored offers (before, suppressed offers
+  were excluded from the preview picker, so Map silently showed
+  nothing) and offer polls no longer steal the selection. Dashed
+  straight line replaced with a solid road-following route (OSRM,
+  same router as post-accept) to the ~500 m approximate area, with
+  road distance + ETA label; solid straight line only if routing
+  fails, never dashed. No-location case shows the marker + approx
+  area and takes one local (unshared) location fix to draw the
+  route. Incoming offer sheet shows the same route preview.
+  Exact location + turn banner remain post-accept only.
+- **r36 — all drivers by default (Noor, Dec 12 17:30 AST):**
+  Drivers-near-you radius defaults to All (any distance) for the
+  testing phase while there are few drivers. One-time migration
+  (`rdm_radius_all_default_v1`) switches existing installs off the old
+  5 km default; a manual 2/5/10/15/All pick afterwards sticks.
+  Alert-shift 5 km matching and offer ranges (live 25 km / offline
+  5 km) unchanged.
+- **r35 — helper cancel reopens (Noor, Dec 12):** Cancel after accept
+  opens a reason sheet (helper: Got a trip / Too far / Car issue /
+  Emergency / Other + optional note). Helper cancel REOPENS the request
+  (Finding helper, back in Offers for other drivers, canceller excluded
+  and never re-beeped, exact sharing/chat/trip links stop at once);
+  requester is told "Your helper cancelled — [reason]. Finding another
+  helper for you." with beep + vibration. Requester cancel (No longer
+  need help / Got help elsewhere / Too long wait / Other) still ends it
+  for both, helper sees the reason. Requires running
+  `supabase-r35-helper-cancel-reopen.sql` in Supabase BEFORE publishing
+  r35; client fails safe if the RPC is missing (helper match stays,
+  requester falls back to old close).
+
 All redesign phases through Phase 5 are built. Phase 6 is Noor's
 cutover decision after phone proof — no dead taps, nothing fake.
 

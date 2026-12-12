@@ -801,6 +801,19 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
   <div id="active-body"></div>
 </section>
 
+<!-- cancel with reason (r35): helper cancel reopens, requester cancel ends -->
+<section class="sheet" id="sheet-cancel" aria-hidden="true" aria-label="Cancel request">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sheet-head"><div><h2 id="cancel-title">Cancel request</h2>
+    <p class="lead" id="cancel-sub" style="margin:4px 0 0"></p></div>
+    <button class="icon-btn" data-close-sheet type="button" aria-label="Close">✕</button></div>
+  <div class="chip-grid" id="cancel-reasons" style="margin:14px 0"></div>
+  <div class="field"><label for="cancel-note">Add a note (optional)</label>
+    <input type="text" id="cancel-note" maxlength="240" placeholder="Anything they should know?"></div>
+  <button class="btn destructive" id="btn-cancel-confirm" type="button">Confirm cancel</button>
+  <button class="quiet" data-close-sheet type="button" style="margin-top:10px">Keep request</button>
+</section>
+
 <!-- help history + read-only chat (Phase 3) -->
 <section class="sheet" id="sheet-history" aria-hidden="true" aria-label="Help History">
   <div class="grab" aria-hidden="true"></div>
@@ -1067,7 +1080,7 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r34";
+const APP_VERSION="r37";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 /* r24: safe storage — private-mode/quota errors must never break boot */
@@ -1099,7 +1112,8 @@ let lastPresenceAt=0,lastPresenceCell="",presenceInFlight=false,presenceGen=0,pr
 let nearbyRows=[],hiddenDrivers=new Set(),hiddenLoadedFor=null,hiddenRetryAt=0,nearbyInFlight=false,offersInFlight=false,offersRerun=false,activeInFlight=false,chatInFlight=null;
 let alertShift={active:false,expires_at:null,paused_until:null,area:null};
 let openOffers=[],incomingId=null,offersPollSeq=0,offersLoadError="",ownOpenOffer=false;
-let selectedOfferId=null,offerMarker=null,offerLine=null,offerLineCasing=null,offerDistMarker=null,offerPreviewFor=null,offerFittedKey="";
+let selectedOfferId=null,selectedOfferExplicit=false,offerMarker=null,offerLine=null,offerLineCasing=null,offerDistMarker=null,offerPreviewFor=null,offerFittedKey="";
+let offerRoute=null,offerRouteSeq=0,offerRouteKey="",offerOriginRetryAt=0;
 let activeRequest=null,otherProfile=null,iAmHelper=false;
 let otherPos=null,otherPosAt=0,exactMarker=null,routeCasing=null,routeLine=null,roadRoute=null,routeSeq=0,lastRouteAt=0,routeInFlight=false;
 let liveLocTimer=null,liveLocFor=null,lastExactAt=0,lastExactPos=null,matchFittedFor=null,matchedVehicle=null,tripShareToken=null;
@@ -1119,7 +1133,11 @@ let suppressedOffers=new Set();
 {const a=safeJson(lsGet("rdm_suppressed_offers"),[]);
  const b=safeJson(lsGet("rdm_declined_offers"),[]);
  suppressedOffers=new Set([...(Array.isArray(a)?a:[]),...(Array.isArray(b)?b:[])]);}
-let radiusKm=[2,5,10,15,999].includes(Number(lsGet("rdm_radius")))?Number(lsGet("rdm_radius")):5;
+/* r36 (Noor): default to ALL drivers for now (testing phase, few drivers).
+   One-time migration: installs still on the old 5 km default switch to All;
+   after that a manual 2/5/10/15/All pick sticks as before. */
+if(!lsGet("rdm_radius_all_default_v1")){lsSet("rdm_radius_all_default_v1","1");lsSet("rdm_radius","999");}
+let radiusKm=[2,5,10,15,999].includes(Number(lsGet("rdm_radius")))?Number(lsGet("rdm_radius")):999;
 let wakeLockSentinel=null,audioCtx=null,openSheetId=null;
 /* audioUnlocked: context reached "running" at least once this session.
    audioInteracted: any tap/key yet this session (iOS needs one before
@@ -2224,9 +2242,10 @@ function persistOfferSets(){
       lsSet("rdm_suppressed_offers",list);
       lsSet("rdm_declined_offers",list);}catch(e){}}
 
-/* Offer location preview (r25): when an offer alert shows, the Offers
-   panel is open, or an offer is selected, the map shows the requester
-   with a dashed line from me to them and a distance label, fitted to
+/* Offer location preview (r25, r37 road route): when an offer alert
+   shows, the Offers panel is open, or an offer is selected, the map
+   shows the requester with a solid road-following route line from me
+   to them and a road distance/ETA label, fitted to
    both points. PRIVACY: pre-accept this uses ONLY the approximate
    area from open_requests_approx, re-rounded client-side to the same
    ~500 m grid (approx()) so even a misconfigured view could not put
@@ -2238,7 +2257,7 @@ function offerApproxPos(o){
   return approx([Number(o.approx_lat),Number(o.approx_lng)]);}
 function offerOrigin(){return myPos||alertShift.area||null;}
 function clearOfferPreview(){
-  offerPreviewFor=null;offerFittedKey="";
+  offerPreviewFor=null;offerFittedKey="";offerRouteSeq++;
   if(map){[offerMarker,offerLine,offerLineCasing,offerDistMarker].forEach(l=>{
     if(l)map.removeLayer(l);});}
   offerMarker=null;offerLine=null;offerLineCasing=null;offerDistMarker=null;}
@@ -2247,16 +2266,25 @@ function previewTargetOffer(){
   if(activeRequest&&activeRequest.status==="accepted")return null;
   const rows=visibleOffers().filter(o=>offerApproxPos(o));
   if(!rows.length)return null;
-  const pick=id=>rows.find(o=>o.id===id&&!suppressedOffers.has(o.id))||null;
+  /* r37 fix: an explicit Map/card tap wins even if the offer was
+     Ignored (suppressed). Before, pick() excluded suppressed offers,
+     so Map on an ignored offer silently showed nothing. Suppression
+     only stops beeps/incoming alerts, never the map preview. */
   if(incomingId&&sheetStack.includes("sheet-incoming")){
-    const inc=pick(incomingId);if(inc)return inc;}
-  const sel=selectedOfferId?pick(selectedOfferId):null;
+    const inc=rows.find(o=>o.id===incomingId&&!suppressedOffers.has(o.id));
+    if(inc)return inc;}
+  if(selectedOfferExplicit&&selectedOfferId){
+    const sel=rows.find(o=>o.id===selectedOfferId);
+    if(sel)return sel;
+    selectedOfferExplicit=false;selectedOfferId=null;}
+  const sel=selectedOfferId?rows.find(o=>o.id===selectedOfferId&&!suppressedOffers.has(o.id)):null;
   if(sel)return sel;
   if(sheetStack.includes("sheet-offers"))
-    return rows.find(o=>!suppressedOffers.has(o.id))||null;
+    return rows.find(o=>!suppressedOffers.has(o.id))||rows[0]||null;
   return null;}
-function fitOfferPreview(origin,pos){
-  if(!map)return;
+function fitOfferPreview(points){
+  if(!map||!points.length)return;
+  try{map.invalidateSize();}catch(e){}
   const size=map.getSize();
   let bottomPad=64;
   const sheetId=sheetStack.includes("sheet-incoming")?"sheet-incoming"
@@ -2266,35 +2294,87 @@ function fitOfferPreview(origin,pos){
     if(sheet&&wrap){
       const overlap=wrap.getBoundingClientRect().bottom-sheet.getBoundingClientRect().top;
       if(overlap>0)bottomPad=Math.min(overlap+24,Math.max(64,size.y*0.45));}}
-  try{map.fitBounds(L.latLngBounds([origin,pos]).pad(0.18),
-    {maxZoom:16,paddingTopLeft:[56,84],paddingBottomRight:[56,bottomPad]});}catch(e){}}
+  try{
+    const b=L.latLngBounds(points);
+    if(!b.isValid())return;
+    if(points.length===1||b.getNorthEast().equals(b.getSouthWest())){
+      map.setView(points[0],15);return;}
+    map.fitBounds(b.pad(0.18),
+      {maxZoom:16,paddingTopLeft:[56,84],paddingBottomRight:[56,bottomPad]});
+  }catch(e){}}
+/* Road route to the approximate area (r37, Noor: no dashed line,
+   turn-by-turn road line). Same OSRM router as post-accept; only the
+   ~500 m approximate position is sent pre-accept, never exact. */
+async function fetchOfferRoute(o,origin,pos){
+  const key=o.id+"|"+origin[0].toFixed(3)+","+origin[1].toFixed(3)
+    +"|"+pos[0].toFixed(4)+","+pos[1].toFixed(4);
+  if(offerRouteKey===key)return;
+  offerRouteKey=key;const seq=++offerRouteSeq;
+  try{
+    const url="https://router.project-osrm.org/route/v1/driving/"
+      +origin[1]+","+origin[0]+";"+pos[1]+","+pos[0]
+      +"?overview=full&geometries=geojson&steps=false";
+    const res=await fetch(url);if(!res.ok)throw new Error("route "+res.status);
+    const data=await res.json(),route=data&&data.code==="Ok"&&data.routes&&data.routes[0];
+    const coords=route&&route.geometry&&route.geometry.coordinates;
+    if(!route||!Array.isArray(coords)||coords.length<2)throw new Error("no route");
+    if(seq!==offerRouteSeq||offerPreviewFor!==o.id)return;
+    offerRoute={id:o.id,coords:coords.map(c=>[c[1],c[0]]),
+      distKm:route.distance/1000,durMin:route.duration/60};
+    drawOfferPreview(o,true);
+  }catch(e){/* solid straight line stays as fallback, never dashed */}}
 function drawOfferPreview(o,forceFit){
   const pos=offerApproxPos(o),origin=offerOrigin();
-  if(!map||!pos||!origin){clearOfferPreview();return;}
+  if(!map||!pos){clearOfferPreview();return;}
   const name=(o._requester&&o._requester.first_name)||"Driver";
   if(offerMarker){offerMarker.setLatLng(pos);
     if(offerMarker._pinName!==name){offerMarker.setIcon(pinIcon(name,true,"online"));
       offerMarker._pinName=name;}}
   else{offerMarker=L.marker(pos,{icon:pinIcon(name,true,"online"),
       zIndexOffset:950,interactive:false}).addTo(map);offerMarker._pinName=name;}
-  const latlngs=[origin,pos];
-  if(offerLineCasing)offerLineCasing.setLatLngs(latlngs);
-  else offerLineCasing=L.polyline(latlngs,{color:"#b6e62e",weight:8,opacity:.9,
-    dashArray:"2 10",lineCap:"round",interactive:false}).addTo(map);
-  if(offerLine)offerLine.setLatLngs(latlngs);
-  else offerLine=L.polyline(latlngs,{color:"#101613",weight:4,opacity:.95,
-    dashArray:"2 10",lineCap:"round",interactive:false}).addTo(map);
-  const km=distKm(origin,pos);
-  const mid=[(origin[0]+pos[0])/2,(origin[1]+pos[1])/2];
-  const label="~"+km.toFixed(1)+" km";
+  if(!origin){
+    /* r37: never show nothing. Marker + approximate area at once,
+       then one local location fix (not shared) to draw the route. */
+    if(offerLineCasing){map.removeLayer(offerLineCasing);offerLineCasing=null;}
+    if(offerLine){map.removeLayer(offerLine);offerLine=null;}
+    const label="approx area";
+    if(offerDistMarker){offerDistMarker.setLatLng(pos);
+      if(offerDistMarker._label!==label){offerDistMarker.setIcon(offerDistIcon(label));
+        offerDistMarker._label=label;}}
+    else{offerDistMarker=L.marker(pos,{icon:offerDistIcon(label),
+        zIndexOffset:960,interactive:false}).addTo(map);offerDistMarker._label=label;}
+    if(forceFit||offerFittedKey!==o.id){offerFittedKey=o.id;fitOfferPreview([pos]);}
+    if(Date.now()-offerOriginRetryAt>15000&&navigator.geolocation){
+      offerOriginRetryAt=Date.now();
+      navigator.geolocation.getCurrentPosition(p=>{
+        myPos=[Number(p.coords.latitude),Number(p.coords.longitude)];
+        myPosAt=Date.now();setMyMarker();
+        if(offerPreviewFor===o.id)drawOfferPreview(o,true);
+      },()=>{},{enableHighAccuracy:true,timeout:8000,maximumAge:30000});}
+    return;}
+  const rr=offerRoute&&offerRoute.id===o.id?offerRoute:null;
+  const latlngs=rr?rr.coords:[origin,pos];
+  if(offerLineCasing){offerLineCasing.setLatLngs(latlngs);
+    offerLineCasing.setStyle({dashArray:null});}
+  else offerLineCasing=L.polyline(latlngs,{color:"#b6e62e",weight:9,opacity:.95,
+    lineCap:"round",lineJoin:"round",interactive:false}).addTo(map);
+  if(offerLine){offerLine.setLatLngs(latlngs);
+    offerLine.setStyle({dashArray:null});}
+  else offerLine=L.polyline(latlngs,{color:"#101613",weight:5,opacity:.95,
+    lineCap:"round",lineJoin:"round",interactive:false}).addTo(map);
+  const km=rr?rr.distKm:distKm(origin,pos);
+  const mid=latlngs[Math.floor(latlngs.length/2)];
+  const label=rr?"~"+km.toFixed(1)+" km · "+Math.max(1,Math.round(rr.durMin))+" min"
+                 :"~"+km.toFixed(1)+" km";
   if(offerDistMarker){offerDistMarker.setLatLng(mid);
     if(offerDistMarker._label!==label){offerDistMarker.setIcon(offerDistIcon(label));
       offerDistMarker._label=label;}}
   else{offerDistMarker=L.marker(mid,{icon:offerDistIcon(label),
       zIndexOffset:960,interactive:false}).addTo(map);offerDistMarker._label=label;}
   if(myMarker)myMarker.setZIndexOffset(1000);
-  const key=o.id+"|"+pos[0].toFixed(4)+","+pos[1].toFixed(4);
-  if(forceFit||offerFittedKey!==key){offerFittedKey=key;fitOfferPreview(origin,pos);}}
+  const key=o.id+"|"+pos[0].toFixed(4)+","+pos[1].toFixed(4)+"|"+(rr?"road":"direct");
+  if(forceFit||offerFittedKey!==key){offerFittedKey=key;fitOfferPreview(latlngs);}
+  if(!rr||distKm(origin,rr.coords[0])>0.3)fetchOfferRoute(o,origin,pos);}
 function offerDistIcon(label){
   return L.divIcon({className:"",iconSize:[0,0],iconAnchor:[0,0],
     html:`<div class="offer-dist-label">${esc(label)}</div>`});}
@@ -2313,11 +2393,13 @@ function updateOfferPreviewLine(){
 function selectOfferOnMap(id,closePanel){
   const o=visibleOffers().find(x=>x.id===id);
   if(!o)return;
-  selectedOfferId=id;
+  selectedOfferId=id;selectedOfferExplicit=true;
+  offerRouteKey="";/* force a fresh road route for this tap */
   if(closePanel)closeTopSheet();
   renderOffers();
-  /* fit after the sheet transition so padding matches what is visible */
-  setTimeout(()=>syncOfferPreview(true),closePanel?60:300);}
+  /* draw now, then refit after the sheet transition settles */
+  syncOfferPreview(true);
+  setTimeout(()=>syncOfferPreview(true),closePanel?350:300);}
 function openOffersPanel(){
   renderOffers();openSheet("sheet-offers");
   $("#btn-offers").setAttribute("aria-expanded","true");
@@ -2347,7 +2429,7 @@ async function pollOffersOnce(){
     stopSound();updateOfferCounts();renderOffers();return;}
   const origin=myPos||alertShift.area||null;
   const rows=(res.data||[]).filter(o=>{
-    const t=new Date(o.created_at).getTime();
+    const t=new Date(o.reopened_at||o.created_at).getTime();
     return isNaN(t)||Date.now()-t<30*60*1000;});
   const prevById={};openOffers.forEach(o=>prevById[o.id]=o);
   const next=rows.map(o=>{
@@ -2376,7 +2458,7 @@ async function pollOffersOnce(){
     +" · sound "+(soundOn?"on":"off")+" "+alertVolume+"%"
     +(activeRequest?" · own request active (beep paused)":"")
     +(callState||incomingCall?" · in call (beep paused)":"");
-  if(fresh&&!activeRequest&&!callState&&!incomingCall)selectedOfferId=fresh.id;
+  if(fresh&&!selectedOfferExplicit&&!activeRequest&&!callState&&!incomingCall)selectedOfferId=fresh.id;
   syncOfferPreview(false);
   if(fresh&&!activeRequest&&!callState&&!incomingCall){
     if(incomingId!==fresh.id){incomingId=fresh.id;renderIncoming(fresh);}
@@ -2437,7 +2519,7 @@ function renderOffers(){
    offer stays in Offers, still acceptable, and never beeps again
    (suppressedOffers excludes it from incoming alerts). */
 function ignoreOffer(id,quiet){
-  if(selectedOfferId===id)selectedOfferId=null;
+  if(selectedOfferId===id){selectedOfferId=null;selectedOfferExplicit=false;}
   if(offerPreviewFor===id)clearOfferPreview();
   suppressedOffers.add(id);
   persistOfferSets();
@@ -2474,7 +2556,7 @@ async function acceptOffer(id,btn){
       .eq("id",row.requester_id).maybeSingle();
     otherProfile=rp||null;otherProfileRetryAt=Date.now();
     openOffers=openOffers.filter(o=>o.id!==id);
-    if(selectedOfferId===id)selectedOfferId=null;
+    if(selectedOfferId===id){selectedOfferId=null;selectedOfferExplicit=false;}
     clearOfferPreview();
     updateOfferCounts();renderOffers();renderLive();setMyMarker();
     loadMatchedVehicle();startLiveLocation();startChatPolling();renderActive();
@@ -2492,7 +2574,7 @@ const HELP_TYPES=["General help","Jump start","Flat tire","Need a tow","Tow stra
 function requestIsDead(r){if(!r)return true;
   if(!["open","accepted"].includes(r.status))return true;
   if(r.status==="accepted")return false;
-  const t=new Date(r.created_at).getTime();
+  const t=new Date(r.reopened_at||r.created_at).getTime();
   return !isNaN(t)&&Date.now()-t>30*60*1000;}
 function closedIds(){const a=safeJson(lsGet("rdm_closed_ids"),[]);return Array.isArray(a)?a:[];}
 function rememberClosed(id){try{const a=closedIds().filter(x=>x!==id);a.push(id);
@@ -2614,7 +2696,7 @@ function renderActive(){
     $("#active-title").textContent="Finding helper…";
     $("#active-sub").textContent=r.help_type+" · your $"+(r.offer_amount??0)+" offer is out to live drivers near you.";
     el.innerHTML=`<div class="active-card">
-      <strong>Searching for <span data-elapsed>${elapsedText(r.created_at)}</span></strong>
+      <strong>Searching for <span data-elapsed>${elapsedText(r.reopened_at||r.created_at)}</span></strong>
       <p class="small" style="margin:6px 0 0">Your pin pulses red on nearby drivers' maps. Exact location is shared only after a driver accepts.${r.note?"<br>Your note: “"+esc(r.note)+"”":""}</p></div>
       <div class="update-card"><strong>Update your offer</strong>
         <div class="offer-amount"><span>$</span><input type="text" inputmode="decimal" id="update-offer" value="${esc(r.offer_amount??20)}" maxlength="8" aria-label="Updated offer amount"></div>
@@ -2668,7 +2750,7 @@ function renderActive(){
   }
   const up=$("#btn-update-offer");if(up)up.addEventListener("click",updateOffer);
   const res=$("#btn-resolved");if(res)res.addEventListener("click",()=>closeRequest("resolved","Resolved."));
-  const can=$("#btn-cancel-request");if(can)can.addEventListener("click",()=>closeRequest("cancelled","Request cancelled."));}
+  const can=$("#btn-cancel-request");if(can)can.addEventListener("click",openCancelSheet);}
 let updatingOffer=false;
 async function updateOffer(){
   if(updatingOffer||!activeRequest||!user)return;
@@ -2740,9 +2822,66 @@ function clearActiveLocal(clearServer){
   activeRequest=null;otherProfile=null;iAmHelper=false;matchedVehicle=null;matchedVehicleFor=null;tripShareToken=null;
   const ci=$("#chat-input");if(ci)ci.value="";
   stopGuidance();renderLive();setMyMarker();}
-async function closeRequest(status,msg){
+/* ---------- Cancel with reason (r35, Noor) ----------
+   Helper cancels an accepted request: it REOPENS for other drivers
+   (Finding helper), the canceller is excluded and never re-beeped,
+   exact sharing/chat with them stops. Requester cancels: ends for
+   both, helper sees the reason. Backend: supabase-r35-*.sql must be
+   run first; if the helper RPC is missing we fail safe (match stays,
+   never fall back to killing the request). */
+const HELPER_CANCEL_REASONS=["Got a trip","Too far","Car issue","Emergency","Other"];
+const REQUESTER_CANCEL_REASONS=["No longer need help","Got help elsewhere","Too long wait","Other"];
+let cancelReasonSel=null,cancelBusy=false;
+function openCancelSheet(){
   if(!activeRequest||closingRequestId)return;
-  if(!confirm(status==="resolved"?"Resolved? This ends the request for both drivers.":"Cancel this request?"))return;
+  const helper=iAmHelper&&activeRequest.status==="accepted";
+  const reasons=helper?HELPER_CANCEL_REASONS:REQUESTER_CANCEL_REASONS;
+  cancelReasonSel=reasons[0];
+  $("#cancel-title").textContent=helper?"Cancel helping?":"Cancel your request?";
+  $("#cancel-sub").textContent=helper
+    ?"The request will reopen for other drivers near them. You will not be offered it again."
+    :"This ends the request for both drivers.";
+  $("#cancel-note").value="";
+  const render=()=>{$("#cancel-reasons").innerHTML=reasons.map(r=>
+    `<button type="button" class="help-chip${r===cancelReasonSel?" sel":""}" data-cancel-reason="${esc(r)}">${esc(r)}</button>`).join("");
+    $$("#cancel-reasons [data-cancel-reason]").forEach(b=>b.addEventListener("click",()=>{
+      cancelReasonSel=b.dataset.cancelReason;render();}));};
+  render();openSheet("sheet-cancel");}
+async function confirmCancel(){
+  if(cancelBusy||!activeRequest||closingRequestId)return;
+  const reason=cancelReasonSel||"Other",note=$("#cancel-note").value.trim();
+  const id=activeRequest.id,helper=iAmHelper&&activeRequest.status==="accepted";
+  cancelBusy=true;const btn=$("#btn-cancel-confirm");
+  if(btn){btn.disabled=true;btn.innerHTML='<span class="spin"></span>Cancelling…';}
+  try{
+    if(helper){
+      const rpc=await sb.rpc("helper_cancel_request",{p_id:id,p_reason:reason,p_note:note||null})
+        .then(r=>r,err=>({data:null,error:err}));
+      const row=Array.isArray(rpc.data)?rpc.data[0]:rpc.data;
+      if(rpc.error||!row||row.status!=="open"){
+        toast("Could not cancel just now. You are still matched — please try again.","err");return;}
+      suppressedOffers.add(id);persistOfferSets();
+      if(callState)await sendCallSignal("end",{reason:"helper-cancelled"},callState.id).catch(()=>false);
+      if(incomingCall)await sendCallSignal("decline",{reason:"helper-cancelled"},incomingCall.id).catch(()=>false);
+      suppressCallOutcome=true;clearActiveLocal(true);closeSheets();suppressCallOutcome=false;
+      toast("Cancelled. The request reopened for other drivers.");
+      pollOffers();return;}
+    /* requester: reason RPC, fail-safe fallback to old close */
+    const rpc=await sb.rpc("cancel_help_request",{p_id:id,p_reason:reason,p_note:note||null})
+      .then(r=>r,err=>({data:null,error:err}));
+    const row=Array.isArray(rpc.data)?rpc.data[0]:rpc.data;
+    if(!rpc.error&&row&&row.status==="cancelled"){
+      if(callState)await sendCallSignal("end",{reason:"match-ended"},callState.id).catch(()=>false);
+      if(incomingCall)await sendCallSignal("decline",{reason:"match-ended"},incomingCall.id).catch(()=>false);
+      suppressCallOutcome=true;rememberClosed(id);clearActiveLocal(true);closeSheets();
+      suppressCallOutcome=false;toast("Request cancelled.");pollOffers();return;}
+    closeSheets();await closeRequest("cancelled","Request cancelled.",true);
+  }finally{cancelBusy=false;
+    if(btn&&document.body.contains(btn)){btn.disabled=false;btn.textContent="Confirm cancel";}}}
+$("#btn-cancel-confirm").addEventListener("click",confirmCancel);
+async function closeRequest(status,msg,skipConfirm){
+  if(!activeRequest||closingRequestId)return;
+  if(!skipConfirm&&!confirm(status==="resolved"?"Resolved? This ends the request for both drivers.":"Cancel this request?"))return;
   const id=activeRequest.id,other=otherProfile,helpType=activeRequest.help_type;
   closingRequestId=id;
   if(callState)await sendCallSignal("end",{reason:"match-ended"},callState.id).catch(()=>false);
@@ -2770,7 +2909,19 @@ async function pollActive(){
   try{
     const {data,error}=await sb.from("help_requests").select("*").eq("id",reqId).maybeSingle();
     if(error||!data||!user||user.id!==uid||!activeRequest||activeRequest.id!==reqId)return;
-    const was=activeRequest.status,wasOffer=activeRequest.offer_amount;activeRequest=data;
+    const was=activeRequest.status,wasOffer=activeRequest.offer_amount,wasHelper=activeRequest.helper_id;activeRequest=data;
+    if(was==="accepted"&&data.status==="open"&&!iAmHelper){
+      /* Helper cancelled: request reopened, sharing/chat with them stops */
+      const reason=data.cancel_reason?(" — "+data.cancel_reason):"";
+      cleanupCall();hideIncomingCall(null);stopCallPolling();stopChatPolling(true);
+      stopLiveLocation(true,reqId);stopGuidance();
+      removeFromStack("sheet-chat");
+      otherProfile=null;matchedVehicle=null;matchedVehicleFor=null;tripShareToken=null;
+      try{lsRemove("rdm_trip_share_"+reqId);}catch(e){}
+      renderLive();setMyMarker();renderActive();openSheet("sheet-active");
+      toast("Your helper cancelled"+reason+". Finding another helper for you.","err",{sticky:true});
+      beep();setTimeout(()=>beep(),2000);
+      pollOffers();return;}
     if(data.status==="accepted"&&was!=="accepted"&&!iAmHelper){
       const {data:hp}=await sb.from("profiles").select("*").eq("id",data.helper_id).maybeSingle();
       if(!user||user.id!==uid||!activeRequest||activeRequest.id!==reqId)return;
@@ -2781,7 +2932,9 @@ async function pollActive(){
     }else if(["resolved","cancelled","expired"].includes(data.status)){
       const other=otherProfile,helpType=data.help_type;
       rememberClosed(data.id);clearActiveLocal(true);closeSheets();
-      toast(data.status==="resolved"?"Resolved.":"Request "+data.status+".");
+      toast(data.status==="resolved"?"Resolved."
+        :"Request cancelled"+(data.cancel_reason&&data.cancelled_by&&data.cancelled_by!==uid
+          ?" by the other driver — "+data.cancel_reason:"")+".");
       if(data.status==="resolved"&&other)showRatingPrompt(data.id,other.first_name,helpType);
     }else{
       renderLive();setMyMarker();
@@ -2797,7 +2950,7 @@ async function pollActive(){
       if(openSheetId==="sheet-active"&&wasOffer!==data.offer_amount
         &&document.activeElement&&document.activeElement.id!=="update-offer")renderActive();
       const el=document.querySelector("[data-elapsed]");
-      if(el)el.textContent=elapsedText(data.created_at);}
+      if(el)el.textContent=elapsedText(data.reopened_at||data.created_at);}
   }finally{activeInFlight=false;}}
 async function restoreActive(){
   if(!sb||!user||activeRequest)return;
@@ -2890,8 +3043,8 @@ function drawRoute(){
     else routeLine=L.polyline(latlngs,{color:"#101613",weight:5,opacity:.95,lineCap:"round",lineJoin:"round"}).addTo(map);
   }else{
     if(routeCasing){map.removeLayer(routeCasing);routeCasing=null;}
-    if(routeLine){routeLine.setLatLngs(latlngs);routeLine.setStyle({color:"#101613",weight:4,dashArray:"2 8"});}
-    else routeLine=L.polyline(latlngs,{color:"#101613",weight:4,opacity:.85,dashArray:"2 8",lineCap:"round"}).addTo(map);}
+    if(routeLine){routeLine.setLatLngs(latlngs);routeLine.setStyle({color:"#101613",weight:5,dashArray:null});}
+    else routeLine=L.polyline(latlngs,{color:"#101613",weight:5,opacity:.95,lineCap:"round",lineJoin:"round"}).addTo(map);}
   if(exactMarker)exactMarker.setZIndexOffset(900);
   if(myMarker)myMarker.setZIndexOffset(1000);}
 
@@ -2941,7 +3094,7 @@ async function fetchRoadRoute(force){
       durMin:route.duration/60,steps:parseNavSteps(route,latlngs)};
     drawRoute();renderNavSteps();updateNavBanner();
     const line=$("#live-loc-line");if(line)line.textContent=liveLocText();
-  }catch(e){/* dashed straight line stays as the fallback */}
+  }catch(e){/* solid straight line stays as the fallback */}
   finally{if(seq===routeSeq)routeInFlight=false;}}
 function currentNavStep(){
   if(!roadRoute||!roadRoute.steps||!roadRoute.steps.length||!myPos)return null;
@@ -4542,7 +4695,7 @@ function renderAppSettings(){
         wakeLockSentinel?"Your screen is staying on while you are live. This uses more battery."
         :"While you are online. This uses more battery.")}
       <div class="set-row"><span class="grow"><strong>Drivers near you</strong>
-        <span class="small">Show live drivers within this distance.</span></span></div>
+        <span class="small">Show live drivers within this distance. All is the default for now while testing.</span></span></div>
       <div class="segmented" role="group" aria-label="Drivers near you radius">
       ${[[2,"2 km"],[5,"5 km"],[10,"10 km"],[15,"15 km"],[999,"All"]].map(([v,t])=>
         `<button type="button" data-set-radius="${v}" class="${radiusKm===v?"sel":""}" aria-pressed="${radiusKm===v}">${t}</button>`).join("")}
