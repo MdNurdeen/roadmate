@@ -242,6 +242,22 @@ Login uses the real RoadMate accounts.
   when dragged away. An invisible 3px halo keeps the tap target
   at 48px.
 
+- **r25 — offer location on the map (not published):** when an
+  incoming offer alert shows, the Offers panel is open, or an offer
+  card is tapped/selected (Map button closes the panel to reveal the
+  map), the map shows the requester with a red pulse ring (lime car
+  background unchanged), a dashed line from my location to them, and
+  a "~x.x km" distance label at the midpoint, fitted to both points
+  with padding for the open sheet. Multiple offers show the line for
+  the selected/top offer only. Decline/ignore removes that offer's
+  marker and line (it stays in the Offers list, marked Declined).
+  Privacy: pre-accept the marker/line use only the approximate area
+  from `open_requests_approx`, re-rounded client-side to the ~500 m
+  grid, so exact location is never plotted before accept; after
+  accept the preview clears and the existing exact marker + road
+  route take over. The requester's ordinary live pin is suppressed
+  while the preview shows, so there are never two cars for them.
+
 - **r24 — bug-fix pass (not published):** strict photo-data validation
   and escaped image sources; Terms gate can no longer be bypassed by
   closing Terms, an incoming offer/call, or missing terms_version, and

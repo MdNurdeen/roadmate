@@ -318,6 +318,13 @@ body.map-full .toast{bottom:calc(var(--tab-h) + var(--safe-b) + 76px)}
   border:1.5px solid var(--line);color:var(--muted);font-size:12px;font-weight:800;vertical-align:2px}
 .offer-actions{display:flex;gap:12px;margin-top:14px}
 .offer-actions .btn{flex:1}
+.offer-card{cursor:pointer}
+.offer-card.selected{border-color:var(--lime-ink);background:var(--lime-soft)}
+.offer-map-btn{flex:none!important;padding:0 16px}
+.offer-dist-label{transform:translate(-50%,-50%);width:max-content;max-width:120px;
+  padding:3px 10px;border-radius:999px;background:var(--ink);color:var(--lime);
+  font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;
+  pointer-events:none;text-align:center}
 .offers-note{background:var(--amber-bg);color:var(--amber);border-radius:12px;
   padding:12px 14px;font-size:14px;font-weight:600;margin:0 0 14px}
 #sheet-incoming{background:var(--ink);color:#fff}
@@ -723,7 +730,7 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
 <section class="sheet" id="sheet-offers" aria-hidden="true" aria-label="Offers near you">
   <div class="grab" aria-hidden="true"></div>
   <div class="sheet-head"><div><h2>Offers near you</h2>
-    <p class="lead" style="margin:4px 0 0">Drivers near you who need help right now. Accept one to share live locations and start helping.</p></div>
+    <p class="lead" style="margin:4px 0 0">Drivers near you who need help right now. Tap a card to see their approximate area and distance on the map. Accept one to share live locations and start helping.</p></div>
     <button class="icon-btn" data-close-sheet type="button" aria-label="Close">✕</button></div>
   <div id="offers-body"></div>
 </section>
@@ -733,7 +740,7 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
   <div class="grab" aria-hidden="true"></div>
   <h2>A driver near you needs help</h2>
   <div id="incoming-body"></div>
-  <p class="lead" style="margin:12px 0 0">Exact location is shared only if you accept, and only with this driver.</p>
+  <p class="lead" style="margin:12px 0 0">The map shows their approximate area and the distance to them. Exact location is shared only if you accept, and only with this driver.</p>
   <div class="incoming-actions">
     <button class="btn lime" id="btn-incoming-accept" type="button">Accept</button>
     <button class="btn destructive" id="btn-incoming-decline" type="button">Decline</button>
@@ -1057,7 +1064,7 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r24";
+const APP_VERSION="r25";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 /* r24: safe storage — private-mode/quota errors must never break boot */
@@ -1089,6 +1096,7 @@ let lastPresenceAt=0,lastPresenceCell="",presenceInFlight=false,presenceGen=0,pr
 let nearbyRows=[],hiddenDrivers=new Set(),hiddenLoadedFor=null,hiddenRetryAt=0,nearbyInFlight=false,offersInFlight=false,offersRerun=false,activeInFlight=false,chatInFlight=null;
 let alertShift={active:false,expires_at:null,paused_until:null,area:null};
 let openOffers=[],incomingId=null,offersPollSeq=0,offersLoadError="",ownOpenOffer=false;
+let selectedOfferId=null,offerMarker=null,offerLine=null,offerLineCasing=null,offerDistMarker=null,offerPreviewFor=null,offerFittedKey="";
 let activeRequest=null,otherProfile=null,iAmHelper=false;
 let otherPos=null,otherPosAt=0,exactMarker=null,routeCasing=null,routeLine=null,roadRoute=null,routeSeq=0,lastRouteAt=0,routeInFlight=false;
 let liveLocTimer=null,liveLocFor=null,lastExactAt=0,lastExactPos=null,matchFittedFor=null,matchedVehicle=null,tripShareToken=null;
@@ -1709,7 +1717,7 @@ async function logout(){if(loggingOut)return;loggingOut=true;
     clearPendingRegistration();lsRemove("rdm_live");
     user=null;profile=null;nearbyRows=[];drawDriverPins([]);
     if(myMarker&&map){map.removeLayer(myMarker);myMarker=null;}
-    myPos=null;myPosAt=0;openOffers=[];incomingId=null;ownOpenOffer=false;
+    myPos=null;myPosAt=0;openOffers=[];incomingId=null;ownOpenOffer=false;selectedOfferId=null;clearOfferPreview();
     offersLoadError="";activeRequest=null;otherProfile=null;iAmHelper=false;
     matchedVehicle=null;matchedVehicleFor=null;tripShareToken=null;
     otherPos=null;otherPosAt=0;lastRouteAt=0;roadRoute=null;
@@ -1819,7 +1827,7 @@ function startWatching(restart){
     if(myPosAt&&at<myPosAt)return;
     myPos=[Number(p.coords.latitude),Number(p.coords.longitude)];myPosAt=at;
     lsSet("rdm_last_pos",JSON.stringify({lat:myPos[0],lng:myPos[1],at:myPosAt}));
-    setMyMarker();sendMyExactLocation(false);drawRoute();updateNavBanner();
+    setMyMarker();sendMyExactLocation(false);drawRoute();updateNavBanner();updateOfferPreviewLine();
     if(live)pushPresence(true,false);
     if(pendingAutoLive&&freshPos()&&termsAccepted()){
       pendingAutoLive=false;setLive(true,true);}
@@ -2061,6 +2069,8 @@ function drawDriverPins(rows){
   if(!map)return;
   rows=spreadPins(rows);
   const keep=new Set();
+  const previewReq=offerPreviewFor?(openOffers.find(o=>o.id===offerPreviewFor)||{}).requester_id:null;
+  if(previewReq)rows=rows.filter(d=>d.driver_id!==previewReq);
   rows.forEach(d=>{keep.add(d.driver_id);
     const name=d.profile.first_name||"Driver";
     const need=visibleOffers().some(o=>o.requester_id===d.driver_id);
@@ -2157,17 +2167,114 @@ function updateOfferCounts(){
 function persistOfferSets(){
   try{lsSet("rdm_suppressed_offers",JSON.stringify([...suppressedOffers].slice(-200)));
       lsSet("rdm_declined_offers",JSON.stringify([...declinedOffers].slice(-200)));}catch(e){}}
+
+/* Offer location preview (r25): when an offer alert shows, the Offers
+   panel is open, or an offer is selected, the map shows the requester
+   with a dashed line from me to them and a distance label, fitted to
+   both points. PRIVACY: pre-accept this uses ONLY the approximate
+   area from open_requests_approx, re-rounded client-side to the same
+   ~500 m grid (approx()) so even a misconfigured view could not put
+   an exact pin on the map. Exact location + road route remain
+   post-accept only (drawOtherMarker/drawRoute). Decline/ignore
+   removes the marker + line for that offer; it stays in Offers. */
+function offerApproxPos(o){
+  if(!o||!validLatLng(o.approx_lat,o.approx_lng))return null;
+  return approx([Number(o.approx_lat),Number(o.approx_lng)]);}
+function offerOrigin(){return myPos||alertShift.area||null;}
+function clearOfferPreview(){
+  offerPreviewFor=null;offerFittedKey="";
+  if(map){[offerMarker,offerLine,offerLineCasing,offerDistMarker].forEach(l=>{
+    if(l)map.removeLayer(l);});}
+  offerMarker=null;offerLine=null;offerLineCasing=null;offerDistMarker=null;}
+function previewTargetOffer(){
+  if(!user||!termsAccepted()||!offersReachable())return null;
+  if(activeRequest&&activeRequest.status==="accepted")return null;
+  const rows=visibleOffers().filter(o=>offerApproxPos(o));
+  if(!rows.length)return null;
+  const pick=id=>rows.find(o=>o.id===id&&!declinedOffers.has(o.id)
+    &&!suppressedOffers.has(o.id))||null;
+  if(incomingId&&sheetStack.includes("sheet-incoming")){
+    const inc=pick(incomingId);if(inc)return inc;}
+  const sel=selectedOfferId?pick(selectedOfferId):null;
+  if(sel)return sel;
+  if(sheetStack.includes("sheet-offers"))
+    return rows.find(o=>!declinedOffers.has(o.id)&&!suppressedOffers.has(o.id))||null;
+  return null;}
+function fitOfferPreview(origin,pos){
+  if(!map)return;
+  const size=map.getSize();
+  let bottomPad=64;
+  const sheetId=sheetStack.includes("sheet-incoming")?"sheet-incoming"
+    :sheetStack.includes("sheet-offers")?"sheet-offers":null;
+  if(sheetId){
+    const sheet=document.getElementById(sheetId),wrap=$("#map-wrap");
+    if(sheet&&wrap){
+      const overlap=wrap.getBoundingClientRect().bottom-sheet.getBoundingClientRect().top;
+      if(overlap>0)bottomPad=Math.min(overlap+24,Math.max(64,size.y*0.45));}}
+  try{map.fitBounds(L.latLngBounds([origin,pos]).pad(0.18),
+    {maxZoom:16,paddingTopLeft:[56,84],paddingBottomRight:[56,bottomPad]});}catch(e){}}
+function drawOfferPreview(o,forceFit){
+  const pos=offerApproxPos(o),origin=offerOrigin();
+  if(!map||!pos||!origin){clearOfferPreview();return;}
+  const name=(o._requester&&o._requester.first_name)||"Driver";
+  if(offerMarker){offerMarker.setLatLng(pos);
+    if(offerMarker._pinName!==name){offerMarker.setIcon(pinIcon(name,true,"online"));
+      offerMarker._pinName=name;}}
+  else{offerMarker=L.marker(pos,{icon:pinIcon(name,true,"online"),
+      zIndexOffset:950,interactive:false}).addTo(map);offerMarker._pinName=name;}
+  const latlngs=[origin,pos];
+  if(offerLineCasing)offerLineCasing.setLatLngs(latlngs);
+  else offerLineCasing=L.polyline(latlngs,{color:"#b6e62e",weight:8,opacity:.9,
+    dashArray:"2 10",lineCap:"round",interactive:false}).addTo(map);
+  if(offerLine)offerLine.setLatLngs(latlngs);
+  else offerLine=L.polyline(latlngs,{color:"#101613",weight:4,opacity:.95,
+    dashArray:"2 10",lineCap:"round",interactive:false}).addTo(map);
+  const km=distKm(origin,pos);
+  const mid=[(origin[0]+pos[0])/2,(origin[1]+pos[1])/2];
+  const label="~"+km.toFixed(1)+" km";
+  if(offerDistMarker){offerDistMarker.setLatLng(mid);
+    if(offerDistMarker._label!==label){offerDistMarker.setIcon(offerDistIcon(label));
+      offerDistMarker._label=label;}}
+  else{offerDistMarker=L.marker(mid,{icon:offerDistIcon(label),
+      zIndexOffset:960,interactive:false}).addTo(map);offerDistMarker._label=label;}
+  if(myMarker)myMarker.setZIndexOffset(1000);
+  const key=o.id+"|"+pos[0].toFixed(4)+","+pos[1].toFixed(4);
+  if(forceFit||offerFittedKey!==key){offerFittedKey=key;fitOfferPreview(origin,pos);}}
+function offerDistIcon(label){
+  return L.divIcon({className:"",iconSize:[0,0],iconAnchor:[0,0],
+    html:`<div class="offer-dist-label">${esc(label)}</div>`});}
+function syncOfferPreview(forceFit){
+  const o=previewTargetOffer();
+  if(!o){if(offerPreviewFor){clearOfferPreview();
+      if(live)drawDriverPins(nearbyRows);}return;}
+  const changed=offerPreviewFor!==o.id;
+  offerPreviewFor=o.id;
+  drawOfferPreview(o,!!forceFit||changed);
+  if(changed&&live)drawDriverPins(nearbyRows);}
+function updateOfferPreviewLine(){
+  if(!offerPreviewFor)return;
+  const o=openOffers.find(x=>x.id===offerPreviewFor);
+  if(o)drawOfferPreview(o,false);else syncOfferPreview(false);}
+function selectOfferOnMap(id,closePanel){
+  const o=visibleOffers().find(x=>x.id===id);
+  if(!o||declinedOffers.has(id))return;
+  selectedOfferId=id;
+  if(closePanel)closeTopSheet();
+  renderOffers();
+  /* fit after the sheet transition so padding matches what is visible */
+  setTimeout(()=>syncOfferPreview(true),closePanel?60:300);}
 function openOffersPanel(){
   renderOffers();openSheet("sheet-offers");
   $("#btn-offers").setAttribute("aria-expanded","true");
   updateOfferCounts();
+  setTimeout(()=>syncOfferPreview(true),300);
   if(offersReachable())pollOffers().catch(()=>{});}
 async function pollOffers(){
   if(offersInFlight){offersRerun=true;return;}
   if(!sb||!user||loggingOut)return;
   if(!termsAccepted()){stopSound();return;}
   if(!offersReachable()){
-    offersPollSeq++;openOffers=[];ownOpenOffer=false;offersLoadError="";
+    offersPollSeq++;openOffers=[];ownOpenOffer=false;offersLoadError="";selectedOfferId=null;clearOfferPreview();
     if(incomingId){incomingId=null;removeFromStack("sheet-incoming");}
     updateOfferCounts();stopSound();renderOffers();return;}
   offersInFlight=true;
@@ -2209,9 +2316,12 @@ async function pollOffersOnce(){
   openOffers=next;
   updateOfferCounts();renderOffers();if(live)drawDriverPins(nearbyRows);
   const fresh=visibleOffers().find(o=>!suppressedOffers.has(o.id));
+  if(fresh&&!activeRequest&&!callState&&!incomingCall)selectedOfferId=fresh.id;
+  syncOfferPreview(false);
   if(fresh&&!activeRequest&&!callState&&!incomingCall){
     if(incomingId!==fresh.id){incomingId=fresh.id;renderIncoming(fresh);}
-    if(!sheetStack.includes("sheet-incoming"))openSheet("sheet-incoming");
+    if(!sheetStack.includes("sheet-incoming")){openSheet("sheet-incoming");
+      setTimeout(()=>syncOfferPreview(true),300);}
     startSound();
   }else{
     if(!fresh){incomingId=null;removeFromStack("sheet-incoming");}
@@ -2243,7 +2353,7 @@ function renderOffers(){
     const need=(o.help_type==="Other"&&o.note)?o.note:o.help_type;
     const showNote=o.note&&need!==o.note;
     const rating=o._requester?` · ★ ${esc(o._requester.rating||"New")} · ${esc(o._requester.helps_given||0)} helps given`:"";
-    return `<article class="offer-card">
+    return `<article class="offer-card${o.id===selectedOfferId?" selected":""}" data-offer-card="${esc(o.id)}">
       <div class="offer-need">${esc(need)}${declined?' <span class="declined-pill">Declined</span>':""}</div>
       <div class="offer-help">$${esc(o.offer_amount??0)} offer · ${kmText(o.km)}</div>
       ${showNote?`<div class="offer-note">“${esc(o.note)}”</div>`:""}
@@ -2251,20 +2361,30 @@ function renderOffers(){
         <div class="offer-text"><div class="offer-name">${esc(name)}${rating}</div></div></div>
       <div class="offer-actions">
         <button class="btn" type="button" data-accept="${esc(o.id)}">Accept</button>
-        ${declined?"":`<button class="btn secondary" type="button" data-decline="${esc(o.id)}">Decline</button>`}
+        ${declined?"":`<button class="btn secondary" type="button" data-decline="${esc(o.id)}">Decline</button>
+        <button class="btn secondary offer-map-btn" type="button" data-map="${esc(o.id)}">Map</button>`}
       </div></article>`;}).join("")
     :notes||offersEmpty("No offers near you right now",
       "When a driver near you asks for help, the request will appear here with the distance and the cash offer.");
   el.querySelectorAll("[data-accept]").forEach(b=>
     b.addEventListener("click",()=>acceptOffer(b.dataset.accept,b)));
   el.querySelectorAll("[data-decline]").forEach(b=>
-    b.addEventListener("click",()=>ignoreOffer(b.dataset.decline,true,false)));}
+    b.addEventListener("click",()=>ignoreOffer(b.dataset.decline,true,false)));
+  el.querySelectorAll("[data-map]").forEach(b=>
+    b.addEventListener("click",e=>{e.stopPropagation();
+      selectOfferOnMap(b.dataset.map,true);}));
+  el.querySelectorAll("[data-offer-card]").forEach(card=>
+    card.addEventListener("click",e=>{
+      if(e.target.closest("button"))return;
+      selectOfferOnMap(card.dataset.offerCard,false);}));}
 function ignoreOffer(id,declined,quiet){
+  if(selectedOfferId===id)selectedOfferId=null;
+  if(offerPreviewFor===id)clearOfferPreview();
   suppressedOffers.add(id);
   if(declined)declinedOffers.add(id);
   persistOfferSets();
   if(incomingId===id){incomingId=null;removeFromStack("sheet-incoming");}
-  stopSound();renderOffers();updateOfferCounts();
+  stopSound();renderOffers();updateOfferCounts();syncOfferPreview(false);
   if(!quiet)toast(declined
     ?"Declined. Still in Offers."
     :"Ignored. Still in Offers.");
@@ -2300,6 +2420,8 @@ async function acceptOffer(id,btn){
       .eq("id",row.requester_id).maybeSingle();
     otherProfile=rp||null;otherProfileRetryAt=Date.now();
     openOffers=openOffers.filter(o=>o.id!==id);
+    if(selectedOfferId===id)selectedOfferId=null;
+    clearOfferPreview();
     updateOfferCounts();renderOffers();renderLive();setMyMarker();
     loadMatchedVehicle();startLiveLocation();startChatPolling();renderActive();
     openSheet("sheet-active");
@@ -2703,6 +2825,7 @@ function drawOtherMarker(){
   if(myPos&&matchFittedFor!==activeRequest.id){matchFittedFor=activeRequest.id;
     try{map.fitBounds(L.latLngBounds([myPos,otherPos]).pad(0.25),{maxZoom:15});}catch(e){}}}
 function drawRoute(){
+  if(offerPreviewFor&&activeRequest&&activeRequest.status==="accepted")clearOfferPreview();
   if(!map||!myPos||!otherPos||!activeRequest||activeRequest.status!=="accepted")return;
   const rr=roadRoute&&roadRoute.reqId===activeRequest.id?roadRoute:null;
   const latlngs=rr?rr.coords:[myPos,otherPos];
