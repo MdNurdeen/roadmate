@@ -197,3 +197,12 @@ Login uses the real RoadMate accounts.
   Honest limit: in a Safari browser tab the map cannot go behind
   Safari's own address bar — only the Home Screen app can go behind
   the status bar to the very top edge.
+
+- **r21 — compact help flow:** help types are small wrap-flow pills (48px min
+  height, General help first, selected pill dark with lime text) and step spacing is
+  tightened (progress, note field, emergency line, offer card/chips)
+  so each step fits on one phone screen with its action button
+  visible; the action row is also sticky at the sheet bottom as a
+  guarantee. Cancel/Back now take 1/3 width squeezed left and
+  Next: make an offer / Request help take 2/3, same height, labels
+  fully visible at 320px. Steps stay separate.

@@ -361,8 +361,24 @@ body.map-full #nav-banner{top:calc(76px + env(safe-area-inset-top,0px))}
 #bottom-tab.matched #tab-sub{color:var(--ink)}
 #bottom-tab.matched #tab-dot{background:var(--ink)}
 #bottom-tab.finding .icon-btn,#bottom-tab.matched .icon-btn,#bottom-tab.finding #tab-title,#bottom-tab.matched #tab-title{color:var(--ink)}
-.help-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
-.help-chip{min-height:54px;padding:12px;border-radius:16px;background:var(--surface);border:1.5px solid var(--line);font-weight:700;text-align:left}
+/* r21: compact help flow — smaller type tabs so the whole step and
+   its Next/Make-an-offer button fit on one phone screen; action row
+   is sticky as a guarantee and the primary button gets 2/3 width */
+#sheet-help .progress{margin:10px 0 14px}
+.help-grid{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.help-chip{min-height:48px;padding:9px 16px;border-radius:999px;background:var(--surface);border:1.5px solid var(--line);font-weight:700;font-size:14.5px;line-height:1.2;text-align:center}
+#sheet-help .help-chip.sel{background:var(--ink);border-color:var(--ink);color:var(--lime)}
+#sheet-help .field{margin-bottom:12px}
+#sheet-help .field label{margin-bottom:4px}
+#sheet-help .field input{height:50px}
+#sheet-help .emergency-line{padding:8px 12px;margin:12px 0;font-size:13.5px;line-height:1.35}
+#sheet-help .emergency-line a{min-height:44px}
+#sheet-help .offer-amount-card{padding:18px 16px;margin:12px 0}
+#sheet-help .amount-chips{margin-top:14px}
+#sheet-help .amount-chips button{min-height:48px}
+.req-actions{position:sticky;bottom:0;background:var(--surface);padding:10px 0 2px;margin-top:4px}
+.req-actions .btn.secondary{flex:1 1 0}
+.req-actions .btn:not(.secondary){flex:2 1 0}
 .help-chip.wide{grid-column:1/-1}
 .help-chip.sel{background:var(--lime-soft);border-color:var(--lime-ink);color:var(--lime-ink)}
 .offer-amount-card{background:var(--ink);color:#fff;border-radius:22px;padding:24px 20px;text-align:center;margin:16px 0}
@@ -719,8 +735,8 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
       <input type="text" id="help-other" placeholder="Be specific — what do you need?"></div>
     <div class="field"><label for="help-note">Anything the helper should know? (optional)</label>
       <input type="text" id="help-note" placeholder="e.g. battery dead, no cables"></div>
-    <div class="emergency-line"><span><strong>If this is an emergency, call 911 first.</strong><br>RoadMate connects drivers with drivers; it is not an emergency service.</span><a href="tel:911">Call 911</a></div>
-    <div class="btn-row"><button class="btn secondary" data-close-sheet type="button">Cancel</button>
+    <div class="emergency-line"><span><strong>Emergency? Call 911 first.</strong> RoadMate is driver-to-driver help, not an emergency service.</span><a href="tel:911">Call 911</a></div>
+    <div class="btn-row req-actions"><button class="btn secondary" data-close-sheet type="button">Cancel</button>
       <button class="btn" id="btn-req-next" type="button">Next: make an offer</button></div>
   </div>
   <div id="req-step2" class="hidden">
@@ -734,7 +750,7 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
       <div class="amount-chips"><button type="button" data-amt="10">$10</button><button type="button" data-amt="20" class="sel">$20</button><button type="button" data-amt="30">$30</button></div>
       <p style="color:rgba(255,255,255,.78);margin:16px 0 0">Type 0 if you are not offering cash.</p></div>
     <p class="lead">You pay the driver directly, in cash or however you both agree. You can update the offer while you are searching.</p>
-    <div class="btn-row"><button class="btn secondary" id="btn-req-back" type="button">Back</button>
+    <div class="btn-row req-actions"><button class="btn secondary" id="btn-req-back" type="button">Back</button>
       <button class="btn" id="btn-send-help" type="button">Request help</button></div>
   </div>
 </section>
@@ -1013,7 +1029,7 @@ input[type=range]{width:100%;height:48px;accent-color:var(--lime-ink)}
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r20";
+const APP_VERSION="r21";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 const HALIFAX=[44.6488,-63.5752];
