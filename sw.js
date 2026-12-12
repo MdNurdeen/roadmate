@@ -2,7 +2,7 @@
 // Isolated cache series "roadmate-design-*" so the redesign can never
 // poison the live app's cache or update checks, and vice versa.
 // Shell files are network-first; live data always comes from network.
-const CACHE = "roadmate-design-r9";
+const CACHE = "roadmate-design-r10";
 const SHELL = ["./", "./index.html", "./manifest.json", "./icon.svg"];
 
 async function fetchNoStore(url) {
