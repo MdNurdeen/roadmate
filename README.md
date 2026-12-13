@@ -63,6 +63,22 @@ cache is `roadmate-design-rN`, isolated from the live app.
   No map-style options.
 - Phase 6 — Cutover decision (only on Noor's word, after phone proof).
 
+- **r51 — Invite after help + Continue with Google (Noor,
+  Dec 12 23:26 AST):** After rating submit/skip on a completed
+  help, an invite sheet shows once per completed help: Share
+  RoadMate (navigator.share, copy-link fallback), Copy invite
+  link, and a QR code for https://mdnurdeen.github.io/roadmate/
+  generated offline and inlined as SVG (no tracking service, no
+  ref parameter). Also reachable anytime from the side menu
+  ("Invite a driver"). Login and Register get **Continue with
+  Google** first (Supabase Auth OAuth, redirect back to the app;
+  new Google users get a profile from their Google name, then
+  the Terms gate). The button pre-checks Supabase auth settings:
+  Google provider was OFF at build time (verified
+  `external.google:false`), so until it is enabled in Supabase +
+  Google Cloud the button shows a clear in-form message and
+  email/password login keeps working. No pop-ups, no audio
+  changes. Ride requests parked for later, not built.
 - **r50 — Chat price roles (Noor, Dec 12 23:21 AST):** The
   person who requested help does not request a new price.
   Requester chat/matched sheet shows **Update price** and
