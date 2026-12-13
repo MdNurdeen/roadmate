@@ -57,3 +57,4 @@ It is published for testing at https://mdnurdeen.github.io/roadmate-preview/. Th
 10. Price and call sounds (2.0-s5.13)
    - After a match, a LOWER price from the person who asked for help needs the helper to accept (card in chat, with an alert). If the helper declines, the price stays. A higher price still applies at once. This travels as chat messages, because the live backend only lets the helper send price requests.
    - Calls: a clear repeating ring for the person being called, and a normal "ring... ring" for the caller, played as sound files that are unlocked on the first tap.
+   - 2.0-s5.15: also includes the other session's preview fixes (Google account chooser; the offer card stays open when a counter-offer is accepted; the alert goes quiet when an offer is cancelled).
