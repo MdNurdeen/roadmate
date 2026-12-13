@@ -1153,7 +1153,7 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r51";
+const APP_VERSION="r52";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 /* r24: safe storage — private-mode/quota errors must never break boot */
@@ -1740,7 +1740,7 @@ async function doLogin(){if(loggingIn)return;
   }catch(e){setAuthStatus("#login-status",authErrorText(e,"Login"),"err");}
   finally{loggingIn=false;btn.disabled=false;btn.textContent="Log in";}}
 $("#btn-login").addEventListener("click",doLogin);
-/* r51: Continue with Google (Supabase Auth OAuth). Pre-check the
+/* r52: Google always shows account chooser (switch account). r51: Continue with Google (Supabase Auth OAuth). Pre-check the
    provider: if Google is not switched on in Supabase yet, show a
    clear in-form message instead of redirecting to an error page.
    Email/password login is untouched. On return, the Supabase
@@ -1761,7 +1761,7 @@ async function doGoogle(statusId,btn){
       setAuthStatus(statusId,"Google sign-in is not switched on yet. Please use email below for now.","err");return;}
     setAuthStatus(statusId,"Opening Google…");
     const {error}=await withTimeout(sb.auth.signInWithOAuth({provider:"google",
-      options:{redirectTo:location.origin+location.pathname}}),15000);
+      options:{redirectTo:location.origin+location.pathname,queryParams:{prompt:"select_account"}}}),15000);
     if(error)setAuthStatus(statusId,/provider|unsupported|not enabled/i.test(String(error.message||""))
       ?"Google sign-in is not switched on yet. Please use email below for now."
       :authErrorText(error,"Google sign-in"),"err");

@@ -14,6 +14,8 @@ Redesign builds use their own series: r1, r2, r3, r4, r5, **r6**, …
 Version label beside the RoadMate name matches the build; service-worker
 cache is `roadmate-design-rN`, isolated from the live app.
 
+- **r52:** Google sign-in always shows the account chooser (`prompt=select_account`) so drivers can switch Google accounts after signing out instead of auto-logging in with the same email.
+
 ## Phases
 
 - **Phase 0 — shell/auth (r1):** design tokens, header/bottom-tab/sheet
