@@ -14,6 +14,7 @@ Redesign builds use their own series: r1, r2, r3, r4, r5, **r6**, …
 Version label beside the RoadMate name matches the build; service-worker
 cache is `roadmate-design-rN`, isolated from the live app.
 
+- **r53 — security fixes (Dec 13, 2026):** A link with `?view=offers&action=accept&request=<id>` no longer accepts by itself or makes the driver go live: anyone could type such a link and text it to a driver, which would have accepted their request and shared the driver's exact location with no tap. A link now only opens Offers with that request highlighted, and the driver taps Accept. Tapping Accept on a notification while the app is already open still accepts at once (that comes from the service worker, not a URL). Supabase JS is pinned to 2.120.0 (was the floating `@2`), and Supabase and Leaflet load with Subresource Integrity hashes, so a changed or tampered CDN file is refused.
 - **r52:** Google sign-in always shows the account chooser (`prompt=select_account`) so drivers can switch Google accounts after signing out instead of auto-logging in with the same email.
 
 ## Phases

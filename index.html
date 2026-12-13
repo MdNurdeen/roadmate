@@ -15,7 +15,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.png" sizes="64x64" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
 <style>
 :root{
   --ink:#101613;--ink-2:#1e2a26;--paper:#f7f8f4;--surface:#fff;
@@ -1144,7 +1144,7 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
   <div id="drawer-items"></div>
 </aside>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
 <script>
 "use strict";
 /* RoadMate redesign r24 — Phase 0 shell/auth + Phase 1 home/map/pin
@@ -1153,7 +1153,7 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r52";
+const APP_VERSION="r53";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 /* r24: safe storage — private-mode/quota errors must never break boot */
@@ -1172,11 +1172,13 @@ function parseOfferAmount(raw){const t=String(raw??"").trim();
 const HALIFAX=[44.6488,-63.5752];
 const SB_URL="https://wyljntcvemegfogokwbi.supabase.co";
 const SB_KEY="sb_publishable_BCrY1y03auKd904Gxz9KdA_S2xg8pc4";
+/* r53 security: exact version + Subresource Integrity hash, so a
+   changed or tampered file from either CDN is refused by the browser.
+   To upgrade: change the version and recompute the sha384 hash. */
+const SUPABASE_SRI="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV";
 const SUPABASE_CDNS=[
-  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js",
-  "https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js",
-  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js",
-  "https://unpkg.com/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"];
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js",
+  "https://unpkg.com/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"];
 const OFFER_TYPES=["General help","Jump start","Booster cables","Booster pack","Flat tire","Out of fuel","Need a tow","Tow strap","Translation help"];
 let sb=null,sbLoadPromise=null,user=null,profile=null;
 let map=null,myMarker=null,driverLayers=new Map(),myPos=null,myPosAt=0,watchId=null,pendingAutoLive=false;
@@ -1251,7 +1253,12 @@ function clearOffersRoute(){
       if(!(nav&&nav.type==="reload")){
         pendingOffers=true;
         const act=q.get("action"),rid=q.get("request");
-        if(rid)pendingNotifAction={action:(act==="accept"||act==="ignore")?act:null,requestId:rid};
+        /* r53 security: a URL can be typed and texted by anyone, so a
+           URL "accept" never accepts by itself. It only opens Offers
+           with that request highlighted; the driver still taps Accept.
+           (Real notification taps while the app is open arrive by
+           service-worker postMessage, which is trusted.) */
+        if(rid)pendingNotifAction={action:act==="ignore"?"ignore":"show",requestId:rid};
       }
       clearOffersRoute();
     }}catch(e){}})();
@@ -1339,10 +1346,11 @@ function createSupabaseClient(){if(sb)return sb;
   try{if(window.supabase&&typeof window.supabase.createClient==="function")
     sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{storageKey:"rdm-auth"}});}catch(e){sb=null;}
   return sb;}
-function loadExternalScript(src,timeoutMs){return new Promise((resolve,reject)=>{
+function loadExternalScript(src,timeoutMs,integrity){return new Promise((resolve,reject)=>{
   const s=document.createElement("script");let done=false;
   const finish=(fn,v)=>{if(done)return;done=true;clearTimeout(t);fn(v);};
   const t=setTimeout(()=>{s.remove();finish(reject,new Error("script timeout"));},timeoutMs||9000);
+  if(integrity){s.integrity=integrity;s.crossOrigin="anonymous";}
   s.src=src;s.async=true;s.onload=()=>finish(resolve,true);
   s.onerror=()=>{s.remove();finish(reject,new Error("script load failed"));};
   document.head.appendChild(s);});}
@@ -1350,7 +1358,7 @@ async function ensureSupabase(){if(createSupabaseClient())return sb;
   if(sbLoadPromise)return sbLoadPromise;
   sbLoadPromise=(async()=>{for(let round=0;round<2;round++){
     for(const base of SUPABASE_CDNS){if(createSupabaseClient())return sb;
-      try{await loadExternalScript(round?base+(base.includes("?")?"&":"?")+"rdm_retry="+Date.now():base,9000);}catch(e){}
+      try{await loadExternalScript(round?base+(base.includes("?")?"&":"?")+"rdm_retry="+Date.now():base,9000,SUPABASE_SRI);}catch(e){}
       if(createSupabaseClient())return sb;}
     if(round===0)await new Promise(r=>setTimeout(r,700));}
     return null;})().finally(()=>{sbLoadPromise=null;});
@@ -1911,7 +1919,7 @@ async function runDeferredEnter(gen){
     (await reg.getNotifications()).forEach(n=>{
       if(n.tag&&n.tag.startsWith("roadmate-request-")&&Date.now()-n.timestamp>30*60*1000)n.close();});
   }).catch(()=>{});
-  if(lsGet("rdm_live")==="1"||pendingOffers&&pendingNotifAction&&pendingNotifAction.action==="accept"){
+  if(lsGet("rdm_live")==="1"){
     if(freshPos())await setLive(true,true);
     else{pendingAutoLive=true;startWatching(true);}}
   if(!alive())return;
@@ -3820,6 +3828,13 @@ function handleNotificationAction(action,requestId){
   if(!requestId||!action)return;
   if(!termsAccepted()){pendingOffers=true;pendingNotifAction={action,requestId};
     maybeShowTermsGate();return;}
+  if(action==="show"){
+    if(!visibleOffers().some(o=>o.id===requestId)){
+      toast("That offer is no longer available near you.");return;}
+    selectedOfferId=requestId;selectedOfferExplicit=false;renderOffers();
+    const card=document.querySelector('[data-offer-card="'+CSS.escape(requestId)+'"]');
+    if(card)card.scrollIntoView({block:"nearest"});
+    return;}
   if(action==="ignore"){ignoreOffer(requestId,true);
     toast("Ignored quietly. The other driver is not told, and it stays in Offers if you change your mind.");
     return;}
