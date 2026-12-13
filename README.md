@@ -63,6 +63,36 @@ cache is `roadmate-design-rN`, isolated from the live app.
   No map-style options.
 - Phase 6 — Cutover decision (only on Noor's word, after phone proof).
 
+- **r48 — GO LIVE opens full map + visible auth errors (Noor,
+  Dec 12 22:44 AST):** Tapping GO LIVE on the home screen now
+  switches to the full-view map automatically on success (same
+  as tapping the home map), including from the online sheet;
+  bottom-tab tap still never goes live and GO OFFLINE is still
+  swipe-up-sheet only. A failed go-live (no/stale GPS, not
+  logged in, request in process) stays put and shows a clear
+  in-place message on the map / in the sheet instead of the
+  toast that has been a no-op since r45. Auth: wrong email or
+  password, unverified email, already-registered email
+  (including Supabase's silent duplicate-signup response),
+  weak/short password, invalid email, rate limit, network and
+  timeout failures now show plain red in-form errors that stay
+  until corrected; signup "check your email" and forgot-password
+  confirmations show in-form too (were toast-only / easy to
+  miss). Button loading states reset on every error.
+  Whole-app silent-failure audit (Noor, same night): `toast()`
+  is no longer a no-op — it writes an inline status line inside
+  the open sheet/drawer/chat/call screen, the auth form, or the
+  in-place map status bar, so all ~100 existing feedback call
+  sites are visible with no pop-up overlay: accept/ignore and
+  offer-taken/blocked, request send/update-offer/cancel/resolve
+  and helper-cancelled, chat send blocked/failed, recording
+  start/stop/share failures, alert shift on/off/pause/test and
+  notification/location permission failures, report/block/
+  unblock, rating save, profile save/photo pick, settings
+  choices, trip-link create/copy/stop, refresh/update check,
+  location-off and internet offline/back-online. Errors stay
+  until replaced or the sheet closes; success/info auto-clear.
+  No pop-ups, audio and all r47 features unchanged.
 - **r47 — Terms gate Accept fix (Noor, Dec 12 21:53 AST):** New
   signup tapped "Accept and continue" (box ticked) and nothing
   happened. Cause: a failed/timed-out `accept_terms` save was

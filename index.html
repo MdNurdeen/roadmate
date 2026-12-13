@@ -76,6 +76,24 @@ h2{font-size:22px;font-weight:800;letter-spacing:-.01em;margin:0}
 .field-err{font-size:14px;color:var(--red);margin-top:6px;font-weight:600}
 .status-line{font-size:14px;font-weight:600;text-align:center;margin:14px 0 0;color:var(--muted)}
 .status-line.err{color:var(--red)}
+.status-line.ok{color:var(--lime-ink)}
+/* r48: in-place go-live failure message on the map (no pop-up) */
+#live-status{position:absolute;z-index:640;left:16px;right:16px;bottom:80px;margin:0;
+  padding:12px 16px;border-radius:14px;background:var(--surface);border:1.5px solid var(--red);
+  color:var(--red);font-size:14.5px;font-weight:700;text-align:center}
+body.map-full #live-status{position:fixed;left:max(16px,calc(50% - var(--app-w)/2 + 16px));
+  right:max(16px,calc(50% - var(--app-w)/2 + 16px));
+  bottom:calc(var(--tab-h) + var(--safe-b) + 80px)}
+#live-status.ok{border-color:var(--lime-ink);color:var(--lime-ink)}
+#live-status.info{border-color:var(--line);color:var(--ink)}
+/* r48: inline status inside the open sheet/drawer (never a pop-up) */
+.inline-status{margin:10px 0 14px;padding:12px 14px;border-radius:14px;
+  background:var(--lime-soft);border:1.5px solid var(--lime-ink);color:var(--ink);
+  font-size:14.5px;font-weight:700;text-align:center}
+.inline-status.err{background:#fdecec;border-color:var(--red);color:var(--red)}
+.inline-status.info{background:var(--surface);border-color:var(--line)}
+.call-sheet .inline-status{width:min(88vw,340px);margin-inline:auto}
+#sheet-chat .inline-status{margin:8px 16px}
 .progress{height:6px;border-radius:999px;background:var(--line);overflow:hidden;margin:14px 0 24px}
 .progress i{display:block;height:100%;background:var(--lime);border-radius:999px;transition:width .25s ease}
 .chip-grid{display:flex;flex-wrap:wrap;gap:10px}
@@ -667,6 +685,7 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
     <button class="map-pill" id="btn-offers" type="button">Offers<span class="count hidden" id="offers-count">0</span></button>
     <button class="map-pill hidden" id="btn-close-preview" type="button" aria-label="Close route"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg><span>Close route</span></button>
     <button class="map-pill" id="btn-help" type="button" aria-label="I need help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11.5V6a1.8 1.8 0 0 1 3.6 0v4M10.6 10V4.8a1.8 1.8 0 0 1 3.6 0V10M14.2 10V6a1.8 1.8 0 0 1 3.6 0v6.5c0 4.5-3 7.5-7 7.5-3.2 0-4.9-1.4-6.6-4.6L3 12.6c-.5-1.2.9-2.3 2-1.6l2 1.3"/></svg><span id="help-label">Help</span></button>
+    <p class="hidden" id="live-status" role="alert"></p>
     <button class="map-pill hidden" id="btn-golive" type="button" aria-pressed="false"><span class="live-dot" aria-hidden="true"></span><span id="golive-label">GO LIVE</span></button>
     <button id="btn-recenter" type="button" aria-label="Centre map on me">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg></button>
@@ -1073,7 +1092,7 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r47";
+const APP_VERSION="r48";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 /* r24: safe storage — private-mode/quota errors must never break boot */
@@ -1175,12 +1194,57 @@ function clearOffersRoute(){
       clearOffersRoute();
     }}catch(e){}})();
 /* r45 (Noor, Dec 12 18:02 AST): no pop-ups while using the app.
-   toast() is a no-op: no pill, no overlay, nothing covering sheets.
-   Only functional sheets the user must act on remain (incoming
-   offer/call, cancel reason, rating, confirm dialogs). Existing
-   call sites stay harmless; state changes show in the UI itself. */
-function toast(){}
-function showLocationOffToast(){}
+   r48 (Noor, Dec 12 22:45 AST): but every failure/success the user
+   needs to know about must be VISIBLE. toast() therefore no longer
+   disappears: it writes an inline status line inside whatever is
+   open — the top sheet (offers/help/active/chat/call/settings/
+   profile/rating/report/alert), the drawer, the auth form, or the
+   in-place status bar on the map. No overlay, no pill floating
+   over content. Errors stay until the sheet closes, the next
+   status replaces them, or the user taps the map status bar;
+   success/info clear themselves after a few seconds. All ~100
+   existing toast call sites (accept/ignore, request send/update/
+   cancel/resolve, chat send, recording, alert shift, report/
+   block, rating, profile/photo, settings, refresh, trip link)
+   become visible through this one path. */
+let statusClearTimer=null;
+function statusKind(msg,kind){
+  if(kind==="err"||kind==="error")return "err";
+  if(kind==="ok"||kind==="success")return "ok";
+  if(/could not|couldn't|failed|wrong|blocked|expired|no longer|not allowed|not available|too large|too weak|stale|offline|denied|unavailable|did not|does not|is not|are not|please|enter |choose |finish |go live first|log in first|turn on|waiting|check your|try again|only the|opens after|opens only|still confirming|not switched/i.test(msg))return "err";
+  if(/saved|sent|updated|copied|stopped|resumed|paused|selected|ready|removed|unblocked|accepted|resolved|cancelled|ignored|back online|on for|shift off|shift ended|recording\.|already rated|photo ready/i.test(msg))return "ok";
+  return "info";}
+function clearInlineStatus(root){
+  (root||document).querySelectorAll(".inline-status").forEach(el=>el.remove());}
+function toast(msg,kind){
+  msg=String(msg||"").trim();if(!msg)return;
+  const k=statusKind(msg,kind);
+  clearTimeout(statusClearTimer);
+  const auth=$("#view-auth");
+  if(auth&&!auth.classList.contains("hidden")){
+    setAuthStatus("#login-status",msg,k==="info"?undefined:k);return;}
+  const top=sheetStack.length?sheetStack[sheetStack.length-1]:null;
+  const host=top==="drawer"?$("#drawer"):top?document.getElementById(top):null;
+  if(host){
+    clearInlineStatus(host);
+    const el=document.createElement("p");
+    el.className="inline-status"+(k==="ok"?"":k==="err"?" err":" info");
+    el.setAttribute("role","alert");el.textContent=msg;
+    const anchor=host.querySelector("#chat-list")||host.querySelector(".call-controls");
+    if(anchor)host.insertBefore(el,anchor);
+    else{const grab=host.querySelector(".grab");
+      if(grab&&grab.nextSibling)host.insertBefore(el,grab.nextSibling);
+      else host.insertBefore(el,host.firstChild);}
+    try{el.scrollIntoView({block:"nearest",behavior:"smooth"});}catch(e){}
+    if(k!=="err")statusClearTimer=setTimeout(()=>el.remove(),7000);
+    return;}
+  const bar=$("#live-status");if(!bar)return;
+  bar.textContent=msg;bar.classList.remove("hidden","err","ok","info");
+  bar.classList.add(k);
+  if(k!=="err")statusClearTimer=setTimeout(()=>{
+    if(bar.textContent===msg&&!liveError){bar.textContent="";bar.classList.add("hidden");}},7000);}
+function showLocationOffToast(){
+  toast("Location is off for RoadMate. Allow location in your phone settings, then tap GO LIVE again.","err");}
 function esc(s){return String(s??"").replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function withTimeout(p,ms){return Promise.race([Promise.resolve().then(()=>p),
   new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),ms))]);}
@@ -1234,6 +1298,7 @@ function renderSheetStack(){
   const avb=$("#btn-avatar");if(avb)avb.setAttribute("aria-expanded",drOn?"true":"false");}
 function openSheet(id,opts){opts=opts||{};
   const el=document.getElementById(id);if(!el)return;
+  if(!sheetStack.includes(id))clearInlineStatus(el);
   const at=sheetStack.indexOf(id);
   if(at>=0&&at===sheetStack.length-1){renderSheetStack();return;}
   if(at>=0)sheetStack=sheetStack.slice(0,at+1);
@@ -1534,6 +1599,41 @@ const regOffers=new Set(["General help"]);
       b.classList.toggle("sel");});
     el.appendChild(b);});})();
 function setStatus(id,msg){const el=$(id);el.textContent=msg||"";el.classList.toggle("hidden",!msg);}
+/* r48: auth errors must be visible in the form. toast() is a no-op
+   since r45 (no pop-ups), so any auth path that only toasted was
+   silent — e.g. signup "check your email" never showed, and the
+   login error was small grey text under the button, easy to miss
+   behind the keyboard. setAuthStatus shows red/green in-form text
+   that stays until corrected and scrolls it into view. */
+function setAuthStatus(id,msg,kind){const el=$(id);if(!el)return;
+  el.textContent=msg||"";el.classList.toggle("hidden",!msg);
+  el.classList.toggle("err",kind==="err");el.classList.toggle("ok",kind==="ok");
+  if(msg)try{el.scrollIntoView({block:"nearest",behavior:"smooth"});}catch(e){}}
+function authErrorText(error,action){
+  const m=String((error&&error.message)||error||"");
+  if(/invalid login credentials|invalid_grant/i.test(m))
+    return "Wrong email or password. Check both and try again. New here? Tap Register below.";
+  if(/email not confirmed|not confirmed/i.test(m))
+    return "Your email is not verified yet. Open the verification link we emailed you, then log in.";
+  if(/already registered|already exists|user already/i.test(m))
+    return "An account with this email already exists. Tap Log in below, or use Forgot password if you do not remember it.";
+  if(/password.*(weak|pwned|compromised|breach)|weak password/i.test(m))
+    return "That password is too weak or has appeared in a data breach. Choose a stronger, different password.";
+  if(/password.*(at least|short|length|characters)/i.test(m))
+    return "Your password is too short. Use at least 6 characters.";
+  if(/invalid email|unable to validate email|email.*invalid|invalid.*email/i.test(m))
+    return "That email address does not look right. Check it and try again.";
+  if(/rate limit|too many|over_email_send|over_request/i.test(m))
+    return "Too many tries just now. Wait a few minutes, then try again.";
+  if(/signups? (are )?disabled|signup.*disabled/i.test(m))
+    return "New signups are paused right now. Please try again later.";
+  if(/captcha/i.test(m))
+    return "The security check did not pass. Please try again.";
+  if(/timeout/i.test(m))
+    return "This is taking too long. Check your connection and try again.";
+  if(/fetch|network|failed to|load failed|offline/i.test(m))
+    return "No connection. Check your internet and try again.";
+  return (action||"That")+" did not work. Check your details and try again.";}
 $("#btn-reg-next").addEventListener("click",()=>{
   const name=$("#reg-name").value.trim(),email=$("#reg-email").value.trim(),pass=$("#reg-pass").value;
   if(!name){setStatus("#reg-status","Please enter your first name.");return;}
@@ -1548,38 +1648,36 @@ $("#btn-reg-back").addEventListener("click",()=>{
 let loggingIn=false;
 async function doLogin(){if(loggingIn)return;
   const email=$("#login-email").value.trim(),pass=$("#login-pass").value,btn=$("#btn-login");
-  if(!email||!pass){setStatus("#login-status","Enter your email and password.");return;}
+  if(!email||!pass){setAuthStatus("#login-status","Enter your email and password.","err");return;}
   loggingIn=true;btn.disabled=true;btn.innerHTML='<span class="spin"></span>Logging in…';
   try{
-    if(!sb){setStatus("#login-status","Loading RoadMate services…");await ensureSupabase();}
-    if(!sb){setStatus("#login-status","RoadMate services could not load yet. Check your connection and tap Log in again.");return;}
-    setStatus("#login-status","Logging in…");
+    if(!sb){setAuthStatus("#login-status","Loading RoadMate services…");await ensureSupabase();}
+    if(!sb){setAuthStatus("#login-status","RoadMate services could not load yet. Check your connection and tap Log in again.","err");return;}
+    setAuthStatus("#login-status","Logging in…");
     const {data,error}=await withTimeout(sb.auth.signInWithPassword({email,password:pass}),15000);
-    if(error){setStatus("#login-status",/invalid login credentials/i.test(error.message||"")
-      ?"Email or password is not correct. Check both and try again.":"Login failed: "+error.message);return;}
-    if(!data||!data.user){setStatus("#login-status","Login did not finish. Please try again.");return;}
-    user=data.user;$("#login-pass").value="";setStatus("#login-status","Welcome back — opening RoadMate…");
+    if(error){setAuthStatus("#login-status",authErrorText(error,"Login"),"err");return;}
+    if(!data||!data.user){setAuthStatus("#login-status","Login did not finish. Please try again.","err");return;}
+    user=data.user;$("#login-pass").value="";setAuthStatus("#login-status","Welcome back — opening RoadMate…","ok");
     const entered=await withTimeout(enterApp(),20000);
-    if(entered!==false)setStatus("#login-status","");
-  }catch(e){setStatus("#login-status",e&&e.message==="timeout"
-    ?"Login is taking too long. Check your connection and tap Log in again."
-    :"Login failed: "+((e&&e.message)||"something went wrong. Please try again."));}
+    if(entered!==false)setAuthStatus("#login-status","");
+  }catch(e){setAuthStatus("#login-status",authErrorText(e,"Login"),"err");}
   finally{loggingIn=false;btn.disabled=false;btn.textContent="Log in";}}
 $("#btn-login").addEventListener("click",doLogin);
-["#login-email","#login-pass"].forEach(id=>$(id).addEventListener("keydown",e=>{
-  if(e.key==="Enter"){e.preventDefault();doLogin();}}));
+["#login-email","#login-pass"].forEach(id=>{$(id).addEventListener("keydown",e=>{
+  if(e.key==="Enter"){e.preventDefault();doLogin();}});
+  $(id).addEventListener("input",()=>setAuthStatus("#login-status",""));});
 let resettingPass=false;
 $("#btn-forgot-pass").addEventListener("click",async()=>{
   if(resettingPass)return;
   const email=$("#login-email").value.trim();
-  if(!email||!email.includes("@")){setStatus("#login-status","Enter your email above first, then tap Forgot password.");$("#login-email").focus();return;}
+  if(!email||!email.includes("@")){setAuthStatus("#login-status","Enter your email above first, then tap Forgot password.","err");$("#login-email").focus();return;}
   resettingPass=true;const btn=$("#btn-forgot-pass");btn.disabled=true;
   try{if(!sb)await ensureSupabase();
     if(sb)await withTimeout(sb.auth.resetPasswordForEmail(email,
       {redirectTo:location.origin+location.pathname}),15000).catch(()=>{});
   }catch(e){}
   finally{resettingPass=false;btn.disabled=false;
-    setStatus("#login-status","If an account exists for that email, a password reset link is on its way. Check your inbox.");}});
+    setAuthStatus("#login-status","If an account exists for that email, a password reset link is on its way. Check your inbox and spam folder.","ok");}});
 $("#btn-register").addEventListener("click",async()=>{
   if(!regOffers.size){
     setStatus("#reg2-status","Choose at least one kind of help you can offer.");return;}
@@ -1597,13 +1695,23 @@ $("#btn-register").addEventListener("click",async()=>{
   btn.disabled=true;btn.innerHTML='<span class="spin"></span>Joining…';
   try{
     if(!sb)await ensureSupabase();
-    if(!sb){setStatus("#reg2-status","RoadMate services could not load yet. Check your connection and tap Join RoadMate again.");return;}
-    const {data,error}=await sb.auth.signUp({email,password:pass,
-      options:{emailRedirectTo:location.origin+location.pathname}});
-    if(error){clearPendingRegistration();setStatus("#reg2-status","Registration failed: "+error.message);return;}
+    if(!sb){setAuthStatus("#reg2-status","RoadMate services could not load yet. Check your connection and tap Join RoadMate again.","err");return;}
+    const {data,error}=await withTimeout(sb.auth.signUp({email,password:pass,
+      options:{emailRedirectTo:location.origin+location.pathname}}),20000);
+    if(error){clearPendingRegistration();
+      setAuthStatus("#reg2-status",authErrorText(error,"Registration"),"err");return;}
+    /* Supabase hides duplicate emails: no error, but identities is
+       empty when the email is already registered. Say so plainly
+       instead of a silent "check your email" that never arrives. */
+    if(data&&data.user&&Array.isArray(data.user.identities)&&!data.user.identities.length){
+      clearPendingRegistration();
+      setAuthStatus("#reg2-status",authErrorText({message:"already registered"},"Registration"),"err");return;}
     if(data.session){user=data.user;await enterApp();}
-    else toast("Check your email and tap the verification link, then log in.");
-  }finally{btn.disabled=false;btn.textContent="Join RoadMate";}});
+    else setAuthStatus("#reg2-status",
+      "Almost done — check your email and tap the verification link, then log in. Check spam if you do not see it.","ok");
+  }catch(e){clearPendingRegistration();
+    setAuthStatus("#reg2-status",authErrorText(e,"Registration"),"err");}
+  finally{btn.disabled=false;btn.textContent="Join RoadMate";}});
 async function loadProfile(){if(!sb||!user)return null;
   const uid=user.id,email=user.email||"";
   let res=await sb.from("profiles").select("*").eq("id",uid).maybeSingle();
@@ -1613,7 +1721,7 @@ async function loadProfile(){if(!sb||!user)return null;
     res=await sb.from("profiles").select("*").eq("id",uid).maybeSingle();
     if(!user||user.id!==uid)return null;}
   if(res.error){profile=null;
-    toast("Your profile could not load. Check your connection and tap Log in to retry.");
+    setAuthStatus("#login-status","Your profile could not load. Check your connection and tap Log in to retry.","err");
     return null;}
   const pending=pendingRegistrationFor(email);
   if(res.data){profile=res.data;}
@@ -1625,7 +1733,7 @@ async function loadProfile(){if(!sb||!user)return null;
     const ins=await sb.from("profiles").insert(row).select().single();
     if(!user||user.id!==uid)return null;
     if(ins.error||!ins.data){profile=null;
-      toast("Your profile could not be created yet. Check your connection and tap Log in to retry.");
+      setAuthStatus("#login-status","Your profile could not be created yet. Check your connection and tap Log in to retry.","err");
       return null;}
     profile=ins.data;
     if(pending&&pending.vehicle){
@@ -2017,15 +2125,27 @@ async function syncWakeLock(){
       wakeLockSentinel.addEventListener("release",()=>{wakeLockSentinel=null;if(openSheetId==="sheet-settings")renderAppSettings();});
     }else if(!want&&wakeLockSentinel){const wl=wakeLockSentinel;wakeLockSentinel=null;await wl.release();}
   }catch(e){wakeLockSentinel=null;}}
+/* r48: go-live failures show in place on the map / online sheet,
+   never via toast (no-op since r45). Cleared on success. */
+let liveError="";
+function setLiveError(msg){liveError=msg||"";
+  const el=$("#live-status");if(el){el.textContent=liveError;
+    el.classList.toggle("hidden",!liveError);
+    el.classList.toggle("err",!!liveError);
+    el.classList.remove("ok","info");}
+  const note=$("#online-note");
+  if(note&&liveError)note.textContent=liveError;}
 async function setLive(on,silent){
-  if(on&&!user){toast("Log in first to go live.");return false;}
+  if(on&&!user){if(!silent)setLiveError("Log in first to go live.");return false;}
   if(on&&!termsAccepted()){maybeShowTermsGate();return false;}
   if(on&&!freshPos()){
     startWatching(true);
-    if(!silent)toast(myPos?"Your location is stale. Waiting for fresh GPS before going live."
-      :"Waiting for GPS. Allow location if asked.");
+    if(!silent)setLiveError(myPos
+      ?"Your location is stale. Waiting for fresh GPS — tap GO LIVE again in a moment."
+      :"Waiting for GPS. Allow location for RoadMate if asked, then tap GO LIVE again.");
     return false;}
-  if(!on&&activeRequest&&!requestIsDead(activeRequest)){if(!silent)toast("Finish your request before going offline.");renderLive();return false;}
+  if(!on&&activeRequest&&!requestIsDead(activeRequest)){if(!silent)setLiveError("Finish your request before going offline.");renderLive();return false;}
+  if(on)setLiveError("");
   const gen=++liveGen;presenceGen++;
   const changed=live!==on;
   if(changed&&!silent)primeAudio();
@@ -2045,15 +2165,21 @@ async function setLive(on,silent){
   return live;}
 /* Map pill is GO LIVE only (r11): while online it is hidden and going
    offline happens from the bottom-tab sheet, never from the map. */
+/* r48 (Noor): GO LIVE from home opens the full-view map
+   automatically, same as tapping the home map. Only on success —
+   a failed go-live stays put with the in-place message above. */
+$("#live-status").addEventListener("click",()=>setLiveError(""));
 $("#btn-golive").addEventListener("click",async()=>{
   primeAudio();
   if(live)return;
-  await setLive(true);
-  if(live)closeTopSheet();});
+  const ok=await setLive(true);
+  if(ok&&live){closeTopSheet();setFullMap(true);}});
 $("#btn-sheet-golive").addEventListener("click",async()=>{
   primeAudio();
-  await setLive(!live);
-  if(live)closeTopSheet();else renderLive();});
+  const wasLive=live;
+  const ok=await setLive(!live);
+  if(!wasLive&&ok&&live){closeTopSheet();setFullMap(true);}
+  else if(live)closeTopSheet();else renderLive();});
 
 /* ---------- bottom tab + online sheet (tap never goes live) ---------- */
 function renderLive(){
@@ -2116,7 +2242,7 @@ function renderLive(){
   sheetBtn.textContent=live?"GO OFFLINE":"GO LIVE";
   sheetBtn.className="btn"+(live?" destructive":"");
   sheetBtn.disabled=!!(live&&activeRequest&&!requestIsDead(activeRequest));
-  $("#online-note").textContent=activeRequest
+  $("#online-note").textContent=liveError?liveError:activeRequest
     ?"You cannot go offline while a request is in process. Finish or resolve it first."
     :live?"Keep RoadMate open while you are online."
     :"Going live shows your nearby area to drivers near you. Exact location is shared only after a match.";
@@ -2271,8 +2397,10 @@ window.addEventListener("scroll",()=>{
     const r=$("#map-wrap").getBoundingClientRect();
     if(r.bottom>0&&r.top<window.innerHeight)map.invalidateSize({animate:false,pan:false});
   },120);},{passive:true});
-window.addEventListener("online",()=>{if(user){if(live){pushPresence(true,true);pollNearby();}pollOffers();}renderLive();});
-window.addEventListener("offline",renderLive);
+window.addEventListener("online",()=>{toast("Back online.","ok");
+  if(user){if(live){pushPresence(true,true);pollNearby();}pollOffers();}renderLive();});
+window.addEventListener("offline",()=>{renderLive();
+  toast("You are offline. RoadMate will reconnect automatically when your internet is back.","err");});
 
 
 /* ---------- Offers + Alert shift (Phase 2, same engine) ---------- */
@@ -2655,7 +2783,7 @@ async function acceptOffer(id,btn){
   if(btn){btn.disabled=true;btn.innerHTML='<span class="spin"></span>Accepting…';}
   try{
     if(!live){const okLive=await setLive(true);
-      if(!okLive||!live){toast("Go live first to accept this offer.");return;}}
+      if(!okLive||!live){if(!liveError)setLiveError("Go live first to accept this offer.");return;}}
     const {data,error}=await sb.rpc("accept_help_request",{p_id:id});
     const row=Array.isArray(data)?data[0]:data;
     if(error||!row){
