@@ -2,7 +2,10 @@
 // Isolated cache series "roadmate-design-*" so the redesign can never
 // poison the live app's cache or update checks, and vice versa.
 // Shell files are network-first; live data always comes from network.
-const CACHE = "roadmate-design-r53";
+// r53: the preview site shares the live app's origin, so it uses its
+// own cache names; neither can delete or poison the other's caches.
+const PREFIX = self.registration.scope.includes("/roadmate-preview/") ? "roadmate-preview-" : "roadmate-design-";
+const CACHE = PREFIX + "r53";
 const SHELL = ["./", "./index.html", "./manifest.json", "./icon.svg", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./favicon.png"];
 
 async function fetchNoStore(url) {
@@ -29,7 +32,7 @@ self.addEventListener("activate", (e) => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(keys
-      .filter((k) => k.startsWith("roadmate-design-") && k !== CACHE && k !== "roadmate-design-declined")
+      .filter((k) => k.startsWith(PREFIX) && k !== CACHE && k !== PREFIX + "declined")
       .map((k) => caches.delete(k)));
     await self.clients.claim();
   })());
@@ -150,7 +153,7 @@ self.addEventListener("notificationclick", (e) => {
     // id on-device so it never re-pops; nothing is sent to the server.
     e.waitUntil((async () => {
       try {
-        const cache = await caches.open("roadmate-design-declined");
+        const cache = await caches.open(PREFIX + "declined");
         const prev = await cache.match("declined");
         const list = prev ? await prev.json().catch(() => []) : [];
         if (requestId && !list.includes(requestId)) list.push(requestId);

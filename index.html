@@ -1156,13 +1156,20 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const APP_VERSION="r53";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
+/* r53: the preview site (mdnurdeen.github.io/roadmate-preview/) shares
+   the live app's origin, so it keeps its own storage keys, login and
+   caches. Nothing it saves can change the live app on the same phone. */
+const IS_PREVIEW=location.pathname.startsWith("/roadmate-preview/")||location.pathname==="/roadmate-preview";
+const KEY_NS=IS_PREVIEW?"pv:":"";
+const CACHE_PREFIX=IS_PREVIEW?"roadmate-preview-":"roadmate-design-";
+const AUTH_KEY=IS_PREVIEW?"rdm-preview-auth":"rdm-auth";
 /* r24: safe storage — private-mode/quota errors must never break boot */
-function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
-function lsSet(k,v){try{localStorage.setItem(k,v);return true;}catch(e){return false;}}
-function lsRemove(k){try{localStorage.removeItem(k);}catch(e){}}
-function lsRemovePrefix(prefix){try{Object.keys(localStorage).filter(k=>k.startsWith(prefix)).forEach(k=>localStorage.removeItem(k));}catch(e){}}
-function ssGet(k){try{return sessionStorage.getItem(k);}catch(e){return null;}}
-function ssSet(k,v){try{sessionStorage.setItem(k,v);}catch(e){}}
+function lsGet(k){try{return localStorage.getItem(KEY_NS+k);}catch(e){return null;}}
+function lsSet(k,v){try{localStorage.setItem(KEY_NS+k,v);return true;}catch(e){return false;}}
+function lsRemove(k){try{localStorage.removeItem(KEY_NS+k);}catch(e){}}
+function lsRemovePrefix(prefix){try{Object.keys(localStorage).filter(k=>k.startsWith(KEY_NS+prefix)).forEach(k=>localStorage.removeItem(k));}catch(e){}}
+function ssGet(k){try{return sessionStorage.getItem(KEY_NS+k);}catch(e){return null;}}
+function ssSet(k,v){try{sessionStorage.setItem(KEY_NS+k,v);}catch(e){}}
 function safeJson(raw,fallback){try{const v=JSON.parse(raw);return v==null?fallback:v;}catch(e){return fallback;}}
 function validLatLng(lat,lng){lat=Number(lat);lng=Number(lng);
   return isFinite(lat)&&isFinite(lng)&&lat>=-90&&lat<=90&&lng>=-180&&lng<=180&&!(lat===0&&lng===0);}
@@ -1344,7 +1351,7 @@ function avatarHtml(p){const name=(p&&p.first_name)||"Driver";
 /* ---------- Supabase (same engine, CDN fallbacks) ---------- */
 function createSupabaseClient(){if(sb)return sb;
   try{if(window.supabase&&typeof window.supabase.createClient==="function")
-    sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{storageKey:"rdm-auth"}});}catch(e){sb=null;}
+    sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{storageKey:AUTH_KEY}});}catch(e){sb=null;}
   return sb;}
 function loadExternalScript(src,timeoutMs,integrity){return new Promise((resolve,reject)=>{
   const s=document.createElement("script");let done=false;
@@ -1558,7 +1565,7 @@ async function refreshApp(){
       if(reg)await reg.update().catch(()=>{});
     }
     if(window.caches){const keys=await caches.keys();
-      await Promise.all(keys.filter(k=>k.startsWith("roadmate-design-")&&k!=="roadmate-design-declined").map(k=>caches.delete(k)));}
+      await Promise.all(keys.filter(k=>k.startsWith(CACHE_PREFIX)&&k!==CACHE_PREFIX+"declined").map(k=>caches.delete(k)));}
   }catch(e){}
   const url=new URL(location.href);url.searchParams.set("rdm_refresh",Date.now());
   location.replace(url.href);
@@ -1991,7 +1998,7 @@ async function logout(){if(loggingOut)return;loggingOut=true;
       signedOut=!r||!r.error;}catch(e){signedOut=false;}}
   if(sb&&!signedOut){
     try{await withTimeout(sb.auth.signOut({scope:"local"}),3000);}catch(e){}
-    lsRemove("rdm-auth");lsRemovePrefix("rdm-auth-");}
+    try{Object.keys(localStorage).filter(k=>k===AUTH_KEY||k.startsWith(AUTH_KEY+"-")).forEach(k=>localStorage.removeItem(k));}catch(e){}}
   /* 4. finally: reset every piece of per-user state */
   try{
     if(watchId!==null&&navigator.geolocation){
@@ -3845,7 +3852,7 @@ function handleNotificationAction(action,requestId){
     acceptOffer(requestId,null);}}
 async function mergeIgnoredFromNotification() {
   try{
-    const cache=await caches.open("roadmate-design-declined");
+    const cache=await caches.open(CACHE_PREFIX+"declined");
     const res=await cache.match("declined");
     if(!res)return;
     const list=await res.json().catch(()=>[]);
