@@ -63,6 +63,19 @@ cache is `roadmate-design-rN`, isolated from the live app.
   No map-style options.
 - Phase 6 — Cutover decision (only on Noor's word, after phone proof).
 
+- **r47 — Terms gate Accept fix (Noor, Dec 12 21:53 AST):** New
+  signup tapped "Accept and continue" (box ticked) and nothing
+  happened. Cause: a failed/timed-out `accept_terms` save was
+  reported only via `toast()`, which has been a no-op since r45
+  (no pop-ups), so the failure was invisible and the user was
+  trapped on the gate. Fix: acceptance save now times out,
+  retries once, creates the profile row and retries if the RPC
+  says "profile not found" (new-signup race), then falls back to
+  a verified own-row update; any remaining failure shows a clear
+  error inside the sheet with tap-again / log-out paths. Unticked
+  box also messages in-sheet. Gate no longer unticks the box when
+  re-shown; Log out instead clears it. No pop-ups, audio and all
+  r46 features unchanged.
 - **r46 — Home Screen badge sync (Noor, Dec 12 18:08 AST):** Red
   badge "1" stuck on the RoadMate icon with no notification
   pending; refresh/close/reopen did not clear it. Cause: r44

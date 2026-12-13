@@ -1043,6 +1043,7 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
   <label class="terms-check"><input type="checkbox" id="gate-check">
     <span>I agree to the <a href="#" data-open-terms="terms">Terms and Conditions</a> and
     <a href="#" data-open-terms="privacy">Privacy Policy</a>.</span></label>
+  <p class="status-line err hidden" id="gate-status" role="alert"></p>
   <button class="btn" id="btn-gate-accept" type="button">Accept and continue</button>
   <button class="quiet" id="btn-gate-logout" type="button">Log out instead</button>
 </section>
@@ -1072,7 +1073,7 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r46";
+const APP_VERSION="r47";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 /* r24: safe storage — private-mode/quota errors must never break boot */
@@ -1420,28 +1421,88 @@ function openTerms(which){openSheet("sheet-terms");
   setTimeout(()=>{const sh=$("#sheet-terms");if(target)sh.scrollTop=Math.max(0,target.offsetTop-16);},40);}
 $$("[data-open-terms]").forEach(a=>a.addEventListener("click",e=>{
   e.preventDefault();e.stopPropagation();openTerms(a.dataset.openTerms);}));
-async function recordTermsAcceptance(){if(!sb||!user)return false;
-  const {data,error}=await sb.rpc("accept_terms",{p_version:TERMS_VERSION});
-  if(error)return false;
-  const row=Array.isArray(data)?data[0]:data;
-  if(profile&&row){profile.terms_version=row.terms_version;profile.terms_accepted_at=row.terms_accepted_at;}
-  lsRemove("rdm_pending_terms");
-  return true;}
+let lastTermsError="";
+function gateStatus(msg){const el=$("#gate-status");if(!el)return;
+  el.textContent=msg||"";el.classList.toggle("hidden",!msg);}
+async function recordTermsAcceptance(){lastTermsError="";
+  if(!sb){try{await ensureSupabase();}catch(e){}}
+  if(!sb||!user){lastTermsError="RoadMate services have not loaded yet.";return false;}
+  const uid=user.id;
+  const applyRow=row=>{if(profile&&row){profile.terms_version=row.terms_version||TERMS_VERSION;
+      profile.terms_accepted_at=row.terms_accepted_at||profile.terms_accepted_at;}
+    else if(profile){profile.terms_version=TERMS_VERSION;}
+    lsRemove("rdm_pending_terms");return true;};
+  /* Primary path: accept_terms RPC (server timestamp, own row only).
+     r47: never fail silently — timeout, one retry, then fallbacks, and
+     the caller shows the real error inside the sheet (toast is a no-op
+     since r45, which made a failed save look like a dead button). */
+  for(let attempt=0;attempt<2;attempt++){
+    try{
+      const {data,error}=await withTimeout(
+        sb.rpc("accept_terms",{p_version:TERMS_VERSION}),12000);
+      if(!error){const row=Array.isArray(data)?data[0]:data;
+        if(row&&row.terms_version===TERMS_VERSION)return applyRow(row);
+        lastTermsError="The server did not confirm your acceptance.";}
+      else lastTermsError=error.message||"Acceptance could not be saved.";
+    }catch(e){lastTermsError=(e&&e.message==="timeout")
+      ?"Saving is taking too long. Check your connection.":"Acceptance could not be saved.";}
+    if(attempt===0)await new Promise(r=>setTimeout(r,700));
+  }
+  if(!user||user.id!==uid)return false;
+  /* Fallback 1: profile row missing (new signup race) — create it, retry RPC. */
+  if(/profile not found/i.test(lastTermsError)){
+    try{
+      const nm=((profile&&profile.first_name)||(user.email||"").split("@")[0]||"Driver")
+        .trim().slice(0,60)||"Driver";
+      const ins=await withTimeout(sb.from("profiles").insert(
+        {id:uid,first_name:nm,platform:(profile&&profile.platform)||"Uber",
+         vehicle:"",help_offered:(profile&&profile.help_offered&&profile.help_offered.length)
+           ?profile.help_offered:["General help"]}).select().single(),12000);
+      if(!ins.error&&ins.data)profile=ins.data;
+      const retry=await withTimeout(
+        sb.rpc("accept_terms",{p_version:TERMS_VERSION}),12000);
+      if(!retry.error){const row=Array.isArray(retry.data)?retry.data[0]:retry.data;
+        if(row&&row.terms_version===TERMS_VERSION)return applyRow(row);}
+      else lastTermsError=retry.error.message||lastTermsError;
+    }catch(e){}
+  }
+  if(!user||user.id!==uid)return false;
+  /* Fallback 2: direct own-row update (RLS permitting), verified by read-back. */
+  try{
+    const upd=await withTimeout(sb.from("profiles")
+      .update({terms_version:TERMS_VERSION,terms_accepted_at:new Date().toISOString()})
+      .eq("id",uid).select("terms_version,terms_accepted_at").maybeSingle(),12000);
+    if(!upd.error&&upd.data&&upd.data.terms_version===TERMS_VERSION)
+      return applyRow(upd.data);
+    if(upd.error&&upd.error.message)lastTermsError=upd.error.message;
+  }catch(e){}
+  return false;}
 function maybeShowTermsGate(){
   if(!user||!profile||termsAccepted())return false;
-  $("#gate-check").checked=false;openSheet("sheet-gate");return true;}
+  gateStatus("");openSheet("sheet-gate");return true;}
+let gateAccepting=false;
 $("#btn-gate-accept").addEventListener("click",async()=>{
-  if(!$("#gate-check").checked){toast("Please tick the box to accept the Terms and Conditions and Privacy Policy first.");return;}
-  const btn=$("#btn-gate-accept");btn.disabled=true;btn.innerHTML='<span class="spin"></span>Saving…';
-  const ok=await recordTermsAcceptance();
-  btn.disabled=false;btn.textContent="Accept and continue";
-  if(!ok){toast("Acceptance could not be saved yet. Check your connection and try again.");return;}
-  closeSheets();
+  if(gateAccepting)return;
+  if(!$("#gate-check").checked){
+    gateStatus("Please tick the box to accept the Terms and Conditions and Privacy Policy first.");
+    $("#gate-check").focus();return;}
+  gateAccepting=true;gateStatus("");
+  const btn=$("#btn-gate-accept");btn.disabled=true;btn.innerHTML='<span class="spin"></span>Saving\u2026';
+  let ok=false;
+  try{ok=await recordTermsAcceptance();}
+  catch(e){ok=false;lastTermsError=(e&&e.message)||lastTermsError;}
+  finally{gateAccepting=false;btn.disabled=false;btn.textContent="Accept and continue";}
+  if(!ok||!termsAccepted()){
+    gateStatus("Acceptance could not be saved yet"
+      +(lastTermsError?": "+lastTermsError:"")
+      +" Check your connection and tap Accept and continue again, or log out instead.");
+    return;}
+  gateStatus("");closeSheets();
   if(deferredEnter){deferredEnter=false;runDeferredEnter(enterGen).catch(()=>{});}
   else{pollOffers();if(pendingOffers){pendingOffers=false;openOffersPanel();}
     if(pendingNotifAction){const a=pendingNotifAction;pendingNotifAction=null;
       handleNotificationAction(a.action,a.requestId);}}});
-$("#btn-gate-logout").addEventListener("click",()=>logout());
+$("#btn-gate-logout").addEventListener("click",()=>{gateStatus("");$("#gate-check").checked=false;logout();});
 
 /* ---------- auth ---------- */
 const PENDING_REG_KEYS=["rdm_pending_email","rdm_pending_name","rdm_pending_platform",
