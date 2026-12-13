@@ -462,6 +462,24 @@ body.map-full #nav-banner{top:calc(76px + env(safe-area-inset-top,0px))}
 .chat-input-row{display:flex;gap:10px;align-items:center;padding-top:12px;border-top:1px solid var(--line)}
 .chat-input-row input{flex:1;min-width:0;height:54px;padding:0 18px;font:inherit;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:999px;outline:none}
 .chat-input-row input:focus{border-color:var(--ink)}
+.price-bar{display:flex;align-items:center;gap:10px;padding:10px 0 0}
+.price-bar .price-now{flex:1;min-width:0;font-weight:800;font-size:15px}
+.price-bar .price-now span{display:block;font-size:12.5px;font-weight:600;color:var(--muted)}
+#btn-price-request{flex:none;min-height:44px;padding:0 16px;border-radius:999px;background:var(--ink);color:var(--lime);font-weight:800;font-size:14.5px}
+#btn-price-request:disabled{opacity:.55}
+.price-panel{margin-top:10px;padding:14px;border:1.5px solid var(--line);border-radius:16px;background:var(--surface)}
+.price-panel h3{margin:0 0 4px;font-size:16px}
+.price-panel .offer-amount{font-size:34px;color:var(--ink)}
+.price-panel .offer-amount input{color:var(--ink);width:min(140px,44vw)}
+.price-chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.price-chips button{min-height:42px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);font-weight:700}
+.price-chips button.sel{background:var(--lime-soft);border-color:var(--lime-ink);color:var(--lime-ink)}
+.price-err{color:var(--red);font-weight:700;font-size:14px;text-align:center;margin:10px 0 0}
+.chat-price-card{align-self:center;width:min(92%,420px);margin:8px 0;padding:14px;border:1.5px solid var(--ink);border-radius:16px;background:var(--lime-soft);text-align:center}
+.chat-price-card .pc-title{font-weight:800;font-size:16px}
+.chat-price-card .pc-sub{color:var(--muted);font-size:13.5px;margin-top:4px}
+.chat-price-card .btn-row{margin-top:12px}
+.chat-price-card.done{border-color:var(--line);background:var(--paper)}
 #btn-chat-send{height:54px;padding:0 22px;border-radius:999px;background:var(--ink);color:var(--lime);font-weight:800;flex:none}
 .unread-badge{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:var(--red);color:#fff;font-size:12px;font-weight:800;margin-left:8px;vertical-align:2px}
 /* r14: matched card chat+call is one clean combined icon, no text,
@@ -877,6 +895,21 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
     <button class="icon-btn" id="btn-close-chat" type="button" aria-label="Close chat">✕</button>
   </div>
   <div id="chat-list" aria-live="polite"></div>
+  <div class="price-bar">
+    <div class="price-now" id="chat-price-now">Agreed price<span>Change it only if both drivers agree, here in chat</span></div>
+    <button id="btn-price-request" type="button">Request new price</button>
+  </div>
+  <div class="price-panel hidden" id="price-panel">
+    <h3>Request a new price</h3>
+    <p class="small" id="price-panel-sub" style="margin:0;text-align:center"></p>
+    <div class="offer-amount"><span>$</span><input type="text" inputmode="decimal" id="price-amount" maxlength="8" aria-label="New price in dollars"></div>
+    <div class="price-chips" id="price-chips"></div>
+    <div class="btn-row">
+      <button class="btn secondary" id="btn-price-cancel" type="button">Cancel</button>
+      <button class="btn lime" id="btn-price-send" type="button">Send request</button>
+    </div>
+    <p class="price-err hidden" id="price-err" role="alert"></p>
+  </div>
   <div class="chat-input-row">
     <input type="text" id="chat-input" maxlength="1000" placeholder="Message…" autocomplete="off" enterkeyhint="send" aria-label="Message">
     <button id="btn-chat-send" type="button">Send</button>
@@ -1092,7 +1125,7 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r48";
+const APP_VERSION="r49";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 /* r24: safe storage — private-mode/quota errors must never break boot */
@@ -1158,6 +1191,7 @@ let audioUnlocked=false,audioInteracted=false,lastSoundFlushAt=0;
 let wakeLockWanted=lsGet("rdm_wakelock")!=="0";
 let voiceDefaultOn=lsGet("rdm_voice_default")!=="0";
 let chatMsgs=new Map(),countedUnread=new Set(),unread=0,chatTimer=null,chatPollingFor=null,chatOpen=false;
+let priceRows=new Map(),priceBusy=new Set(),priceSending=false,countedPriceUnread=new Set();
 let callState=null,incomingCall=null,lastSignalId=0,callPollTimer=null,callPollFor=null,callPollInFlight=false,callPollBackoffTimer=null;
 let ringTimer=null,ringbackTimer=null,lastCallError="",lastCallContext=null,callOutcomeTimer=null;
 let recState=null,lastRecording=null,recordingStopPromise=null,myVehicle=null,pendingPhoto=undefined,editOffers=new Set();
@@ -1216,7 +1250,17 @@ function statusKind(msg,kind){
   return "info";}
 function clearInlineStatus(root){
   (root||document).querySelectorAll(".inline-status").forEach(el=>el.remove());}
-function toast(msg,kind){
+/* r49 (Noor): status banner must never stick into the next
+   request/screen. It auto-dismisses (success/info 5s, error 10s,
+   explicit sticky only for helper-cancelled), and clears on
+   navigation (sheet open/close) and on live-state change. */
+function clearStatusBanner(){
+  clearTimeout(statusClearTimer);statusClearTimer=null;
+  clearInlineStatus(document);
+  const bar=$("#live-status");
+  if(bar){bar.textContent="";bar.classList.add("hidden");
+    bar.classList.remove("err","ok","info");}}
+function toast(msg,kind,opts){
   msg=String(msg||"").trim();if(!msg)return;
   const k=statusKind(msg,kind);
   clearTimeout(statusClearTimer);
@@ -1236,13 +1280,15 @@ function toast(msg,kind){
       if(grab&&grab.nextSibling)host.insertBefore(el,grab.nextSibling);
       else host.insertBefore(el,host.firstChild);}
     try{el.scrollIntoView({block:"nearest",behavior:"smooth"});}catch(e){}
-    if(k!=="err")statusClearTimer=setTimeout(()=>el.remove(),7000);
+    if(!(opts&&opts.sticky))
+      statusClearTimer=setTimeout(()=>el.remove(),k==="err"?10000:5000);
     return;}
   const bar=$("#live-status");if(!bar)return;
   bar.textContent=msg;bar.classList.remove("hidden","err","ok","info");
   bar.classList.add(k);
-  if(k!=="err")statusClearTimer=setTimeout(()=>{
-    if(bar.textContent===msg&&!liveError){bar.textContent="";bar.classList.add("hidden");}},7000);}
+  if(!(opts&&opts.sticky))statusClearTimer=setTimeout(()=>{
+    if(bar.textContent===msg){bar.textContent="";bar.classList.add("hidden");}},
+    k==="err"?10000:5000);}
 function showLocationOffToast(){
   toast("Location is off for RoadMate. Allow location in your phone settings, then tap GO LIVE again.","err");}
 function esc(s){return String(s??"").replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -1298,6 +1344,7 @@ function renderSheetStack(){
   const avb=$("#btn-avatar");if(avb)avb.setAttribute("aria-expanded",drOn?"true":"false");}
 function openSheet(id,opts){opts=opts||{};
   const el=document.getElementById(id);if(!el)return;
+  if(!sheetStack.includes(id))clearStatusBanner();
   if(!sheetStack.includes(id))clearInlineStatus(el);
   const at=sheetStack.indexOf(id);
   if(at>=0&&at===sheetStack.length-1){renderSheetStack();return;}
@@ -1317,11 +1364,11 @@ function closeTopSheet(){
   if(top==="sheet-gate"){return;}
   if(top==="sheet-rating"&&ratingSubmitting)return;
   if(top==="sheet-rating"&&ratingFor){dismissRating(ratingFor);ratingFor=null;}
-  sheetStack.pop();clearOffersRoute();renderSheetStack();
+  sheetStack.pop();clearOffersRoute();clearStatusBanner();renderSheetStack();
   ensureTermsGate();}
 function closeSheets(){
   if(openSheetId==="sheet-rating"&&ratingFor&&!ratingSubmitting){dismissRating(ratingFor);ratingFor=null;}
-  sheetStack=[];clearOffersRoute();renderSheetStack();
+  sheetStack=[];clearOffersRoute();clearStatusBanner();renderSheetStack();
   ensureTermsGate();}
 window.addEventListener("popstate",e=>{
   const depth=e.state&&typeof e.state.rdmDepth==="number"?e.state.rdmDepth:0;
@@ -2168,7 +2215,7 @@ async function setLive(on,silent){
 /* r48 (Noor): GO LIVE from home opens the full-view map
    automatically, same as tapping the home map. Only on success —
    a failed go-live stays put with the in-place message above. */
-$("#live-status").addEventListener("click",()=>setLiveError(""));
+$("#live-status").addEventListener("click",()=>{setLiveError("");clearStatusBanner();});
 $("#btn-golive").addEventListener("click",async()=>{
   primeAudio();
   if(live)return;
@@ -2182,8 +2229,14 @@ $("#btn-sheet-golive").addEventListener("click",async()=>{
   else if(live)closeTopSheet();else renderLive();});
 
 /* ---------- bottom tab + online sheet (tap never goes live) ---------- */
+let lastLiveStateKey=null;
 function renderLive(){
   const tab=$("#bottom-tab");if(!tab)return;
+  const stateKey=[live?"live":"off",
+    activeRequest?activeRequest.id+":"+activeRequest.status:"none",
+    iAmHelper?"helper":"requester"].join("|");
+  if(lastLiveStateKey!==null&&stateKey!==lastLiveStateKey)clearStatusBanner();
+  lastLiveStateKey=stateKey;
   const fresh=live&&lastPresenceAt&&Date.now()-lastPresenceAt<50000&&navigator.onLine!==false;
   const finding=!!activeRequest&&activeRequest.status==="open";
   const matched=!!activeRequest&&activeRequest.status==="accepted";
@@ -2315,6 +2368,11 @@ function drawDriverPins(rows){
   const keep=new Set();
   const previewReq=offerPreviewFor?(openOffers.find(o=>o.id===offerPreviewFor)||{}).requester_id:null;
   if(previewReq)rows=rows.filter(d=>d.driver_id!==previewReq);
+  /* r49: matched driver has an exact marker; never draw their
+     nearby-area pin too (duplicate car beside YOU/Driver 2). */
+  if(activeRequest&&activeRequest.status==="accepted"){
+    const oid=iAmHelper?activeRequest.requester_id:activeRequest.helper_id;
+    if(oid)rows=rows.filter(d=>d.driver_id!==oid);}
   rows.forEach(d=>{keep.add(d.driver_id);
     const name=d.profile.first_name||"Driver";
     const need=visibleOffers().some(o=>o.requester_id===d.driver_id);
@@ -2808,7 +2866,7 @@ async function acceptOffer(id,btn){
     openOffers=openOffers.filter(o=>o.id!==id);
     if(selectedOfferId===id){selectedOfferId=null;selectedOfferExplicit=false;}
     clearOfferPreview();
-    updateOfferCounts();renderOffers();renderLive();setMyMarker();
+    updateOfferCounts();renderOffers();renderLive();setMyMarker();drawDriverPins(live?nearbyRows:[]);
     loadMatchedVehicle();startLiveLocation();startChatPolling();renderActive();
     openSheet("sheet-active");
     const {data:existing}=await sb.from("messages").select("id").eq("request_id",row.id).limit(1);
@@ -2979,11 +3037,10 @@ function renderActive(){
 
       </div>
       <p class="small" style="margin:12px 0 0">Share my trip sends a link that shows only your live location, only while this request is accepted. It stops by itself when the request ends.</p>
-      ${!iAmHelper?`<div class="update-card"><strong>Agreed offer</strong>
-        <div class="offer-amount"><span>$</span><input type="text" inputmode="decimal" id="update-offer" value="${esc(r.offer_amount??20)}" maxlength="8" aria-label="Updated offer amount"></div>
-        <div class="btn-row"><button class="btn lime" id="btn-update-offer" type="button">Update offer</button>
-        <button class="btn" id="btn-resolved" type="button">Resolved</button></div></div>`
-      :`<button class="btn" id="btn-resolved" type="button" style="margin-top:14px">Resolved — thank you</button>`}
+      <div class="update-card"><strong>Agreed price $${esc(r.offer_amount??0)}</strong>
+        <p style="color:rgba(255,255,255,.78);margin:8px 0 12px">Want a different price? Request it in chat — it changes only if both drivers agree.</p>
+        <div class="btn-row"><button class="btn lime" id="btn-price-in-chat" type="button">Request new price in chat</button>
+        <button class="btn" id="btn-resolved" type="button">Resolved</button></div></div>
       <button class="btn destructive" id="btn-cancel-request" type="button" style="margin-top:12px">Cancel request</button>`;
     const md=$("#matched-driver");if(md)md.addEventListener("click",()=>{
       if(otherProfile)openDriverCard(otherProfile,{matched:true,requestId:r.id});});
@@ -2995,6 +3052,7 @@ function renderActive(){
     const sh=$("#btn-share-trip");if(sh)sh.addEventListener("click",shareMyTrip);
     const st=$("#btn-stop-share");if(st)st.addEventListener("click",stopShareMyTrip);
     const cc=$("#btn-open-chat");if(cc)cc.addEventListener("click",openChat);
+    const pc=$("#btn-price-in-chat");if(pc)pc.addEventListener("click",()=>{openChat();openPricePanel();});
     updateUnreadBadge();
     renderNavSteps();
   }
@@ -3006,8 +3064,8 @@ async function updateOffer(){
   if(updatingOffer||!activeRequest||!user)return;
   if(iAmHelper||activeRequest.requester_id!==user.id){
     toast("Only the driver who asked for help can update the offer.");return;}
-  if(!["open","accepted"].includes(activeRequest.status)){
-    toast("This request has ended.");return;}
+  if(activeRequest.status!=="open"){
+    toast("Matched price changes must be agreed in chat. Open chat and tap Request new price.","err");return;}
   const v=parseOfferAmount($("#update-offer").value);
   if(v===null){toast("Enter an offer amount up to $1000. Type 0 for no cash offer.");return;}
   updatingOffer=true;
@@ -3015,7 +3073,7 @@ async function updateOffer(){
   const reqId=activeRequest.id,uid=user.id;
   try{
     const {data,error}=await sb.from("help_requests").update({offer_amount:v})
-      .eq("id",reqId).eq("requester_id",uid).in("status",["open","accepted"])
+      .eq("id",reqId).eq("requester_id",uid).eq("status","open")
       .select().maybeSingle();
     if(!user||user.id!==uid)return;
     if(error){toast("Could not update your offer: "+error.message);renderActive();return;}
@@ -3071,7 +3129,12 @@ function clearActiveLocal(clearServer){
   if(reqId)try{lsRemove("rdm_trip_share_"+reqId);}catch(e){}
   activeRequest=null;otherProfile=null;iAmHelper=false;matchedVehicle=null;matchedVehicleFor=null;tripShareToken=null;
   const ci=$("#chat-input");if(ci)ci.value="";
-  stopGuidance();renderLive();setMyMarker();}
+  priceRows.clear();countedPriceUnread.clear();closePricePanel();
+  clearStatusBanner();
+  stopGuidance();renderLive();setMyMarker();
+  /* r49: redraw nearby pins without match layers so no stale
+     helper/route/arrived marker survives a cancel/resolve. */
+  drawDriverPins(live?nearbyRows:[]);}
 /* ---------- Cancel with reason (r35, Noor) ----------
    Helper cancels an accepted request: it REOPENS for other drivers
    (Finding helper); r41 (Noor): it also stays in the canceller's
@@ -3169,8 +3232,10 @@ async function pollActive(){
       stopLiveLocation(true,reqId);stopGuidance();
       removeFromStack("sheet-chat");
       otherProfile=null;matchedVehicle=null;matchedVehicleFor=null;tripShareToken=null;
+      priceRows.clear();countedPriceUnread.clear();closePricePanel();clearStatusBanner();
       try{lsRemove("rdm_trip_share_"+reqId);}catch(e){}
-      renderLive();setMyMarker();renderActive();openSheet("sheet-active");
+      renderLive();setMyMarker();drawDriverPins(live?nearbyRows:[]);
+      renderActive();openSheet("sheet-active");
       toast("Your helper cancelled"+reason+". Finding another helper for you.","err",{sticky:true});
       beep();setTimeout(()=>beep(),2000);
       pollOffers();return;}
@@ -3199,8 +3264,9 @@ async function pollActive(){
               otherProfile=op;renderActive();syncChatHeader();}},()=>{});}
         if(matchedVehicleFor!==reqId&&Date.now()-matchedVehicleRetryAt>15000)
           loadMatchedVehicle();}
-      if(openSheetId==="sheet-active"&&wasOffer!==data.offer_amount
-        &&document.activeElement&&document.activeElement.id!=="update-offer")renderActive();
+      if(wasOffer!==data.offer_amount){syncChatPriceBar();
+        if(openSheetId==="sheet-active"
+          &&document.activeElement&&document.activeElement.id!=="update-offer")renderActive();}
       const el=document.querySelector("[data-elapsed]");
       if(el)el.textContent=elapsedText(data.reopened_at||data.created_at);}
   }finally{activeInFlight=false;}}
@@ -3606,12 +3672,17 @@ async function openHistoryChat(r){
     +" · "+(r.status==="resolved"?"Resolved":"Cancelled")+" · read-only";
   $("#history-chat-list").innerHTML=`<div class="empty"><p>Loading chat…</p></div>`;
   openSheet("sheet-history-chat");
-  const {data,error}=await sb.from("messages").select("*")
-    .eq("request_id",r.id).order("created_at",{ascending:true});
+  const [msgRes,priceRes]=await Promise.all([
+    sb.from("messages").select("*").eq("request_id",r.id).order("created_at",{ascending:true}),
+    sb.from("price_change_requests").select("*").eq("request_id",r.id).order("created_at",{ascending:true})
+      .then(x=>x,()=>({data:[],error:null}))]);
   if(seq!==histChatSeq||!user||user.id!==uid)return;
-  if(error){$("#history-chat-list").innerHTML=`<div class="empty"><p>This chat could not load. Check your connection and try again.</p></div>`;return;}
-  $("#history-chat-list").innerHTML=data&&data.length
-    ?data.map(m=>chatMsgHtml(m)).join("")
+  if(msgRes.error){$("#history-chat-list").innerHTML=`<div class="empty"><p>This chat could not load. Check your connection and try again.</p></div>`;return;}
+  const items=[...(msgRes.data||[]).map(m=>({t:m.created_at,html:chatMsgHtml(m)})),
+    ...((priceRes&&priceRes.data)||[]).map(pc=>({t:pc.created_at,html:priceCardHtml(pc,r,true)}))]
+    .sort((a,b)=>String(a.t).localeCompare(String(b.t)));
+  $("#history-chat-list").innerHTML=items.length
+    ?items.map(x=>x.html).join("")
     :`<div class="empty"><p>No messages in this request.</p></div>`;}
 $("#btn-history-back").addEventListener("click",()=>closeTopSheet());
 
@@ -4202,6 +4273,135 @@ function chatMsgHtml(m,receipt){
      until then it honestly reads "Sent". No pop-up, just this small line. */
   const rc=receipt?`<span class="chat-receipt${m.read_at?" seen":""}">${m.read_at?"✓✓ Seen":"✓ Sent"}</span>`:"";
   return `<div class="chat-row ${me?"me":"them"}"><div class="chat-msg ${me?"me":"them"}">${esc(m.body)}</div>${when?`<span class="chat-time">${esc(when)}</span>`:""}${rc}</div>`;}
+
+/* ---------- r49: in-chat price update / counter-offer ----------
+   Either matched driver requests a new price in chat; only the other
+   driver can match (accept) or decline; sender can withdraw. Backend:
+   price_change_requests + RPCs (supabase-r49-price-change.sql),
+   participant-only, one pending, race-checked. No client-only fallback:
+   if the backend is missing the user sees a clear in-chat error. */
+function money(v){const n=Number(v??0);return "$"+(Number.isInteger(n)?n:n.toFixed(2));}
+function pendingPrice(){for(const pc of priceRows.values())if(pc.status==="pending")return pc;return null;}
+function priceName(pc,readOnly){
+  if(user&&pc.requested_by===user.id)return "You";
+  if(readOnly)return "The other driver";
+  return (otherProfile&&otherProfile.first_name)||"The other driver";}
+function priceCardHtml(pc,req,readOnly){
+  const when=pc.created_at?new Date(pc.created_at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):"";
+  const mine=user&&pc.requested_by===user.id;
+  const ended=!req||req.status!=="accepted";
+  let title="",sub="",actions="";
+  if(pc.status==="pending"&&ended){
+    title="Price request closed";sub="This request ended, so the price did not change.";}
+  else if(pc.status==="pending"){
+    title=priceName(pc,readOnly)+" requested "+money(pc.to_amount);
+    sub="Was "+money(pc.from_amount)+". Price changes only if both drivers agree.";
+    if(readOnly)sub+=" Waiting for an answer.";
+    else if(mine){sub+=" Waiting for "+((otherProfile&&otherProfile.first_name)||"the other driver")+" to answer.";
+      actions=`<div class="btn-row"><button class="btn secondary" type="button" data-price-withdraw="${esc(pc.id)}" ${priceBusy.has(pc.id)?"disabled":""}>${priceBusy.has(pc.id)?"Working…":"Withdraw request"}</button></div>`;}
+    else actions=`<div class="btn-row"><button class="btn secondary" type="button" data-price-decline="${esc(pc.id)}" ${priceBusy.has(pc.id)?"disabled":""}>Decline</button><button class="btn lime" type="button" data-price-accept="${esc(pc.id)}" ${priceBusy.has(pc.id)?"disabled":""}>${priceBusy.has(pc.id)?"Working…":"Match "+money(pc.to_amount)}</button></div>`;}
+  else if(pc.status==="accepted"){title="Price updated to "+money(pc.to_amount);
+    sub="Was "+money(pc.from_amount)+". Both drivers agreed in chat.";}
+  else if(pc.status==="declined"){title="Price request declined";
+    sub=money(pc.to_amount)+" was not accepted. Price stays "+money(pc.from_amount)+".";}
+  else if(pc.status==="withdrawn"){title="Price request withdrawn";
+    sub="Price stays "+money(pc.from_amount)+".";}
+  else if(pc.status==="superseded"){title="Price request replaced";
+    sub="A newer price request took its place.";}
+  else{title="Price request closed";sub="Price stays "+money(pc.from_amount)+".";}
+  return `<div class="chat-row"><div class="chat-price-card${pc.status==="pending"&&!ended?"":" done"}">
+    <div class="pc-title">${esc(title)}</div><div class="pc-sub">${esc(sub)}</div>${actions}
+    </div>${when?`<span class="chat-time" style="align-self:center">${esc(when)}</span>`:""}</div>`;}
+function syncChatPriceBar(){
+  const el=$("#chat-price-now"),btn=$("#btn-price-request");if(!el||!btn)return;
+  const cur=activeRequest?Number(activeRequest.offer_amount??0):0;
+  const pend=pendingPrice();
+  el.innerHTML="Agreed price "+money(cur)+"<span>"+
+    (pend?(pend.requested_by===(user&&user.id)
+      ?"Your "+money(pend.to_amount)+" request is waiting for an answer"
+      :priceName(pend)+" asked for "+money(pend.to_amount)+" — answer on the card above")
+      :"Change it only if both drivers agree, here in chat")+"</span>";
+  btn.disabled=!!(pend&&user&&pend.requested_by!==user.id);
+  btn.textContent=pend&&user&&pend.requested_by===user.id?"Send a different price":"Request new price";}
+function priceErr(msg){const e=$("#price-err");if(!e)return;
+  e.textContent=msg||"";e.classList.toggle("hidden",!msg);}
+function closePricePanel(){const p=$("#price-panel");if(p)p.classList.add("hidden");priceErr("");}
+function openPricePanel(){
+  if(!activeRequest||activeRequest.status!=="accepted"){
+    toast("Price can only change while you are matched, inside chat.","err");return;}
+  const pend=pendingPrice();
+  if(pend&&user&&pend.requested_by!==user.id){
+    toast(priceName(pend)+" already asked for "+money(pend.to_amount)+". Match or decline that card first.","err");return;}
+  const cur=Number(activeRequest.offer_amount??0);
+  $("#price-panel-sub").textContent="Agreed now: "+money(cur)+
+    ". The other driver must match your request before the price changes."+
+    (pend?" Sending a new one replaces your waiting request.":"");
+  const input=$("#price-amount");input.value=cur+10;
+  const chips=[cur+5,cur+10,cur+20].filter((v,i,a)=>v>0&&v<=1000&&a.indexOf(v)===i);
+  if(cur>10)chips.unshift(cur-5);
+  $("#price-chips").innerHTML=chips.map(v=>
+    `<button type="button" data-price-chip="${v}" class="${v===cur+10?"sel":""}">${money(v)}</button>`).join("");
+  $$("#price-chips [data-price-chip]").forEach(b=>b.addEventListener("click",()=>{
+    input.value=b.dataset.priceChip;priceErr("");
+    $$("#price-chips [data-price-chip]").forEach(x=>x.classList.toggle("sel",x===b));}));
+  priceErr("");$("#price-panel").classList.remove("hidden");
+  setTimeout(()=>{try{input.focus();input.select();}catch(e){}},60);}
+async function sendPriceRequest(){
+  if(priceSending)return;
+  if(!activeRequest||activeRequest.status!=="accepted"||!user){
+    priceErr("Price can only change while you are matched.");return;}
+  const cur=Number(activeRequest.offer_amount??0);
+  const v=parseOfferAmount($("#price-amount").value);
+  if(v===null||v<=0){priceErr("Enter a price between $1 and $1000.");return;}
+  if(v===cur){priceErr("That is already the agreed price. Enter a different amount.");return;}
+  priceSending=true;const btn=$("#btn-price-send"),label=btn.textContent;
+  btn.disabled=true;btn.textContent="Sending…";priceErr("");
+  const reqId=activeRequest.id,uid=user.id;
+  try{
+    const {data,error}=await withTimeout(
+      sb.rpc("request_price_change",{p_request:reqId,p_amount:v}),12000)
+      .then(r=>r,err=>({data:null,error:err}));
+    if(!user||user.id!==uid)return;
+    const row=Array.isArray(data)?data[0]:data;
+    if(error||!row){
+      priceErr("Could not send the price request: "+
+        ((error&&error.message)||"no answer from the server")+". Price is still "+money(cur)+". Tap Send request to try again.");
+      return;}
+    priceRows.forEach((pc,id)=>{if(pc.status==="pending"&&pc.id!==row.id)
+      priceRows.set(id,{...pc,status:"superseded"});});
+    priceRows.set(row.id,row);
+    closePricePanel();renderChat(true);syncChatPriceBar();
+    toast("Price request sent: "+money(v)+". Waiting for the other driver to match or decline.");
+    pollMessages();
+  }finally{priceSending=false;
+    if(document.body.contains(btn)){btn.disabled=false;btn.textContent=label;}}}
+async function answerPriceRequest(id,action){
+  if(priceBusy.has(id)||!user)return;
+  priceBusy.add(id);renderChat(false);
+  const uid=user.id,reqId=activeRequest&&activeRequest.id;
+  try{
+    const rpc=action==="withdraw"
+      ?sb.rpc("withdraw_price_change",{p_id:id})
+      :sb.rpc("respond_price_change",{p_id:id,p_accept:action==="accept"});
+    const {data,error}=await withTimeout(rpc,12000).then(r=>r,err=>({data:null,error:err}));
+    if(!user||user.id!==uid)return;
+    const row=Array.isArray(data)?data[0]:data;
+    if(error||!row){
+      toast("Could not "+(action==="accept"?"match":action)+" that price request: "+
+        ((error&&error.message)||"no answer from the server")+". Nothing changed — check the card and try again.","err");
+      await pollMessages();pollActive();return;}
+    priceRows.set(row.id,row);
+    if(row.status==="accepted"&&activeRequest&&activeRequest.id===reqId){
+      activeRequest={...activeRequest,offer_amount:row.to_amount};
+      renderLive();if(openSheetId==="sheet-active")renderActive();}
+    renderChat(true);syncChatPriceBar();
+    toast(row.status==="accepted"?"Price updated to "+money(row.to_amount)+"."
+      :row.status==="declined"?"Declined. Price stays "+money(row.from_amount)+"."
+      :row.status==="withdrawn"?"Price request withdrawn. Price stays "+money(row.from_amount)+"."
+      :"That price request is closed. Price did not change.",
+      row.status==="expired"?"err":undefined);
+    pollMessages();pollActive();
+  }finally{priceBusy.delete(id);renderChat(false);syncChatPriceBar();}}
 function updateUnreadBadge(){
   const b=$("#chat-badge");if(b){b.textContent=unread;b.classList.toggle("hidden",!unread);}
   ["#btn-help"].forEach(sel=>{const el=$(sel);if(!el)return;
@@ -4213,8 +4413,15 @@ function renderChat(forceScroll){
   let lastMine=null;
   msgs.forEach(m=>{if(user&&m.sender_id===user.id&&!/^Recording (started|stopped)\b/.test(m.body||""))lastMine=m.id;});
   const nearBottom=list.scrollHeight-list.scrollTop-list.clientHeight<140;
-  list.innerHTML=msgs.length?msgs.map(m=>chatMsgHtml(m,m.id===lastMine)).join("")
+  const items=[...msgs.map(m=>({t:m.created_at,id:m.id,html:chatMsgHtml(m,m.id===lastMine)})),
+    ...[...priceRows.values()].map(pc=>({t:pc.created_at,id:pc.id,html:priceCardHtml(pc,activeRequest,false)}))]
+    .sort((a,b)=>String(a.t).localeCompare(String(b.t))||String(a.id).localeCompare(String(b.id)));
+  list.innerHTML=items.length?items.map(x=>x.html).join("")
     :`<div class="chat-empty"><p><strong>No messages yet.</strong></p><p>Say hello, confirm where to meet, and keep it in the app.</p></div>`;
+  list.querySelectorAll("[data-price-accept]").forEach(b=>b.addEventListener("click",()=>answerPriceRequest(b.dataset.priceAccept,"accept")));
+  list.querySelectorAll("[data-price-decline]").forEach(b=>b.addEventListener("click",()=>answerPriceRequest(b.dataset.priceDecline,"decline")));
+  list.querySelectorAll("[data-price-withdraw]").forEach(b=>b.addEventListener("click",()=>answerPriceRequest(b.dataset.priceWithdraw,"withdraw")));
+  syncChatPriceBar();
   if(nearBottom||forceScroll)list.scrollTop=list.scrollHeight;}
 let lastReadRpcAt=0,readRpcInFlight=false,readRpcErrorShownFor=null,pendingReadMark=false;
 const isChatOpen=()=>chatOpen||openSheetId==="sheet-chat";
@@ -4267,8 +4474,8 @@ function syncChatHeader(){
 function openChat(){
   if(!activeRequest||activeRequest.status!=="accepted"){
     toast("Chat opens after a driver accepts.");return;}
-  syncChatHeader();unread=0;updateUnreadBadge();
-  openSheet("sheet-chat");renderChat(true);markChatRead();pollMessages().then(()=>{if(isChatOpen())markChatRead();});
+  syncChatHeader();unread=0;updateUnreadBadge();closePricePanel();
+  openSheet("sheet-chat");renderChat(true);syncChatPriceBar();markChatRead();pollMessages().then(()=>{if(isChatOpen())markChatRead();});
   setTimeout(()=>{const i=$("#chat-input");if(i&&window.innerWidth>700)i.focus();},80);}
 function closeChat(){if(openSheetId==="sheet-chat")closeTopSheet();else removeFromStack("sheet-chat");}
 $("#btn-close-chat").addEventListener("click",closeChat);
@@ -4297,16 +4504,37 @@ async function sendChatFromUi(){
   sendingChat=false;btn.disabled=false;btn.textContent="Send";input.focus();}
 $("#btn-chat-send").addEventListener("click",sendChatFromUi);
 $("#chat-input").addEventListener("keydown",e=>{if(e.key==="Enter")sendChatFromUi();});
+$("#btn-price-request").addEventListener("click",()=>{
+  const p=$("#price-panel");
+  if(p&&!p.classList.contains("hidden"))closePricePanel();else openPricePanel();});
+$("#btn-price-cancel").addEventListener("click",closePricePanel);
+$("#btn-price-send").addEventListener("click",sendPriceRequest);
+$("#price-amount").addEventListener("input",()=>{priceErr("");
+  $$("#price-chips [data-price-chip]").forEach(x=>
+    x.classList.toggle("sel",Number(x.dataset.priceChip)===Number($("#price-amount").value)));});
+$("#price-amount").addEventListener("keydown",e=>{if(e.key==="Enter")sendPriceRequest();});
 function pollMessages(){
   if(chatInFlight)return chatInFlight;
   if(!sb||!activeRequest||activeRequest.status!=="accepted"||!user)return Promise.resolve();
   const reqId=activeRequest.id,uid=user.id;
   chatInFlight=(async()=>{
-    const {data,error}=await sb.from("messages").select("*").eq("request_id",reqId)
-      .order("created_at",{ascending:true});
+    const [msgRes,priceRes]=await Promise.all([
+      sb.from("messages").select("*").eq("request_id",reqId).order("created_at",{ascending:true}),
+      sb.from("price_change_requests").select("*").eq("request_id",reqId).order("created_at",{ascending:true})
+        .then(x=>x,err=>({data:null,error:err}))]);
+    const {data,error}=msgRes;
     if(error||!user||user.id!==uid||!activeRequest||activeRequest.id!==reqId)return;
+    let changed=false,changedPrice=false;
+    if(priceRes&&!priceRes.error){
+      (priceRes.data||[]).forEach(pc=>{
+        const prev=priceRows.get(pc.id);
+        if(!prev||prev.status!==pc.status){
+          priceRows.set(pc.id,pc);changedPrice=true;
+          const key=pc.id+":"+pc.status;
+          if(pc.requested_by!==uid&&pc.status==="pending"&&!isChatOpen()
+             &&!countedPriceUnread.has(key)){countedPriceUnread.add(key);unread++;}}});
+    }
     const readAt=lsGet("rdm_chat_read_"+reqId);
-    let changed=false;
     (data||[]).forEach(m=>{
       const prev=chatMsgs.get(m.id);
       if(prev){
@@ -4316,7 +4544,7 @@ function pollMessages(){
       if(m.sender_id!==uid&&!isChatOpen()&&!countedUnread.has(m.id)
          &&(!readAt||String(m.created_at)>String(readAt))){
         countedUnread.add(m.id);unread++;}});
-    if(changed)renderChat(false);
+    if(changed||changedPrice)renderChat(false);else syncChatPriceBar();
     if(isChatOpen()){unread=0;markChatRead();}
     updateUnreadBadge();})().finally(()=>{chatInFlight=null;});
   return chatInFlight;}
@@ -4325,12 +4553,14 @@ function startChatPolling(){
   startCallPolling();
   if(chatPollingFor===activeRequest.id&&chatTimer){pollMessages();return;}
   clearInterval(chatTimer);chatPollingFor=activeRequest.id;
-  chatMsgs.clear();countedUnread.clear();unread=0;updateUnreadBadge();
+  chatMsgs.clear();countedUnread.clear();priceRows.clear();countedPriceUnread.clear();
+  unread=0;updateUnreadBadge();closePricePanel();
   const ci=$("#chat-input");if(ci)ci.value="";renderChat();
   pollMessages();chatTimer=setInterval(pollMessages,2000);}
 function stopChatPolling(clear){
   clearInterval(chatTimer);chatTimer=null;chatPollingFor=null;chatOpen=false;
-  if(clear){chatMsgs.clear();countedUnread.clear();unread=0;updateUnreadBadge();renderChat();}}
+  if(clear){chatMsgs.clear();countedUnread.clear();priceRows.clear();countedPriceUnread.clear();
+    unread=0;updateUnreadBadge();closePricePanel();renderChat();}}
 
 /* ---------- Phase 4: voice call (same TURN + signalling) ---------- */
 const CALL_STUN=[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302","stun:stun.cloudflare.com:3478"]}];

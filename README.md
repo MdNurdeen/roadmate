@@ -63,6 +63,37 @@ cache is `roadmate-design-rN`, isolated from the live app.
   No map-style options.
 - Phase 6 — Cutover decision (only on Noor's word, after phone proof).
 
+- **r49 — In-chat price update / counter-offer (Noor,
+  Dec 12 23:11 AST):** Helper accepted $20 then asked $30 in
+  chat text. Now price changes live in chat only: chat shows
+  "Agreed price $X" + Request new price; either matched driver
+  sends a request (chips/custom, $1–$1000, must differ), a card
+  appears in the thread for both ("Driver 2 requested $30, was
+  $20"), only the other driver can Match $30 or Decline, sender
+  sees Waiting and can Withdraw or send a different price (new
+  request replaces the pending one). Match updates the agreed
+  price everywhere (chat, matched sheet, history, admin final
+  amount); decline/withdraw leaves it unchanged; either side can
+  request again later. Backend first:
+  `supabase-r49-price-change.sql` (price_change_requests table,
+  participant-only RLS select, request/respond/withdraw RPCs,
+  one-pending unique index, race check on accept, pending
+  expires when the match ends, trigger blocking direct
+  matched-price edits outside the RPC). Requester unilateral
+  Update offer remains only while searching (open); matched
+  sheet now routes to chat. Errors show in chat/panel, no
+  pop-ups, double-tap guarded, Seen/call/audio unchanged.
+  History chat shows price cards read-only.
+  Same release (Noor screenshots 23:12 AST): cancelled match
+  clears immediately both sides — Help button and bottom status
+  back to normal (helper-cancel reopens as Finding helper),
+  route/arrived/exact helper marker removed, nearby pins
+  redrawn, matched driver never drawn twice (exact marker +
+  nearby pin duplicate car fixed). Status banner
+  ("Request cancelled.") auto-dismisses (5s success/info, 10s
+  error; helper-cancelled sticky until navigation) and clears
+  on sheet navigation and live-state change, so no stale banner
+  carries into the next request/screen; tap dismisses too.
 - **r48 — GO LIVE opens full map + visible auth errors (Noor,
   Dec 12 22:44 AST):** Tapping GO LIVE on the home screen now
   switches to the full-view map automatically on success (same
