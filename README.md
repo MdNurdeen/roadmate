@@ -63,6 +63,18 @@ cache is `roadmate-design-rN`, isolated from the live app.
   No map-style options.
 - Phase 6 — Cutover decision (only on Noor's word, after phone proof).
 
+- **r50 — Chat price roles (Noor, Dec 12 23:21 AST):** The
+  person who requested help does not request a new price.
+  Requester chat/matched sheet shows **Update price** and
+  updates the agreed price directly (new
+  `update_matched_price` RPC, requester-only, expires any
+  pending helper request). Only the **helper** sees
+  **Request new price** and sends the card for the requester
+  to Match/Decline; `request_price_change` now enforces
+  helper-only server-side, and legacy r49 pending
+  requester-sent price requests are expired. Backend first:
+  `supabase-r50-price-roles.sql`. No pop-ups, audio, cancel
+  clearing and all r49 features unchanged.
 - **r49 — In-chat price update / counter-offer (Noor,
   Dec 12 23:11 AST):** Helper accepted $20 then asked $30 in
   chat text. Now price changes live in chat only: chat shows

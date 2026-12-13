@@ -896,11 +896,11 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
   </div>
   <div id="chat-list" aria-live="polite"></div>
   <div class="price-bar">
-    <div class="price-now" id="chat-price-now">Agreed price<span>Change it only if both drivers agree, here in chat</span></div>
+    <div class="price-now" id="chat-price-now">Agreed price<span>Price changes happen here in chat</span></div>
     <button id="btn-price-request" type="button">Request new price</button>
   </div>
   <div class="price-panel hidden" id="price-panel">
-    <h3>Request a new price</h3>
+    <h3 id="price-panel-title">Request a new price</h3>
     <p class="small" id="price-panel-sub" style="margin:0;text-align:center"></p>
     <div class="offer-amount"><span>$</span><input type="text" inputmode="decimal" id="price-amount" maxlength="8" aria-label="New price in dollars"></div>
     <div class="price-chips" id="price-chips"></div>
@@ -1125,7 +1125,7 @@ html{scroll-padding-bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
    Same engine as the live app: same Supabase project, accounts, presence,
    profiles and Terms RPC. New design, new cache, isolated rdm_ keys. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION="r49";
+const APP_VERSION="r50";
 $$(".app-version").forEach(el=>el.textContent=APP_VERSION);
 const TERMS_VERSION="v1-2026-12-12";
 /* r24: safe storage — private-mode/quota errors must never break boot */
@@ -3038,8 +3038,8 @@ function renderActive(){
       </div>
       <p class="small" style="margin:12px 0 0">Share my trip sends a link that shows only your live location, only while this request is accepted. It stops by itself when the request ends.</p>
       <div class="update-card"><strong>Agreed price $${esc(r.offer_amount??0)}</strong>
-        <p style="color:rgba(255,255,255,.78);margin:8px 0 12px">Want a different price? Request it in chat — it changes only if both drivers agree.</p>
-        <div class="btn-row"><button class="btn lime" id="btn-price-in-chat" type="button">Request new price in chat</button>
+        <p style="color:rgba(255,255,255,.78);margin:8px 0 12px">${iAmHelper?"Want a different price? Request it in chat — the driver who asked for help can match or decline.":"You asked for help, so you can update the price directly in chat. Your helper can also request a new price for you to match or decline."}</p>
+        <div class="btn-row"><button class="btn lime" id="btn-price-in-chat" type="button">${iAmHelper?"Request new price in chat":"Update price in chat"}</button>
         <button class="btn" id="btn-resolved" type="button">Resolved</button></div></div>
       <button class="btn destructive" id="btn-cancel-request" type="button" style="margin-top:12px">Cancel request</button>`;
     const md=$("#matched-driver");if(md)md.addEventListener("click",()=>{
@@ -3065,7 +3065,7 @@ async function updateOffer(){
   if(iAmHelper||activeRequest.requester_id!==user.id){
     toast("Only the driver who asked for help can update the offer.");return;}
   if(activeRequest.status!=="open"){
-    toast("Matched price changes must be agreed in chat. Open chat and tap Request new price.","err");return;}
+    toast("Open chat and tap Update price to change the agreed price.","err");return;}
   const v=parseOfferAmount($("#update-offer").value);
   if(v===null){toast("Enter an offer amount up to $1000. Type 0 for no cash offer.");return;}
   updatingOffer=true;
@@ -4274,9 +4274,11 @@ function chatMsgHtml(m,receipt){
   const rc=receipt?`<span class="chat-receipt${m.read_at?" seen":""}">${m.read_at?"✓✓ Seen":"✓ Sent"}</span>`:"";
   return `<div class="chat-row ${me?"me":"them"}"><div class="chat-msg ${me?"me":"them"}">${esc(m.body)}</div>${when?`<span class="chat-time">${esc(when)}</span>`:""}${rc}</div>`;}
 
-/* ---------- r49: in-chat price update / counter-offer ----------
-   Either matched driver requests a new price in chat; only the other
-   driver can match (accept) or decline; sender can withdraw. Backend:
+/* ---------- r49/r50: in-chat price update / counter-offer ----------
+   r50 role rule (Noor): only the HELPER requests a new price in chat;
+   the requester matches/declines that card, or updates the price
+   directly (update_matched_price RPC) — requester never sends a
+   price request. Sender can withdraw. Backend:
    price_change_requests + RPCs (supabase-r49-price-change.sql),
    participant-only, one pending, race-checked. No client-only fallback:
    if the backend is missing the user sees a clear in-chat error. */
@@ -4312,6 +4314,8 @@ function priceCardHtml(pc,req,readOnly){
   return `<div class="chat-row"><div class="chat-price-card${pc.status==="pending"&&!ended?"":" done"}">
     <div class="pc-title">${esc(title)}</div><div class="pc-sub">${esc(sub)}</div>${actions}
     </div>${when?`<span class="chat-time" style="align-self:center">${esc(when)}</span>`:""}</div>`;}
+function iAmMatchedHelper(){return !!(user&&activeRequest&&activeRequest.helper_id===user.id);}
+function iAmMatchedRequester(){return !!(user&&activeRequest&&activeRequest.requester_id===user.id);}
 function syncChatPriceBar(){
   const el=$("#chat-price-now"),btn=$("#btn-price-request");if(!el||!btn)return;
   const cur=activeRequest?Number(activeRequest.offer_amount??0):0;
@@ -4319,10 +4323,16 @@ function syncChatPriceBar(){
   el.innerHTML="Agreed price "+money(cur)+"<span>"+
     (pend?(pend.requested_by===(user&&user.id)
       ?"Your "+money(pend.to_amount)+" request is waiting for an answer"
-      :priceName(pend)+" asked for "+money(pend.to_amount)+" — answer on the card above")
-      :"Change it only if both drivers agree, here in chat")+"</span>";
-  btn.disabled=!!(pend&&user&&pend.requested_by!==user.id);
-  btn.textContent=pend&&user&&pend.requested_by===user.id?"Send a different price":"Request new price";}
+      :priceName(pend)+" asked for "+money(pend.to_amount)+" — match or decline on the card above")
+      :iAmMatchedHelper()?"Ask for a different price here in chat"
+      :"You can update your price directly")+"</span>";
+  /* r50: helper requests; requester updates directly. Requester button
+     stays enabled even while a helper request is pending — a direct
+     update replaces that pending request (server expires it). */
+  btn.disabled=!!(iAmMatchedHelper()&&pend&&user&&pend.requested_by!==user.id);
+  btn.textContent=iAmMatchedHelper()
+    ?(pend&&user&&pend.requested_by===user.id?"Send a different price":"Request new price")
+    :"Update price";}
 function priceErr(msg){const e=$("#price-err");if(!e)return;
   e.textContent=msg||"";e.classList.toggle("hidden",!msg);}
 function closePricePanel(){const p=$("#price-panel");if(p)p.classList.add("hidden");priceErr("");}
@@ -4330,12 +4340,17 @@ function openPricePanel(){
   if(!activeRequest||activeRequest.status!=="accepted"){
     toast("Price can only change while you are matched, inside chat.","err");return;}
   const pend=pendingPrice();
-  if(pend&&user&&pend.requested_by!==user.id){
+  const helper=iAmMatchedHelper();
+  if(helper&&pend&&user&&pend.requested_by!==user.id){
     toast(priceName(pend)+" already asked for "+money(pend.to_amount)+". Match or decline that card first.","err");return;}
   const cur=Number(activeRequest.offer_amount??0);
+  $("#price-panel-title").textContent=helper?"Request a new price":"Update price";
+  $("#btn-price-send").textContent=helper?"Send request":"Update price";
   $("#price-panel-sub").textContent="Agreed now: "+money(cur)+
-    ". The other driver must match your request before the price changes."+
-    (pend?" Sending a new one replaces your waiting request.":"");
+    (helper?". The driver who asked for help must match your request before the price changes."
+      :". You asked for help, so this updates the price right away — no request needed. Your helper will see the new price.")+
+    (pend?(helper?" Sending a new one replaces your waiting request."
+      :" Updating replaces "+priceName(pend)+"'s waiting "+money(pend.to_amount)+" request."):"");
   const input=$("#price-amount");input.value=cur+10;
   const chips=[cur+5,cur+10,cur+20].filter((v,i,a)=>v>0&&v<=1000&&a.indexOf(v)===i);
   if(cur>10)chips.unshift(cur-5);
@@ -4355,9 +4370,28 @@ async function sendPriceRequest(){
   if(v===null||v<=0){priceErr("Enter a price between $1 and $1000.");return;}
   if(v===cur){priceErr("That is already the agreed price. Enter a different amount.");return;}
   priceSending=true;const btn=$("#btn-price-send"),label=btn.textContent;
-  btn.disabled=true;btn.textContent="Sending…";priceErr("");
+  btn.disabled=true;btn.textContent=iAmMatchedHelper()?"Sending…":"Updating…";priceErr("");
   const reqId=activeRequest.id,uid=user.id;
   try{
+    if(iAmMatchedRequester()){
+      /* r50: requester updates directly, never sends a price request. */
+      const {data,error}=await withTimeout(
+        sb.rpc("update_matched_price",{p_request:reqId,p_amount:v}),12000)
+        .then(r=>r,err=>({data:null,error:err}));
+      if(!user||user.id!==uid)return;
+      const row=Array.isArray(data)?data[0]:data;
+      if(error||!row){
+        priceErr("Could not update the price: "+
+          ((error&&error.message)||"no answer from the server")+". Price is still "+money(cur)+". Tap Update price to try again.");
+        return;}
+      priceRows.forEach((pc,id)=>{if(pc.status==="pending")
+        priceRows.set(id,{...pc,status:"expired"});});
+      if(activeRequest&&activeRequest.id===reqId)
+        activeRequest={...activeRequest,offer_amount:row.offer_amount??v};
+      closePricePanel();renderChat(true);syncChatPriceBar();renderLive();
+      if(openSheetId==="sheet-active")renderActive();
+      toast("Price updated to "+money(row.offer_amount??v)+".");
+      pollMessages();pollActive();return;}
     const {data,error}=await withTimeout(
       sb.rpc("request_price_change",{p_request:reqId,p_amount:v}),12000)
       .then(r=>r,err=>({data:null,error:err}));
