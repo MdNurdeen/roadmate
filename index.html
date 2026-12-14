@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V" crossorigin="anonymous">
-<link rel="stylesheet" href="app.css?v=s5.47">
+<link rel="stylesheet" href="app.css?v=s5.48">
 <script>
 /* theme before first paint: dark by default */
 (function(){try{var t=localStorage.getItem("rm2:theme")||"light";
@@ -498,6 +498,15 @@
   <input type="file" accept="image/*" capture="user" id="mate-file-selfie" hidden>
 </aside>
 
+<!-- helpers from before the ID check: asked to get verified when they go online -->
+<aside class="sheet" id="sh-verify" aria-label="Get verified">
+  <div class="grab"></div>
+  <div class="sheet-head"><h2 data-t="verifyAskTitle"></h2><button class="close" data-close aria-label="Close" data-ic="x"></button></div>
+  <p class="muted small" data-t="verifyAskSub"></p>
+  <button class="btn" id="btn-verify-now"><span data-t="verifyAskNow"></span></button>
+  <button class="btn ghost" id="btn-verify-later"><span data-t="verifyAskLater"></span></button>
+</aside>
+
 <!-- the car a Mate is driving today, asked when going available -->
 <aside class="sheet" id="sh-car" aria-label="Your car">
   <div class="grab"></div>
@@ -547,7 +556,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj" crossorigin="anonymous" defer></script>
-<script src="strings.js?v=s5.47" defer></script>
-<script src="app.js?v=s5.47" defer></script>
+<script src="strings.js?v=s5.48" defer></script>
+<script src="app.js?v=s5.48" defer></script>
 </body>
 </html>

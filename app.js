@@ -5,7 +5,7 @@
 "use strict";
 (function(){
 
-const APP_VERSION="2.0-s5.47";
+const APP_VERSION="2.0-s5.48";
 const TERMS_VERSION="v2-2026-12-13";
 const SB_URL="https://wyljntcvemegfogokwbi.supabase.co";
 const SB_KEY="sb_publishable_BCrY1y03auKd904Gxz9KdA_S2xg8pc4";
@@ -1153,7 +1153,7 @@ async function saveCar(){const make=$("#car-make").value.trim(),colour=$("#car-c
   const b=$("#btn-car-go");b.disabled=true;
   try{const {error}=await sb.rpc("save_my_vehicle",{p_make:make.slice(0,60),p_colour:colour.slice(0,30),p_plate:plate.slice(0,12)});if(error)throw error;
     lsSet("carAt:"+user.id,String(Date.now()));const then=carThen;carThen=null;
-    if(then){hideSheet();setAvailable(true,true);}else{closeToPrev();if(openSheet==="sh-mate")renderMate();}}
+    if(then){hideSheet();setAvailable(true,true,true);}else{closeToPrev();if(openSheet==="sh-mate")renderMate();}}
   catch(e){toast(authError(e),"err");}finally{b.disabled=false;}}
 
 /* ---------- available switch ---------- */
@@ -1199,7 +1199,10 @@ function renderAvail(){const card=$("#avail-card");const on=helperState.on;
   if(st&&!on)$("#avail-sub").textContent=stormLine();else if(st&&on)$("#avail-sub").textContent+=" · "+t("stormThanks");
   $("#avail-dur").classList.add("hidden");card.classList.remove("picking");
   $("#tile-helper").querySelector(".v").textContent=isHelper()?t("tileHelperOn"):t("tileHelperV");}
-async function setAvailable(on,carOk){if(on&&!carOk&&Date.now()-Number(lsGet("carAt:"+user.id,"0"))>8*3600e3){openCar(true);renderAvail();return;}
+async function setAvailable(on,carOk,skipVerify){
+  /* helpers from before the ID check: ask them to verify each time they go online (until they've sent it) */
+  if(on&&!skipVerify&&mate&&mate.status==="legacy"&&!mate.pending){showSheet("sh-verify");renderAvail();return;}
+  if(on&&!carOk&&Date.now()-Number(lsGet("carAt:"+user.id,"0"))>8*3600e3){openCar(true);renderAvail();return;}
   if(availBusy)return;availBusy=true;$("#avail-switch").disabled=true;
   try{
     if(on){
@@ -2241,7 +2244,7 @@ $("#scrim").onclick=()=>{if(openSheet==="sh-call"&&call){minimizeCall();return;}
   $("#call-pill").onclick=()=>{if(!call)return;setCallUi(call.state);showSheet("sh-call");};
   $("#offers-go-on").onclick=()=>{hideSheet();const sw=$("#avail-switch");if(sw&&!sw.checked){sw.checked=true;setAvailable(true);}};
   $("#mi-helper").onclick=()=>openMate();
-  $("#tile-helper").onclick=()=>openMate();$("#mate-back").onclick=mateBack;$("#mate-file").onchange=e=>pickMateDoc(e.target);$("#mate-file-selfie").onchange=e=>pickMateDoc(e.target);$("#btn-car-go").onclick=saveCar;
+  $("#tile-helper").onclick=()=>openMate();$("#mate-back").onclick=mateBack;$("#mate-file").onchange=e=>pickMateDoc(e.target);$("#mate-file-selfie").onchange=e=>pickMateDoc(e.target);$("#btn-car-go").onclick=saveCar;$("#btn-verify-now").onclick=()=>{hideSheet();openMate();mateWelcome=false;mateStep=mateSel.types.length?2:1;renderMate();};$("#btn-verify-later").onclick=()=>{hideSheet();setAvailable(true,false,true);};
   $("#mi-install").onclick=openInstall;
   $("#btn-install-now").onclick=async()=>{if(!installEvt)return;installEvt.prompt();installEvt=null;hideSheet();};
   $("#btn-signout").onclick=signOut;
