@@ -5,7 +5,7 @@
 "use strict";
 (function(){
 
-const APP_VERSION="2.0-s5.44";
+const APP_VERSION="2.0-s5.45";
 const TERMS_VERSION="v2-2026-12-13";
 const SB_URL="https://wyljntcvemegfogokwbi.supabase.co";
 const SB_KEY="sb_publishable_BCrY1y03auKd904Gxz9KdA_S2xg8pc4";
@@ -122,7 +122,10 @@ let toastTimer=null;
 function toast(msg,kind){const el=$("#toast");el.textContent=msg;el.classList.toggle("err",kind==="err");
   el.classList.add("on");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("on"),3800);}
 let openSheet=null,pageFrom={},goingBack=false;
-function showSheet(id){if(!goingBack&&openSheet!==id){const cur=openSheet&&$("#"+openSheet);pageFrom[id]=cur&&cur.classList.contains("page")?openSheet:null;}
+function showSheet(id){if(!goingBack&&openSheet!==id){const cur=openSheet&&$("#"+openSheet);
+    if(!cur)pageFrom[id]=null;                                  /* opened from the map */
+    else if(cur.classList.contains("page"))pageFrom[id]=openSheet;  /* opened from a page */
+    else if(!(id in pageFrom))pageFrom[id]=pageFrom[openSheet]||null;} /* from a small card (like a confirm): keep where it was opened from */
   if(openSheet&&openSheet!==id)hideSheet(true);
   openSheet=id;$("#scrim").classList.add("on");$("#"+id).classList.add("on");renderCallPill();syncChrome();}
 function hideSheet(keepScrim){if(!openSheet)return;if(openSheet==="sh-incoming"){clearReqArea();stopAlert();document.body.classList.remove("inc-open");if(view!=="offer")clearLink();}$("#"+openSheet).classList.remove("on");openSheet=null;
@@ -524,7 +527,7 @@ async function sendHelp(){const msg=$("#help-msg").value.trim();
   if(msg.length<2){toast(t("helpWriteMore"),"err");$("#help-msg").focus();return;}
   const b=$("#help-send");b.disabled=true;
   try{const {data,error}=await sb.rpc("support_send",{p_topic:helpTopic,p_body:msg,p_request:$("#help-job").value||null,p_ticket:null});if(error)throw error;
-    $("#help-msg").value="";$("#help-job").value="";helpTopic=null;toast(t("helpSent"));await loadHelp(false);
+    $("#help-msg").value="";$("#help-job").value="";helpTopic=null;await loadHelp(false);
     const id=Array.isArray(data)?data[0]:data;if(id)openThread(id);else showSheet("sh-help");}
   catch(e){toast(authError(e),"err");}finally{b.disabled=false;}}
 
@@ -695,7 +698,7 @@ async function sendRequest(){if(sendBusy||!selType)return;if(isPaused()){toast(t
       sb.rpc("set_request_photo",{p_request:data.id,p_data:ph}).then(({error})=>{if(error)toast(t("photoFail"),"err");else photoCache[data.id]=ph;});}
     /* you can't be an available helper while you're the one waiting for help */
     const wasHelping=helperState.on;if(wasHelping)await stopAvailable(false);
-    toast(wasHelping?t("requestSentHelpOff"):t("requestSent"));startActive();historyCount=(historyCount||0)+1;
+    if(wasHelping)toast(t("requestSentHelpOff"));startActive();historyCount=(historyCount||0)+1;
   }catch(e){toast(t("sendFailed"),"err");console.warn(e);}
   finally{sendBusy=false;btn.disabled=false;btn.innerHTML=`<span>${esc(t("sendRequest"))}</span>`;}}
 
@@ -817,7 +820,7 @@ async function confirmCancel(){const btn=$("#btn-cancel-confirm");
   try{const {data,error}=await sb.rpc("cancel_help_request",{p_id:active.id,p_reason:cancelReason||"Other",p_note:$("#cancel-note").value.trim()||null});
     const row=Array.isArray(data)?data[0]:data;
     if(error||!row||row.status!=="cancelled")throw error||new Error("not cancelled");
-    hideSheet();toast(t("cancelled"));stopActive();
+    hideSheet();stopActive();
   }catch(e){toast(t("cancelFailed"),"err");}
   finally{btn.disabled=false;}}
 async function markDone(skipAsk){if(!active)return;
@@ -826,7 +829,7 @@ async function markDone(skipAsk){if(!active)return;
     if(row.status==="resolved")finishActive();else{active={...active,...row};renderActive();}}
   catch(e){toast(t("tryAgain"),"err");}}
 function finishActive(byOther){if(!active)return;const id=active.id,other=active.helper_id,person=helperProfile;
-  if(byOther&&!active.done_by_requester_at){alertTone();toast(t("doneByOther",{name:(person&&person.first_name)||t("yourHelper")}));}else toast(t("resolved"));stopActive();if(other)setTimeout(()=>openRating(id,other,person,"requester"),400);}
+  if(byOther&&!active.done_by_requester_at){alertTone();toast(t("doneByOther",{name:(person&&person.first_name)||t("yourHelper")}));}stopActive();if(other)setTimeout(()=>openRating(id,other,person,"requester"),400);}
 
 /* ---------- history ---------- */
 let histRows=[];const RATE_EDIT_MS=3*24*3600e3;   /* a rating can be changed for 3 days after the help (supabase-v3-ratings.sql) */
@@ -920,6 +923,8 @@ async function openMyProfile(){showSheet("sh-myprofile");const p=profile||{};
 /* back returns to the page you came from; a page opened from the map goes back to the map */
 function goBackTo(id){let from=pageFrom[openSheet];if(from&&(from===openSheet||pageFrom[from]===openSheet))from=null;if(from===null){hideSheet();return;}if(from)id=from;
   goingBack=true;try{goTo(id);}finally{goingBack=false;}}
+/* close a form and land back on the page it was opened from (or the map) */
+function closeToPrev(){const f=pageFrom[openSheet];if(!f){hideSheet();return;}goingBack=true;try{goTo(f);}finally{goingBack=false;}}
 function goTo(id){if(id==="sh-history")openHistory();else if(id==="sh-menu")openMenu();else if(id==="sh-myprofile")openMyProfile();
   else if(id==="sh-help")openHelp();else showSheet(id);}
 /* swipe in from the left edge of a page to go back */
@@ -996,7 +1001,7 @@ async function saveHelper(){
     if(up.error)throw up.error;
     await loadProfile();
     lsSet("helper:"+user.id,"1");lsSet("gear:"+user.id,JSON.stringify(gear));lsSet("types:"+user.id,JSON.stringify(types));lsSet("free:"+user.id,free?"1":"0");
-    toast(local?t("helperSavedLocal"):t("helperSaved"));go("home");
+    if(local)toast(t("helperSavedLocal"));go("home");
   }catch(e){setStatus("#hp-status",authError(e),"err");}
   finally{btn.disabled=false;}}
 
@@ -1028,8 +1033,8 @@ async function setNotify(on){const sw=$("#notify-switch");sw.disabled=true;
   try{lsSet("notify:"+user.id,on?"1":"0");
     if(on){if(!helperState.on){if(!myPos){toast(t("needLocForAvail"),"err");startLocation();lsSet("notify:"+user.id,"0");return;}
         const ok=await startNotifyShift(true);if(!ok){lsSet("notify:"+user.id,"0");toast(t("notifyFailed"),"err");return;}notifyRenewAt=Date.now();}
-      toast(t("notifyStarted"));}
-    else{if(!helperState.on)await stopNotifyShift();toast(t("notifyStopped"));}}
+      }
+    else{if(!helperState.on)await stopNotifyShift();}}
   finally{sw.disabled=false;renderAvail();}}
 function renderAvail(){const card=$("#avail-card");const on=helperState.on;
   const nOn=notifyOn();$("#notify-row").classList.toggle("hidden",on);$("#notify-switch").checked=nOn;
@@ -1053,9 +1058,9 @@ async function setAvailable(on){if(availBusy)return;availBusy=true;$("#avail-swi
       if(error)throw error;const row=Array.isArray(data)?data[0]:data;
       helperState={on:true,until:row&&row.expires_at||new Date(Date.now()+hours*3600e3).toISOString(),forever};
       lsSet("forever:"+user.id,forever?"1":"0");lsSet("availOn:"+user.id,"1");
-      await pushPresence(true);startHelperLoops();toast(t("availStarted"));
+      await pushPresence(true);startHelperLoops();
       ensurePush().catch(()=>toast(t("pushFailed")));
-    }else{await stopAvailable(false);toast(t("availStopped"));}
+    }else{await stopAvailable(false);}
   }catch(e){toast(authError(e),"err");}
   finally{availBusy=false;$("#avail-switch").disabled=false;renderAvail();renderHome();}}
 async function stopAvailable(ended,signingOut){helperState={on:false,until:null,forever:false};stopHelperLoops();
@@ -1325,7 +1330,7 @@ async function sendCounter(){const r=selReq;const amt=Math.max(1,Math.min(1000,N
   const btn=$("#btn-ct-send");btn.disabled=true;
   try{const {data,error}=await sb.rpc("send_counter_offer",{p_request:r.id,p_amount:amt});
     if(error){if(isMissingFn(error)){sqlV2=false;hideSheet();toast(t("counterUnavailable"),"err");renderOffer();return;}throw error;}
-    counterRow=Array.isArray(data)?data[0]:data;hideSheet();toast(t("counterSent",{name:(r._person&&r._person.first_name)||""}));
+    counterRow=Array.isArray(data)?data[0]:data;hideSheet();
     startCounterPoll();renderOffer();
   }catch(e){toast(authError(e),"err");}finally{btn.disabled=false;}}
 /* the requester agreed to my price but I no longer want it: tell them (they stay open to other helpers) */
@@ -1429,7 +1434,7 @@ async function markArrivedHelper(){if(!job)return;
   try{const {data,error}=await sb.rpc("mark_arrived",{p_request:job.id});
     if(error){if(isMissingFn(error)){localArrived[job.id]=new Date().toISOString();job={...job,arrived_at:localArrived[job.id]};}else throw error;}
     else{const row=Array.isArray(data)?data[0]:data;if(row)job=row;}
-    toast(t("arrivedSent",{name:jobPerson.first_name}));renderJob();}
+    renderJob();}
   catch(e){toast(authError(e),"err");}}
 async function markJobDone(skipAsk){if(!job)return;
   if(!skipAsk&&!(await ask(t("doneTitle"),t("doneText"),t("doneYes"),t("notYet"))))return;
@@ -1619,7 +1624,7 @@ async function sendPriceReq(){if(!match)return;const v=Math.round(Number($("#pc-
   try{
     if(match.role==="requester"&&v<matchPrice()){
       /* lower: the helper has to accept it first */
-      if(await sendChat(t("cpReqMsg",{from:money(matchPrice()),to:money(v)}))){closePriceEdit();toast(t("cpSent",{name:match.name}));renderChat(true);}
+      if(await sendChat(t("cpReqMsg",{from:money(matchPrice()),to:money(v)}))){closePriceEdit();renderChat(true);}
       return;}
     if(match.role==="requester"){
       /* higher: the person who asked for help raises it directly (r50); the helper is told in chat */
@@ -1666,7 +1671,7 @@ function chatPhoto(id){const k="m:"+id;if(k in photoCache)return photoCache[k];p
   sb.rpc("get_chat_photo",{p_message:id}).then(({data})=>{if(data&&/^data:image\//.test(data)){photoCache[k]=data;renderChat(false);}}).catch(()=>{});
   return null;}
 async function sendChatPhoto(){const inp=$("#chat-photo-file"),f=inp.files&&inp.files[0];inp.value="";if(!f||!match)return;
-  const id=match.id,b=$("#chat-photo");b.disabled=true;toast(t("chatPhotoSending"));
+  const id=match.id,b=$("#chat-photo");b.disabled=true;
   try{const ph=await shrinkPhoto(f);const {data,error}=await sb.rpc("send_chat_photo",{p_request:id,p_data:ph});
     if(error)throw error;const row=Array.isArray(data)?data[0]:data;
     if(row){photoCache["m:"+row.id]=ph;if(match&&match.id===id&&!chatMsgs.find(x=>x.id===row.id)){chatMsgs.push(row);renderChat(true);}}}
@@ -1838,14 +1843,14 @@ async function shareTrip(toTrusted){const url=await tripLink();if(!url){toast(t(
   if(toTrusted){const tc=trusted();if(tc){location.href="sms:"+encodeURIComponent(tc.phone)+(/iPhone|iPad/.test(navigator.userAgent)?"&":"?")+"body="+encodeURIComponent(text);return;}}
   if(navigator.share){try{await navigator.share({title:"RoadMate",text});return;}catch(e){if(e&&e.name==="AbortError")return;}}
   try{await navigator.clipboard.writeText(text);toast(t("tripCopied"));}catch(e){toast(url);}}
-function openTrusted(){const tc=trusted()||{};hideSheet(true);
+function openTrusted(){const tc=trusted()||{};
   $("#tc-name").value=tc.name||"";$("#tc-phone").value=tc.phone||"";
   $("#tc-name").placeholder=t("trustedName");$("#tc-phone").placeholder=t("trustedPhone");
   $("#btn-tc-clear").classList.toggle("hidden",!tc.name);showSheet("sh-trusted");}
 function saveTrusted(){const name=$("#tc-name").value.trim().slice(0,40),phone=$("#tc-phone").value.replace(/[^\d+]/g,"").slice(0,16);
   if(!name||phone.replace(/\D/g,"").length<7){toast(t("trustedPhone"),"err");return;}
-  lsSet("trusted:"+user.id,JSON.stringify({name,phone}));hideSheet();toast(t("trustedSaved"));renderMenuExtras();}
-function clearTrusted(){try{localStorage.removeItem("rm2:trusted:"+user.id);}catch(e){}hideSheet();toast(t("trustedCleared"));renderMenuExtras();}
+  lsSet("trusted:"+user.id,JSON.stringify({name,phone}));renderMenuExtras();closeToPrev();}
+function clearTrusted(){try{localStorage.removeItem("rm2:trusted:"+user.id);}catch(e){}renderMenuExtras();closeToPrev();}
 
 /* ---------- reports + blocks ---------- */
 let rpTarget=null,rpReason=null;
@@ -1868,7 +1873,7 @@ async function blockMatch(){if(!match)return;const m=match;hideSheet();
   try{if(m.role==="helper"){await sb.rpc("helper_cancel_request",{p_id:m.id,p_reason:"Felt unsafe",p_note:"Blocked"});endJob(null);}
     else{await sb.rpc("cancel_help_request",{p_id:m.id,p_reason:"Other",p_note:"Blocked"});stopActive();}}catch(e){}
   toast(t("blocked",{name:m.name}));}
-async function openBlocks(){hideSheet(true);showSheet("sh-blocks");const el=$("#blocks-list");el.innerHTML=`<div class="menu-item"><span class="spin"></span></div>`;
+async function openBlocks(){showSheet("sh-blocks");const el=$("#blocks-list");el.innerHTML=`<div class="menu-item"><span class="spin"></span></div>`;
   try{const {data,error}=await sb.rpc("list_my_blocks");if(error)throw error;const rows=data||[];
     el.innerHTML=rows.length?rows.map(r=>`<div class="menu-item"><div class="avatar sm">${avatarHtml(r)}</div><span class="t">${esc(r.first_name||"")}</span>
       <button class="btn ghost slim" data-unb="${esc(r.driver_id)}" data-n="${esc(r.first_name||"")}">${esc(t("unblock"))}</button></div>`).join("")
@@ -1935,12 +1940,12 @@ async function sendRating(){if(!rateFor||!rateStars)return;const good=rateStars>
     if(doReport){openReport(who,whoName,id);return true;}return false;};
   if(rateFor.edit){try{const {error}=await sb.rpc("change_rating",{p_request:id,p_stars:rateStars,p_compliments:good?picked:[],p_reason:good?null:picked[0],p_note:$("#rt-note").value.trim()||null});
       if(error){toast(isMissingFn(error)?t("rateChangeOff"):(error.message||t("tryAgain")),"err");return;}
-      rateFor=null;hideSheet();toast(t("rateChanged"));if(!(await after())&&back)openHistDetail(id);}
+      rateFor=null;hideSheet();if(!(await after())&&back)openHistDetail(id);}
     catch(e){toast(authError(e),"err");}finally{btn.disabled=false;}return;}
   try{const r1=await sb.rpc("submit_rating",{p_request:id,p_stars:rateStars});
     const r2=await sb.rpc("save_rating_details",{p_request:id,p_stars:rateStars,p_compliments:good?picked:[],p_reason:good?null:picked[0],p_note:$("#rt-note").value.trim()||null});
     if(r1.error&&(r2.error||!r2.data))throw r1.error;
-    lsSet("rated:"+id,"1");rateFor=null;hideSheet();toast(t("rateThanks"));if(!(await after())&&back)openHistDetail(id);}
+    lsSet("rated:"+id,"1");rateFor=null;hideSheet();if(!(await after())&&back)openHistDetail(id);}
   catch(e){toast(authError(e),"err");}finally{btn.disabled=false;}}
 function skipRating(){if(rateFor&&rateFor.fromHistory){const id=rateFor.id;rateFor=null;hideSheet();openHistDetail(id);return;}if(rateFor){lsSet("rated:"+rateFor.id,"1");sb.rpc("dismiss_rating",{p_request:rateFor.id}).then(()=>{},()=>{});}rateFor=null;hideSheet();}
 async function checkPendingRating(){if(active||job)return;
@@ -1969,7 +1974,7 @@ function badgesHtml(rep,p){let list=rep&&Array.isArray(rep.badges)?rep.badges:[]
 async function decorateCard(sel,uid,person){const rep=await reputation(uid);const el=$(sel);if(!el)return;
   const line=el.querySelector("[data-rep]");if(line)line.innerHTML=repLine(person,rep);
   const b=el.querySelector("[data-badges]");if(b)b.innerHTML=badgesHtml(rep,person);}
-async function openMe(){hideSheet(true);showSheet("sh-me");
+async function openMe(){showSheet("sh-me");
   $("#me-avatar").innerHTML=avatarHtml(profile);$("#me-name").textContent=profile.first_name||"";$("#me-sub").textContent="";
   const body=$("#me-body");body.innerHTML=`<div class="menu-item"><span class="spin"></span></div>`;
   const rep=await reputation(user.id);repCache.delete(user.id);
@@ -2075,7 +2080,7 @@ $("#scrim").onclick=()=>{if(openSheet==="sh-call"&&call){minimizeCall();return;}
   $("#mi-profile").onclick=()=>{$("#name-input").value=(profile&&profile.first_name)||"";showSheet("sh-name");};
   $("#btn-name-save").onclick=async()=>{const n=$("#name-input").value.trim().split(/\s+/)[0];if(!n){toast(t("needName"),"err");return;}
     const {error}=await sb.from("profiles").update({first_name:n.slice(0,40)}).eq("id",user.id);
-    if(error){toast(t("tryAgain"),"err");return;}profile={...profile,first_name:n.slice(0,40)};renderUser();hideSheet();toast(t("saved"));};
+    if(error){toast(t("tryAgain"),"err");return;}profile={...profile,first_name:n.slice(0,40)};renderUser();closeToPrev();};
   $("#mi-history").onclick=openHistory;
   $("#tile-history").onclick=openHistory;
   $("#mm-history").onclick=openHistory;
@@ -2109,7 +2114,7 @@ $("#scrim").onclick=()=>{if(openSheet==="sh-call"&&call){minimizeCall();return;}
   $("#inc-later").onclick=()=>{const prev=incReq;if(prev)skippedReqs.add(prev.id);
     incQueue=incQueue.filter(q=>!prev||q.id!==prev.id);
     if(incQueue.length){incReq=null;showNextIncoming(true);renderReqs();return;}
-    hideSheet();incReq=null;renderReqs();toast(t("incSkipped"));};
+    hideSheet();incReq=null;renderReqs();};
   $("#inc-next").onclick=()=>showNextIncoming(true);
   $("#inc-view").onclick=()=>{const id=incReq&&incReq.id;incQueue=[];hideSheet();incReq=null;if(id)openOffer(id);};
   $("#inc-counter").onclick=async()=>{const id=incReq&&incReq.id;incQueue=[];hideSheet();incReq=null;if(!id)return;
