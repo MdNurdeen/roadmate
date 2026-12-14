@@ -761,7 +761,6 @@ html:not(.light) .pill.badge-winter_hero{background:rgba(80,190,230,.15);color:#
 .tl-chip:active{transform:scale(.97)}
 
 /* search a different place */
-#sum-loc .link{margin-left:auto;flex:none;color:var(--amber-text);font-size:13px;font-weight:600}
 .loc-search{position:relative}
 .loc-search>.ic{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--text-3);pointer-events:none}
 .loc-search>.ic svg{width:100%;height:100%}
@@ -773,3 +772,20 @@ html:not(.light) .pill.badge-winter_hero{background:rgba(80,190,230,.15);color:#
 .loc-hit b{display:block;font-size:14.5px;font-weight:550}
 .loc-hit span span{display:block;font-size:12.5px;color:var(--text-2)}
 .loc-msg{padding:12px;font-size:13.5px;color:var(--text-2)}
+
+/* location field */
+.loc-field .loc-search>.ic{color:var(--amber-text)}
+.loc-field .input{padding-right:42px;text-overflow:ellipsis}
+.loc-clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:32px;height:32px;padding:7px;border-radius:9px;color:var(--text-3)}
+.loc-clear svg{width:100%;height:100%}
+.loc-hit.mine b{color:var(--amber-text)}
+/* photos in chat */
+.chat-cam{flex:none;width:42px;height:42px;padding:10px;border-radius:12px;color:var(--text-2)}
+.chat-cam svg{width:100%;height:100%}
+.msg.photo{padding:4px;max-width:70%}
+.msg.photo button{display:block;padding:0;border-radius:12px;overflow:hidden}
+.msg.photo img{display:block;width:100%;max-width:240px;max-height:300px;object-fit:cover}
+.msg.photo time{padding:2px 8px 2px}
+.msg.photo .ph-wait{display:grid;place-items:center;width:180px;height:130px;border-radius:12px;background:var(--card-3);color:var(--text-3)}
+.msg.photo .ph-wait svg{width:28px;height:28px}
+.chat-form .chat-cam{background:var(--card-2);color:var(--text-2);box-shadow:inset 0 0 0 1px var(--line)}

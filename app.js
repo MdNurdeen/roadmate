@@ -288,7 +288,7 @@ function ensureMap(){if(map||!window.maplibregl)return;
   map.on("style.load",()=>{mapReady=true;restyleMap();});
   setTimeout(()=>{if(!mapReady&&!fellBack){fellBack=true;useFallbackMap();}},9000);
   map.on("dragstart",()=>{if(isPhone()&&sheet.state==="full"&&["home","active","job"].includes(view))setSheet("peek",false);});
-  map.on("click",e=>{if(view==="details"){pinPos=[e.lngLat.lng,e.lngLat.lat];pinMoved=true;pinLabel=null;drawPin(false);renderLocText();}});}
+  map.on("click",e=>{if(view==="details"){pinPos=[e.lngLat.lng,e.lngLat.lat];pinMoved=true;pinLabel=null;pinAddr=null;drawPin(false);renderLocText();}});}
 function useFallbackMap(){mapFallback=true;$("#map").classList.add("map-fallback");try{map.setStyle(rasterStyle());}catch(e){}}
 function setMapStyle(){if(!map||mapFallback)return;map.setStyle(OFM+(isLight()?"positron":"dark"));}
 function setPaint(id,prop,val){try{if(map.getLayer(id))map.setPaintProperty(id,prop,val);}catch(e){}}
@@ -338,7 +338,7 @@ function drawPin(center){if(!map)return;const pos=pinPos||(active&&validLL(activ
   const drag=view==="details";
   if(markers.pin&&markers.pin.isDraggable()!==drag){markers.pin.remove();markers.pin=null;}
   if(!markers.pin){markers.pin=marker("mk-pin",PIN_SVG,pos,{anchor:"bottom",draggable:drag});
-    if(drag)markers.pin.on("dragend",()=>{const ll=markers.pin.getLngLat();pinPos=[ll.lng,ll.lat];pinMoved=true;pinLabel=null;renderLocText();});}
+    if(drag)markers.pin.on("dragend",()=>{const ll=markers.pin.getLngLat();pinPos=[ll.lng,ll.lat];pinMoved=true;pinLabel=null;pinAddr=null;renderLocText();});}
   else markers.pin.setLngLat(pos);
   if(center)flyTo(pos,16);}
 function clearPin(){if(markers.pin){markers.pin.remove();markers.pin=null;}}
@@ -493,12 +493,20 @@ function renderDetails(){if(!selType){go("type");return;}
   $("#sum-type").innerHTML=`<span class="ic">${IC[selType.ic]}</span><span class="t"><b>${esc(selType.db)}</b><span>${esc(selType.price!=null?t("suggested",{p:"$"+selType.price})+(selType.extra?" "+t(selType.extra):""):t("otherNeedsNote"))}</span></span>`;
   $("#car").placeholder=t("carPh");$("#note").placeholder=t("notePh");$("#loc-q").placeholder=t("locSearchPh");
   if(!$("#car").value)$("#car").value=lsGet("car:"+user.id,"");
-  pinMoved=false;pinLabel=null;$("#loc-q").value="";$("#loc-res").classList.add("hidden");pinPos=myPos?[...myPos]:null;drawPin(true);renderLocText();renderPrice();}
-function renderLocText(){const el=$("#loc-txt");
-  $("#loc-title").textContent=pinLabel?t("locPicked"):pinMoved?t("locPinned"):t("yourLocation");
-  $("#loc-mine").classList.toggle("hidden",!pinMoved||!myPos);
-  if(!pinPos){el.textContent=geoDenied?t("noLocation"):t("locating");return;}
-  el.textContent=pinLabel?pinLabel:pinMoved?t("dragPin"):(myAcc?`±${Math.round(myAcc)} m · `:"")+t("dragPin");}
+  pinMoved=false;pinLabel=null;closeLocMenu();pinPos=myPos?[...myPos]:null;drawPin(true);renderLocText();renderPrice();}
+function locShown(){if(pinLabel)return pinLabel;if(!pinPos)return "";
+  if(pinMoved)return pinAddr||t("locPinned");return pinAddr?t("currentLoc")+" · "+pinAddr:t("currentLoc");}
+function renderLocText(){const q=$("#loc-q"),el=$("#loc-txt");
+  if(document.activeElement!==q){q.value=locShown();q.placeholder=!pinPos?(geoDenied?t("noLocation"):t("locating")):t("locSearchPh");}
+  el.textContent=(pinPos&&!pinMoved&&myAcc?`±${Math.round(myAcc)} m · `:"")+t("locHint");
+  /* look up the street address for the pin (not for a place picked from the list) */
+  if(pinPos&&!pinLabel&&(!revAt||distKm(revAt,pinPos)>0.03))reverseLookup([...pinPos]);}
+let pinAddr=null,revAt=null,revTimer=null;
+function reverseLookup(pos){revAt=pos;clearTimeout(revTimer);revTimer=setTimeout(async()=>{
+  try{const r=await withTimeout(fetch(`https://photon.komoot.io/reverse?lat=${pos[1]}&lon=${pos[0]}&limit=1&lang=en`),8000);
+    const j=await r.json();const f=(j.features||[])[0];if(revAt!==pos)return;
+    if(f){const l=placeLabel(f);pinAddr=[l.main,l.sub.split(", ").pop()].filter(Boolean).join(", ")||null;}else pinAddr=null;
+    if(view==="details")renderLocText();}catch(e){}},500);}
 /* ---------- search a different place ---------- */
 let pinLabel=null,locTimer=null,locSeq=0,locHits=[];
 function placeLabel(p){const pr=p.properties||{};
@@ -507,7 +515,7 @@ function placeLabel(p){const pr=p.properties||{};
   const rest=[pr.name&&pr.name!==pr.street&&street?street:"",pr.district||pr.locality||"",pr.city||pr.county||""].filter(Boolean);
   return {main:main||rest.shift()||"",sub:[...new Set(rest)].filter(x=>x!==main).join(", ")};}
 async function searchPlaces(q){const seq=++locSeq;const box=$("#loc-res");
-  box.innerHTML=`<div class="loc-msg">${esc(t("locSearching"))}</div>`;box.classList.remove("hidden");
+  box.innerHTML=mineHit()+`<div class="loc-msg">${esc(t("locSearching"))}</div>`;openLocMenu();
   const near=myPos||HALIFAX,a=LAUNCH_AREA;
   const url=`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${near[1]}&lon=${near[0]}&limit=7&lang=en`+
     (lsGet("anywhere")==="1"?"":`&bbox=${a.minLng},${a.minLat},${a.maxLng},${a.maxLat}`);
@@ -515,15 +523,19 @@ async function searchPlaces(q){const seq=++locSeq;const box=$("#loc-res");
     const seen=new Set();
     locHits=(j.features||[]).filter(f=>{if(!f.geometry||!Array.isArray(f.geometry.coordinates))return false;
       const l=placeLabel(f),k=(l.main+"|"+l.sub).toLowerCase();if(!l.main||seen.has(k))return false;seen.add(k);return true;}).slice(0,6);
-    box.innerHTML=locHits.length?locHits.map((f,i)=>{const l=placeLabel(f);
+    box.innerHTML=mineHit()+(locHits.length?locHits.map((f,i)=>{const l=placeLabel(f);
       return `<button class="loc-hit" type="button" role="option" data-i="${i}">${IC.pin}<span><b>${esc(l.main)}</b>${l.sub?`<span>${esc(l.sub)}</span>`:""}</span></button>`;}).join("")
-      :`<div class="loc-msg">${esc(t("locNone"))}</div>`;}
-  catch(e){if(seq===locSeq)box.innerHTML=`<div class="loc-msg">${esc(t("locFailed"))}</div>`;}}
+      :`<div class="loc-msg">${esc(t("locNone"))}</div>`);}
+  catch(e){if(seq===locSeq)box.innerHTML=mineHit()+`<div class="loc-msg">${esc(t("locFailed"))}</div>`;}}
+function mineHit(){return myPos||!geoDenied?`<button class="loc-hit mine" type="button" role="option" data-mine="1">${IC.locate||IC.pin}<span><b>${esc(t("useMyLocation"))}</b>${pinMoved||pinLabel?"":`<span>${esc(t("currentLoc"))}${pinAddr?" · "+esc(pinAddr):""}</span>`}</span></button>`:"";}
+function openLocMenu(){$("#loc-res").classList.remove("hidden");$("#loc-q").setAttribute("aria-expanded","true");}
+function closeLocMenu(){locSeq++;$("#loc-res").classList.add("hidden");$("#loc-q").setAttribute("aria-expanded","false");}
 function pickPlace(i){const f=locHits[i];if(!f)return;const [lng,lat]=f.geometry.coordinates;
   if(!inLaunchArea([lng,lat])){toast(t("locOutside"),"err");return;}
   const l=placeLabel(f);pinPos=[lng,lat];pinMoved=true;pinLabel=[l.main,l.sub].filter(Boolean).join(", ");
-  $("#loc-q").value="";$("#loc-res").classList.add("hidden");$("#loc-q").blur();drawPin(true);renderLocText();}
-function useMyLocation(){if(!myPos)return;pinPos=[...myPos];pinMoved=false;pinLabel=null;drawPin(true);renderLocText();}
+  closeLocMenu();$("#loc-q").blur();drawPin(true);renderLocText();}
+function useMyLocation(){closeLocMenu();$("#loc-q").blur();if(!myPos){startLocation();renderLocText();return;}
+  pinPos=[...myPos];pinMoved=false;pinLabel=null;drawPin(true);renderLocText();}
 function renderPrice(){$("#amount-wrap").classList.toggle("hidden",priceFree);$("#amount-free").classList.toggle("hidden",!priceFree);
   $("#price-free").checked=priceFree;$("#price").value=String(priceVal);
   $("#price-minus").disabled=priceFree||priceVal<=5;$("#price-plus").disabled=priceFree||priceVal>=500;
@@ -1496,9 +1508,21 @@ function renderChat(scroll){if(openSheet!=="sh-chat")return;const el=$("#chat-li
       const cp=cps.find(c=>c.id===m.id);if(cp)return cpCardHtml(cp);const mine=m.sender_id===user.id,auto=/^Heads up from RoadMate/.test(m.body||"");
       const tick=mine&&!auto?`<i class="tick${m.read_at?" read":""}" aria-label="${esc(m.read_at?t("msgRead"):t("msgSent"))}">${m.read_at?"✓✓":"✓"}</i>`:"";
       const rcpt=i===lastMine?`<div class="rcpt">${esc(m.read_at?t("readAt",{t:tm(m.read_at)}):t("msgSent"))}</div>`:"";
+      if(m.is_photo){const ph=chatPhoto(m.id);
+        return `<div class="msg photo${mine?" me":""}">${ph?`<button type="button" data-photo="m:${esc(m.id)}" aria-label="${esc(t("photoTap"))}"><img src="${esc(ph)}" alt="${esc(t("chatPhotoMsg"))}"></button>`:`<span class="ph-wait">${IC.camera}</span>`}<time>${esc(tm(m.created_at))}${tick}</time></div>${rcpt}`;}
       return `<div class="msg${mine?" me":""}${auto?" auto":""}"><span>${esc(m.body)}</span><time>${esc(tm(m.created_at))}${tick}</time></div>${rcpt}`;}).join("")
     :`<p class="small muted chat-empty">${esc(t("chatEmpty"))}</p>`;
   if(scroll||atEnd)el.scrollTop=el.scrollHeight;}
+function chatPhoto(id){const k="m:"+id;if(k in photoCache)return photoCache[k];photoCache[k]=null;
+  sb.rpc("get_chat_photo",{p_message:id}).then(({data})=>{if(data&&/^data:image\//.test(data)){photoCache[k]=data;renderChat(false);}}).catch(()=>{});
+  return null;}
+async function sendChatPhoto(){const inp=$("#chat-photo-file"),f=inp.files&&inp.files[0];inp.value="";if(!f||!match)return;
+  const id=match.id,b=$("#chat-photo");b.disabled=true;toast(t("chatPhotoSending"));
+  try{const ph=await shrinkPhoto(f);const {data,error}=await sb.rpc("send_chat_photo",{p_request:id,p_data:ph});
+    if(error)throw error;const row=Array.isArray(data)?data[0]:data;
+    if(row){photoCache["m:"+row.id]=ph;if(match&&match.id===id&&!chatMsgs.find(x=>x.id===row.id)){chatMsgs.push(row);renderChat(true);}}}
+  catch(e){toast(/block/i.test((e&&e.message)||"")?t("chatBlocked"):t("chatPhotoFailed"),"err");}
+  finally{b.disabled=false;}}
 async function sendChat(text){text=String(text||"").trim().slice(0,500);if(!text||!match)return false;
   const id=match.id;
   const {data,error}=await sb.from("messages").insert({request_id:id,sender_id:user.id,body:text}).select().single();
@@ -1938,12 +1962,18 @@ function wire(){
   $("#price").addEventListener("blur",()=>{if(priceVal<1){priceFree=true;priceVal=selType&&selType.price||20;}renderPrice();});
   $("#price-free").onchange=e=>{priceFree=e.target.checked;renderPrice();};
   $("#btn-send").onclick=sendRequest;
-$("#loc-q").addEventListener("input",()=>{clearTimeout(locTimer);const q=$("#loc-q").value.trim();
-  if(q.length<3){locSeq++;$("#loc-res").classList.add("hidden");return;}locTimer=setTimeout(()=>searchPlaces(q),450);});
-$("#loc-q").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if(locHits.length&&!$("#loc-res").classList.contains("hidden"))pickPlace(0);}
-  else if(e.key==="Escape")$("#loc-res").classList.add("hidden");});
-$("#loc-res").addEventListener("click",e=>{const b=e.target.closest(".loc-hit");if(b)pickPlace(+b.dataset.i);});
-$("#loc-mine").onclick=useMyLocation;
+$("#chat-photo").onclick=()=>$("#chat-photo-file").click();$("#chat-photo-file").onchange=sendChatPhoto;
+$("#loc-q").addEventListener("focus",()=>{const q=$("#loc-q");q.value="";$("#loc-clear").classList.add("hidden");locHits=[];
+  $("#loc-res").innerHTML=mineHit();if(mineHit())openLocMenu();});
+$("#loc-q").addEventListener("input",()=>{clearTimeout(locTimer);const q=$("#loc-q").value.trim();$("#loc-clear").classList.toggle("hidden",!q);
+  if(q.length<3){locSeq++;locHits=[];$("#loc-res").innerHTML=mineHit();return;}locTimer=setTimeout(()=>searchPlaces(q),450);});
+$("#loc-q").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if(locHits.length)pickPlace(0);}
+  else if(e.key==="Escape"){closeLocMenu();$("#loc-q").blur();}});
+$("#loc-q").addEventListener("blur",()=>setTimeout(()=>{if(document.activeElement!==$("#loc-q")){closeLocMenu();$("#loc-clear").classList.add("hidden");renderLocText();}},150));
+$("#loc-res").addEventListener("pointerdown",e=>e.preventDefault());
+$("#loc-res").addEventListener("click",e=>{const b=e.target.closest(".loc-hit");if(!b)return;if(b.dataset.mine)useMyLocation();else pickPlace(+b.dataset.i);});
+$("#loc-clear").addEventListener("pointerdown",e=>e.preventDefault());
+$("#loc-clear").onclick=()=>{const q=$("#loc-q");q.value="";q.focus();q.dispatchEvent(new Event("input"));};
 $("#btn-photo").onclick=()=>$("#req-photo").click();$("#btn-photo-change").onclick=()=>$("#req-photo").click();
 $("#req-photo").onchange=pickReqPhoto;$("#btn-photo-rm").onclick=clearReqPhoto;
   $("#btn-hp-save").onclick=saveHelper;
