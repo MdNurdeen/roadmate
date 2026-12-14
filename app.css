@@ -997,7 +997,7 @@ body.page-view .input,body.page-view .chip{background:var(--card)}
 .mate-step .dots i.on{background:var(--amber)}
 .mate-body{display:flex;flex-direction:column;gap:20px}
 .mate-body .pg-title{margin-bottom:-10px}
-.mate-foot{position:sticky;bottom:0;margin:0 -20px;padding:14px 20px calc(14px + var(--safe-b));
+.mate-foot{position:sticky;bottom:0;margin:0;padding:14px 0 calc(14px + var(--safe-b));
   background:linear-gradient(to bottom,transparent,var(--bg) 26%);z-index:2}
 .mate-foot.hidden{display:none}
 /* the hero: an icon tile, the title and one line */
