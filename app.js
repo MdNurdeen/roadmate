@@ -473,22 +473,31 @@ function openHelp(){const S2=S;helpTopic=null;
   $("#help-faq").innerHTML=(S2.helpFaq||[]).map(([q,a])=>`<details class="faq-item"><summary>${esc(q)}<span class="go">${IC.back}</span></summary><p>${esc(a)}</p></details>`).join("");
   $("#help-topics").innerHTML=Object.entries(S2.helpTopic||{}).map(([k,v])=>`<button class="chip" type="button" data-topic="${k}">${esc(v)}</button>`).join("");
   $$("#help-topics .chip").forEach(b=>b.onclick=()=>{helpTopic=b.dataset.topic;$$("#help-topics .chip").forEach(x=>x.classList.toggle("on",x===b));$("#help-contact-err")&&$("#help-contact-err").remove();});
-  const last=lastJobForHelp();$("#help-job-row").classList.toggle("hidden",!last);$("#help-job").checked=false;
-  if(last)$("#help-job-t").textContent=t("helpAboutJob",{ref:"RM-"+String(last).slice(0,8).toUpperCase()});
+  loadHelpJobs();
   $("#help-msg").placeholder=t("helpMsgPh");
   showSheet("sh-help");loadHelp(true);}
 function lastJobForHelp(){const j=active||job;if(j)return j.id;try{return lsGet("lastJob:"+user.id)||null;}catch(e){return null;}}
+let helpJobs=[];
+function jobLabel(j){return t("helpJobTag",{type:j.help_type||j.type,when:new Date(j.created_at||j.at).toLocaleDateString([],{month:"short",day:"numeric"})});}
+function jobOptions(){return `<option value="">${esc(t("helpNoJob"))}</option>`+helpJobs.map(j=>`<option value="${esc(j.id)}">${esc(j.help_type)} · ${esc(new Date(j.created_at).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))} · ${esc(money(j.offer_amount))}</option>`).join("");}
+async function loadHelpJobs(){try{const {data}=await sb.from("help_requests").select("id,help_type,created_at,offer_amount,status").or(`requester_id.eq.${user.id},helper_id.eq.${user.id}`).order("created_at",{ascending:false}).limit(15);
+    helpJobs=data||[];}catch(e){helpJobs=[];}
+  $("#help-job").innerHTML=jobOptions();const last=lastJobForHelp();if(last&&helpJobs.some(j=>j.id===last))$("#help-job").value="";
+  $("#help-job-row").classList.toggle("hidden",!helpJobs.length);renderHelp();}
 async function loadHelp(markRead){try{const {data,error}=await sb.rpc("my_support");if(error)throw error;helpData=data||[];}catch(e){return;}
   renderHelp();if(markRead&&helpData.some(x=>x.unread)){try{await sb.rpc("support_mark_read");}catch(e){}helpData.forEach(x=>x.unread=0);}
   renderHelpBadge();}
 function renderHelp(){const box=$("#help-thread-list");$("#help-threads").classList.toggle("hidden",!helpData.length);
   const ST=S.helpStatus||{},TP=S.helpTopic||{};
   box.innerHTML=helpData.map(tk=>`<div class="thread${tk.unread?" new":""}"><div class="th-head"><b>${esc(TP[tk.topic]||tk.topic)}</b><span class="th-st ${esc(tk.status)}">${esc(ST[tk.status]||tk.status)}</span></div>
-    ${tk.messages.map(m=>`<div class="th-msg${m.from_admin?" us":""}"><span class="who">${esc(m.from_admin?t("helpUs"):t("helpYou"))} · ${esc(ago(m.at))}</span><p>${esc(m.body)}</p></div>`).join("")}
-    ${tk.status!=="closed"?`<div class="th-reply"><input class="input" maxlength="2000" placeholder="${esc(t("helpReplyPh"))}" data-reply-in="${esc(tk.id)}"><button class="btn slim" type="button" data-reply="${esc(tk.id)}">${esc(t("helpReply"))}</button></div>`:""}</div>`).join("");
+    ${tk.messages.map(m=>`<div class="th-msg${m.from_admin?" us":""}"><span class="who">${esc(m.from_admin?t("helpUs"):t("helpYou"))} · ${esc(ago(m.at))}</span><p>${esc(m.body)}</p>${m.job?`<span class="th-job">${IC.pin}${esc(jobLabel(m.job))}</span>`:""}</div>`).join("")}
+    ${tk.status==="open"?`<p class="tiny faint">${esc(t("helpWaiting"))}</p>`:""}
+    ${tk.status!=="closed"?`<div class="th-reply"><input class="input" maxlength="2000" placeholder="${esc(t("helpReplyPh"))}" data-reply-in="${esc(tk.id)}"><button class="btn slim" type="button" data-reply="${esc(tk.id)}">${esc(t("helpReply"))}</button></div>
+      ${helpJobs.length?`<select class="input th-jobsel" data-reply-job="${esc(tk.id)}" aria-label="${esc(t("helpAttachLabel"))}">${jobOptions().replace(esc(t("helpNoJob")),esc(t("helpAttachLabel")))}</select>`:""}`:""}</div>`).join("");
   $$("#help-thread-list [data-reply]").forEach(b=>b.onclick=async()=>{const id=b.dataset.reply,inp=$(`[data-reply-in="${id}"]`),v=inp.value.trim();
     if(v.length<2){toast(t("helpWriteMore"),"err");return;}b.disabled=true;
-    try{const {error}=await sb.rpc("support_send",{p_topic:null,p_body:v,p_request:null,p_ticket:id});if(error)throw error;toast(t("helpSent"));loadHelp(false);}
+    const js=$(`[data-reply-job="${id}"]`);
+    try{const {error}=await sb.rpc("support_send",{p_topic:null,p_body:v,p_request:js&&js.value||null,p_ticket:id});if(error)throw error;toast(t("helpSent"));loadHelp(false);}
     catch(e){toast(authError(e),"err");}finally{b.disabled=false;}});}
 function renderHelpBadge(){const n=helpData.reduce((a,x)=>a+(Number(x.unread)||0),0);const el=$("#mm-help-n");
   if(el){el.textContent=n;el.classList.toggle("hidden",!n);}$("#btn-menu").classList.toggle("has-dot",n>0);}
@@ -496,8 +505,8 @@ async function sendHelp(){const msg=$("#help-msg").value.trim();
   if(!helpTopic){toast(t("helpPickTopic"),"err");$("#help-topics").scrollIntoView({behavior:"smooth",block:"center"});return;}
   if(msg.length<2){toast(t("helpWriteMore"),"err");$("#help-msg").focus();return;}
   const b=$("#help-send");b.disabled=true;
-  try{const {error}=await sb.rpc("support_send",{p_topic:helpTopic,p_body:msg,p_request:$("#help-job").checked?lastJobForHelp():null,p_ticket:null});if(error)throw error;
-    $("#help-msg").value="";helpTopic=null;$$("#help-topics .chip").forEach(x=>x.classList.remove("on"));toast(t("helpSent"));await loadHelp(false);
+  try{const {error}=await sb.rpc("support_send",{p_topic:helpTopic,p_body:msg,p_request:$("#help-job").value||null,p_ticket:null});if(error)throw error;
+    $("#help-msg").value="";$("#help-job").value="";helpTopic=null;$$("#help-topics .chip").forEach(x=>x.classList.remove("on"));toast(t("helpSent"));await loadHelp(false);
     $("#help-threads").scrollIntoView({behavior:"smooth",block:"start"});}
   catch(e){toast(authError(e),"err");}finally{b.disabled=false;}}
 
@@ -523,12 +532,12 @@ function renderStorm(){const el=$("#storm-card");if(!el)return;
 async function loadWeek(){if(!isHelper()||Date.now()-weekAt<10*60000)return;weekAt=Date.now();
   try{const {data,error}=await sb.rpc("my_week");if(error)throw error;week=data;}catch(e){week=null;}renderWeek();}
 function renderWeek(){const el=$("#week-card");if(!el)return;
-  if(!week||!isHelper()||active||job){el.classList.add("hidden");return;}
+  if(!week||!isHelper()){el.classList.add("hidden");return;}
   const w=week,bits=[];
   if(w.helps){bits.push(w.helps===1?t("weekHelp1"):t("weekHelps",{n:w.helps}));
     if(Number(w.earned)>0)bits.push(t("weekEarned",{p:money(w.earned)}));if(w.free)bits.push(t("weekFree",{n:w.free}));
-    if(w.ratings)bits.push(t("weekStars",{s:Number(w.avg_stars).toFixed(1),n:w.ratings}));}
-  const extra=[w.helps&&w.prev_helps!=null&&w.helps>w.prev_helps?t("weekUp",{n:w.prev_helps}):"",w.top_compliment?t("weekTop",{c:w.top_compliment}):""].filter(Boolean).join(" · ");
+    if(w.overall!=null)bits.push(t("weekRating",{s:Number(w.overall).toFixed(1)}));}
+  const extra=[w.ratings?(w.ratings===1?t("weekNewRating1"):t("weekNewRatings",{n:w.ratings})):"",w.helps&&w.prev_helps!=null&&w.helps>w.prev_helps?t("weekUp",{n:w.prev_helps}):"",w.top_compliment?t("weekTop",{c:w.top_compliment}):""].filter(Boolean).join(" · ");
   el.innerHTML=`<div class="wk-head"><span class="eyebrow">${esc(t("weekTitle"))}</span></div>`+
     (w.helps?`<div class="wk-stats">${bits.map(x=>`<span>${esc(x)}</span>`).join("")}</div>${extra?`<p class="tiny faint">${esc(extra)}</p>`:""}`:`<p class="small muted">${esc(t("weekNone"))}</p>`);
   el.classList.remove("hidden");}
@@ -554,7 +563,7 @@ function renderHome(){if(!profile)return;const h=new Date().getHours();
   $("#btn-waitlist").textContent=onList?t("onWaitlist"):t("joinWaitlist");$("#btn-waitlist").disabled=onList;
   $("#tile-history-v").textContent=historyCount==null?"—":historyCount?t("requestsCount",{n:historyCount}):t("noneYet");
   $("#mi-history-v").textContent=historyCount?t("requestsCount",{n:historyCount}):"";
-  renderAvail();renderReqs();renderStanding();syncQuiet();keepNotify();checkStorm();loadWeek();renderStorm();renderWeek();if(Date.now()-(window.__helpAt||0)>5*60000){window.__helpAt=Date.now();loadHelp(false);}
+  renderAvail();renderReqs();renderStanding();syncQuiet();keepNotify();checkStorm();renderStorm();if(Date.now()-(window.__helpAt||0)>5*60000){window.__helpAt=Date.now();loadHelp(false);}
   updateLocateFab();}
 
 function renderTypes(){$("#types").innerHTML=HELP_TYPES.map(h=>`<button class="type" data-type="${h.id}">
@@ -1968,7 +1977,7 @@ function wire(){
   $("#btn-forgot").onclick=onForgot;$("#btn-google").onclick=onGoogle;$("#btn-reset").onclick=onResetSave;
   $("#btn-onb").onclick=onOnboard;$("#btn-onb-out").onclick=signOut;
   $("#btn-menu").onclick=()=>showSheet("sh-menu");
-  $("#mm-profile").onclick=()=>showSheet("sh-myprofile");$("#mm-safety").onclick=()=>showSheet("sh-safetymenu");$("#mm-help").onclick=openHelp;$("#help-send").onclick=sendHelp;$("#mm-settings").onclick=()=>showSheet("sh-settings");
+  $("#mm-profile").onclick=()=>{showSheet("sh-myprofile");weekAt=0;renderWeek();loadWeek();};$("#mm-safety").onclick=()=>showSheet("sh-safetymenu");$("#mm-help").onclick=openHelp;$("#help-send").onclick=sendHelp;$("#mm-settings").onclick=()=>showSheet("sh-settings");
   $$("[data-menu-back]").forEach(b=>b.onclick=()=>showSheet("sh-menu"));
   $("#sh-menu .menu-user").onclick=()=>showSheet("sh-myprofile");
   $("#scrim").onclick=()=>{if(openSheet==="sh-call"&&call){minimizeCall();return;}if(openSheet==="sh-call"&&incoming)return;if(confirmResolve)settleConfirm(false);else hideSheet();};

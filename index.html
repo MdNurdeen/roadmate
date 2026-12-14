@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V" crossorigin="anonymous">
-<link rel="stylesheet" href="app.css?v=s5.32">
+<link rel="stylesheet" href="app.css?v=s5.33">
 <script>
 /* theme before first paint: dark by default */
 (function(){try{var t=localStorage.getItem("rm2:theme")||"light";
@@ -64,7 +64,6 @@
       </div>
       <div class="chips dur hidden" id="avail-dur"></div>
     </div>
-    <div class="week-card hidden" id="week-card"></div>
     <div class="reqs hidden" id="reqs"><div class="reqs-head"><span class="eyebrow" data-t="nearbyRequests"></span><span class="tiny faint" id="reqs-count"></span></div></div>
     <div class="waitlist hidden" id="waitlist">
       <p id="waitlist-txt"></p>
@@ -211,7 +210,7 @@
       <span class="menu-h" data-t="helpContactTitle"></span>
       <p class="small muted" data-t="helpContactSub"></p>
       <div class="chips" id="help-topics"></div>
-      <label class="check hidden" id="help-job-row"><input type="checkbox" id="help-job"><span id="help-job-t"></span></label>
+      <div class="field hidden" id="help-job-row"><label for="help-job" data-t="helpAttachLabel"></label><select class="input" id="help-job"></select></div>
       <textarea class="input" id="help-msg" maxlength="2000" rows="4"></textarea>
       <button class="btn" id="help-send" type="button"><span data-t="helpSend"></span></button>
       <p class="tiny faint" data-t="helpEmergency"></p>
@@ -222,6 +221,7 @@
 <aside class="sheet" id="sh-myprofile" aria-label="My profile">
   <div class="grab"></div>
   <div class="sheet-head"><button class="close sub-back" data-menu-back aria-label="Back" data-ic="back"></button><h2 data-t="mmProfile"></h2><button class="close" data-close aria-label="Close" data-ic="x"></button></div>
+  <div class="week-card hidden" id="week-card"></div>
   <div class="menu-list">
     <button class="menu-item" id="mi-profile"><span data-ic="user"></span><span class="t" data-t="editName"></span><span class="v" id="mi-name"></span></button>
     <button class="menu-item" id="mi-me"><span data-ic="star"></span><span class="t" data-t="ratingsBadges"></span><span class="v" id="mi-me-v"></span></button>
@@ -492,7 +492,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj" crossorigin="anonymous" defer></script>
-<script src="strings.js?v=s5.32" defer></script>
-<script src="app.js?v=s5.32" defer></script>
+<script src="strings.js?v=s5.33" defer></script>
+<script src="app.js?v=s5.33" defer></script>
 </body>
 </html>

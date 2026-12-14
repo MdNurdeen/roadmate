@@ -843,3 +843,9 @@ html:not(.light) .pill.badge-winter_hero{background:rgba(80,190,230,.15);color:#
 #btn-menu.has-dot::after{content:"";position:absolute;top:2px;right:2px;width:11px;height:11px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 2px var(--card)}
 .help-contact .chip{background:var(--card)}
 .th-reply .btn{width:auto;flex:none;padding:0 16px}
+
+#sh-myprofile .week-card{margin-bottom:12px}
+.th-job{display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-size:12px;font-weight:600;color:var(--amber-text);background:var(--card-2);padding:3px 9px;border-radius:8px}
+.th-job svg{width:13px;height:13px}
+.th-jobsel{height:38px;font-size:13px;color:var(--text-2)}
+select.input{appearance:auto}
