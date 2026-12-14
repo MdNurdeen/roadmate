@@ -5,7 +5,7 @@
 "use strict";
 (function(){
 
-const APP_VERSION="2.0-s5.48";
+const APP_VERSION="2.0-s5.49";
 const TERMS_VERSION="v2-2026-12-13";
 const SB_URL="https://wyljntcvemegfogokwbi.supabase.co";
 const SB_KEY="sb_publishable_BCrY1y03auKd904Gxz9KdA_S2xg8pc4";
@@ -1008,6 +1008,7 @@ async function saveHelper(){
 /* ---------- becoming a Mate: intro, three steps, then review status or the Mate profile ---------- */
 let mate=null,mateStep="intro",mateEdit=false,mateDocs={licence:null,selfie:null,insurance:null},mateSel={types:[],gear:[],free:false},mateDocKind=null,mateBusy=false,mateAgreed=false;
 const MATE_DOCS=[["licence","mateDocLicence","mateDocLicenceSub","doc"],["selfie","mateDocSelfie","mateDocSelfieSub","user"],["insurance","mateDocIns","mateDocInsSub","shield"]];
+function isPdfDoc(d){return /^data:application\/pdf/.test(d||"");}
 function mateStatus(){return mate&&mate.status||null;}
 /* null = the database update isn't there yet: behave as before */
 function mateOk(){const s=mateStatus();return s===null||s==="approved"||s==="legacy";}
@@ -1065,7 +1066,7 @@ function renderMate(){const body=$("#mate-body"),foot=$("#mate-foot"),stepEl=$("
     h=`<h1 class="pg-title">${esc(t("mateS2Title"))}</h1><p class="muted small">${esc(t("mateS2Sub"))}</p>
       <div class="mate-docs" id="mt-docs">${MATE_DOCS.map(([k,a,b,ic])=>{const ph=mateDocs[k];
         return `<button class="mate-doc${ph?" has":""}" type="button" data-doc="${k}">
-          <span class="md-thumb">${ph?`<img src="${esc(ph)}" alt="">`:IC[ic]}</span>
+          <span class="md-thumb${ph&&isPdfDoc(ph)?" pdf":""}">${ph?(isPdfDoc(ph)?IC.doc+"<i>PDF</i>":`<img src="${esc(ph)}" alt="">`):IC[ic]}</span>
           <span class="t"><b>${esc(t(a))}</b><small>${esc(t(b))}</small></span>
           <span class="md-act">${ph?IC.check+esc(t("mateRetake")):esc(k==="selfie"?t("mateTakeSelfie"):t("mateAddPhoto"))}</span></button>`;}).join("")}</div>
       <p class="mate-privacy">${IC.lock}<span>${esc(t("matePrivacy"))}</span></p>`;
@@ -1076,7 +1077,7 @@ function renderMate(){const body=$("#mate-body"),foot=$("#mate-foot"),stepEl=$("
       <div class="menu-list mate-sum">
         <button class="menu-item" type="button" data-step="1"><span class="t"><small>${esc(t("mateHelpsWith"))}</small><b>${esc(tn.join(", "))}</b>${mateSel.free?`<small>${esc(t("mateFree"))}</small>`:""}</span><span class="go">${IC.back}</span></button>
         <button class="menu-item" type="button" data-step="1"><span class="t"><small>${esc(t("mateGearLbl"))}</small><b>${esc(gn.length?gn.join(", "):t("mateNoGear"))}</b></span><span class="go">${IC.back}</span></button>
-        <button class="menu-item" type="button" data-step="2"><span class="t"><small>${esc(t("mateIdPhotos"))}</small><span class="mate-thumbs">${MATE_DOCS.map(([k])=>`<img src="${esc(mateDocs[k]||"")}" alt="">`).join("")}</span></span><span class="go">${IC.back}</span></button>
+        <button class="menu-item" type="button" data-step="2"><span class="t"><small>${esc(t("mateIdPhotos"))}</small><span class="mate-thumbs">${MATE_DOCS.map(([k])=>isPdfDoc(mateDocs[k])?`<span class="pdf">${IC.doc}<i>PDF</i></span>`:`<img src="${esc(mateDocs[k]||"")}" alt="">`).join("")}</span></span><span class="go">${IC.back}</span></button>
       </div>
       <label class="check" id="mt-agree-row"><input type="checkbox" id="mt-agree"${mateAgreed?" checked":""}><span>${esc(t("mateAgree"))}</span></label>`;
     f=`<button class="btn" id="mt-go"><span>${esc(t("mateSend"))}</span></button>`;}
@@ -1137,6 +1138,12 @@ async function saveMateSel(){const types=mateSel.types,gear=mateSel.gear,free=ma
   lsSet("gear:"+user.id,JSON.stringify(gear));lsSet("types:"+user.id,JSON.stringify(types));lsSet("free:"+user.id,free?"1":"0");
   await loadProfile();renderAvail();}
 async function pickMateDoc(inp){const f=inp.files&&inp.files[0];if(!f||!mateDocKind)return;
+  const isPdf=f.type==="application/pdf"||/\.pdf$/i.test(f.name||"");
+  if(isPdf&&mateDocKind!=="selfie"){
+    if(f.size>5*1024*1024){toast(t("matePdfBig"),"err");return;}
+    try{mateDocs[mateDocKind]=await new Promise((ok,bad)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).replace(/^data:[^;]*;/,"data:application/pdf;"));r.onerror=bad;r.readAsDataURL(f);});}
+    catch(e){toast(t("matePhotoFail"),"err");}
+    const n0=$("#mt-need");if(n0)n0.remove();renderMate();return;}
   try{mateDocs[mateDocKind]=await shrinkPhoto(f,[[1600,.85],[1400,.8],[1200,.72]],1500000);}
   catch(e){toast(t("matePhotoFail"),"err");}
   const n=$("#mt-need");if(n)n.remove();renderMate();}
