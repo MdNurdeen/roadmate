@@ -988,4 +988,3 @@ body.page-view .fab-locate{display:none}
 body.page-view .input,body.page-view .chip{background:var(--card)}
 
 /* full pages reach the very bottom of the screen, behind Safari's toolbar too */
-html:has(.sheet.page.on),html:has(body.page-view){background:var(--bg)}

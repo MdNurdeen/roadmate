@@ -5,7 +5,7 @@
 "use strict";
 (function(){
 
-const APP_VERSION="2.0-s5.40";
+const APP_VERSION="2.0-s5.41";
 const TERMS_VERSION="v2-2026-12-13";
 const SB_URL="https://wyljntcvemegfogokwbi.supabase.co";
 const SB_KEY="sb_publishable_BCrY1y03auKd904Gxz9KdA_S2xg8pc4";
@@ -124,9 +124,9 @@ function toast(msg,kind){const el=$("#toast");el.textContent=msg;el.classList.to
 let openSheet=null,pageFrom={},goingBack=false;
 function showSheet(id){if(!goingBack&&openSheet!==id){const cur=openSheet&&$("#"+openSheet);pageFrom[id]=cur&&cur.classList.contains("page")?openSheet:null;}
   if(openSheet&&openSheet!==id)hideSheet(true);
-  openSheet=id;$("#scrim").classList.add("on");$("#"+id).classList.add("on");renderCallPill();}
+  openSheet=id;$("#scrim").classList.add("on");$("#"+id).classList.add("on");renderCallPill();syncChrome();}
 function hideSheet(keepScrim){if(!openSheet)return;if(openSheet==="sh-incoming"){clearReqArea();stopAlert();document.body.classList.remove("inc-open");if(view!=="offer")clearLink();}$("#"+openSheet).classList.remove("on");openSheet=null;
-  if(!keepScrim)$("#scrim").classList.remove("on");renderCallPill();}
+  if(!keepScrim)$("#scrim").classList.remove("on");renderCallPill();if(!keepScrim)syncChrome();}
 let confirmResolve=null;
 function ask(title,text,yes,no){return new Promise(res=>{confirmResolve=res;
   $("#confirm-title").textContent=title;$("#confirm-text").textContent=text||"";
@@ -139,8 +139,16 @@ function isLight(){const p=themePref();return p==="light"||(p==="system"&&matchM
 function applyTheme(){const light=isLight();document.documentElement.classList.toggle("light",light);
   document.querySelector('meta[name="theme-color"]').content=light?"#eef0f4":"#070b12";
   $$("#theme-seg button").forEach(b=>b.classList.toggle("on",b.dataset.theme===themePref()));
-  if(map)setMapStyle();}
+  if(map)setMapStyle();syncChrome();}
 matchMedia("(prefers-color-scheme: light)").addEventListener("change",()=>{if(themePref()==="system")applyTheme();});
+/* iOS 26.1+ home screen apps: iOS paints a band behind the clock and a gap at the bottom that the page can't draw into.
+   Give them the colour of whatever fills the screen: the page colour on full pages, the card colour on the map. */
+function syncChrome(){const d=document.documentElement;
+  const pg=document.body.classList.contains("page-view")||(openSheet&&$("#"+openSheet)&&$("#"+openSheet).classList.contains("page"));
+  const onApp=!$("#topbar").classList.contains("hidden");
+  const c=getComputedStyle(d).getPropertyValue(pg||!onApp?"--bg":"--card").trim()||(isLight()?"#eef0f4":"#070b12");
+  d.style.backgroundColor=c;
+  const m=document.querySelector('meta[name="theme-color"]');if(m&&m.content!==c)m.content=c;}
 
 /* ---------- sound ---------- */
 let audioCtx=null;
@@ -254,7 +262,7 @@ async function afterSignIn(){
   try{await loadProfile();}catch(e){showScreen("s-auth");setStatus("#auth-status",t("tryAgain"),"err");return;}
   if(needsOnboarding()){showOnboarding();return;}
   enterApp();}
-function enterApp(){showScreen(null);renderUser();startLocation();ensureMap();
+function enterApp(){showScreen(null);setTimeout(syncChrome,0);renderUser();startLocation();ensureMap();
   restoreJob().then(hasJob=>{if(hasJob)return;restoreActive().then(()=>{if(!active)go("home");});});
   loadShift();
   refreshHelpers();clearInterval(timers.helpers);timers.helpers=setInterval(refreshHelpers,20000);
@@ -390,7 +398,7 @@ async function refreshHelpers(){if(!sb||!user)return;
   renderHome();}
 
 /* ---------- views ---------- */
-function go(v){if(v==="history"){openHistory();return;}const from=view;document.body.classList.toggle("page-view",v==="helper");view=v;["home","type","details","active","history","helper","offer","job"].forEach(x=>$("#v-"+x).classList.toggle("hidden",x!==v));
+function go(v){if(v==="history"){openHistory();return;}const from=view;document.body.classList.toggle("page-view",v==="helper");syncChrome();view=v;["home","type","details","active","history","helper","offer","job"].forEach(x=>$("#v-"+x).classList.toggle("hidden",x!==v));
   $("#panel").scrollTop=0;
   if(v==="home"){renderHome();clearPin();pinPos=null;}
   if(v==="type"){renderTypes();$("#type-nohelp").classList.toggle("hidden",!(helperCount===0));}
