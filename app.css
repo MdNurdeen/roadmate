@@ -843,5 +843,9 @@ html:not(.light) .pill.badge-winter_hero{background:rgba(80,190,230,.15);color:#
 #sh-myprofile .week-card{margin-bottom:12px}
 .th-job{display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-size:12px;font-weight:600;color:var(--amber-text);background:var(--card-2);padding:3px 9px;border-radius:8px}
 .th-job svg{width:13px;height:13px}
-.th-jobsel{height:38px;font-size:13px;color:var(--text-2)}
-select.input{appearance:auto}
+
+/* dropdowns: tall enough for iPhone text, app's own arrow */
+select.input{-webkit-appearance:none;appearance:none;height:auto;min-height:46px;padding:12px 40px 12px 14px;line-height:1.3;font-size:15px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a94a6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 13px center;background-size:18px;text-overflow:ellipsis;white-space:nowrap}
+.th-jobsel{font-size:14px;color:var(--text-2)}
