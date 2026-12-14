@@ -71,6 +71,8 @@ const IC={
   chevR:`<svg viewBox="0 0 24 24" ${P}><path d="M9 5l7 7-7 7"/></svg>`,
   x:`<svg viewBox="0 0 24 24" ${P}><path d="M6 6l12 12M18 6 6 18"/></svg>`,
   search:`<svg viewBox="0 0 24 24" ${P}><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>`,
+  snow:`<svg viewBox="0 0 24 24" ${P}><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 6.5l2.5-2M9.5 19.5l2.5-2 2.5 2"/></svg>`,
+  help:`<svg viewBox="0 0 24 24" ${P}><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.4M12 16.6h.01"/></svg>`,
   camera:`<svg viewBox="0 0 24 24" ${P}><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.5"/></svg>`,
   clock:`<svg viewBox="0 0 24 24" ${P}><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>`,
   handshake:`<svg viewBox="0 0 24 24" ${P}><path d="m11 17 2 2a1.4 1.4 0 0 0 2-2"/><path d="m14 14 2.5 2.5a1.4 1.4 0 0 0 2-2l-3.9-3.9a2 2 0 0 0-2.8 0l-.9.9a1.4 1.4 0 0 1-2-2l2.8-2.8a3.6 3.6 0 0 1 4.6-.4l.4.3a3 3 0 0 0 1.8.6H21"/><path d="M21 14.5V6M3 6v8.5l5.5 5.5a1.4 1.4 0 0 0 2-2M3 7h6"/></svg>`,
@@ -465,6 +467,72 @@ function initSheet(){const p=$("#panel"),g=$("#grab");
   /* tapping the peeking card opens it fully */
   p.addEventListener("click",e=>{if(sheet.state==="peek"&&isPhone()&&!e.target.closest("button,a,input,label,[data-cb],.grab"))setSheet("full",true);});}
 
+/* ---------- help & support ---------- */
+let helpTopic=null,helpData=[];
+function openHelp(){const S2=S;helpTopic=null;
+  $("#help-faq").innerHTML=(S2.helpFaq||[]).map(([q,a])=>`<details class="faq-item"><summary>${esc(q)}<span class="go">${IC.back}</span></summary><p>${esc(a)}</p></details>`).join("");
+  $("#help-topics").innerHTML=Object.entries(S2.helpTopic||{}).map(([k,v])=>`<button class="chip" type="button" data-topic="${k}">${esc(v)}</button>`).join("");
+  $$("#help-topics .chip").forEach(b=>b.onclick=()=>{helpTopic=b.dataset.topic;$$("#help-topics .chip").forEach(x=>x.classList.toggle("on",x===b));$("#help-contact-err")&&$("#help-contact-err").remove();});
+  const last=lastJobForHelp();$("#help-job-row").classList.toggle("hidden",!last);$("#help-job").checked=false;
+  if(last)$("#help-job-t").textContent=t("helpAboutJob",{ref:"RM-"+String(last).slice(0,8).toUpperCase()});
+  $("#help-msg").placeholder=t("helpMsgPh");
+  showSheet("sh-help");loadHelp(true);}
+function lastJobForHelp(){const j=active||job;if(j)return j.id;try{return lsGet("lastJob:"+user.id)||null;}catch(e){return null;}}
+async function loadHelp(markRead){try{const {data,error}=await sb.rpc("my_support");if(error)throw error;helpData=data||[];}catch(e){return;}
+  renderHelp();if(markRead&&helpData.some(x=>x.unread)){try{await sb.rpc("support_mark_read");}catch(e){}helpData.forEach(x=>x.unread=0);}
+  renderHelpBadge();}
+function renderHelp(){const box=$("#help-thread-list");$("#help-threads").classList.toggle("hidden",!helpData.length);
+  const ST=S.helpStatus||{},TP=S.helpTopic||{};
+  box.innerHTML=helpData.map(tk=>`<div class="thread${tk.unread?" new":""}"><div class="th-head"><b>${esc(TP[tk.topic]||tk.topic)}</b><span class="th-st ${esc(tk.status)}">${esc(ST[tk.status]||tk.status)}</span></div>
+    ${tk.messages.map(m=>`<div class="th-msg${m.from_admin?" us":""}"><span class="who">${esc(m.from_admin?t("helpUs"):t("helpYou"))} · ${esc(ago(m.at))}</span><p>${esc(m.body)}</p></div>`).join("")}
+    ${tk.status!=="closed"?`<div class="th-reply"><input class="input" maxlength="2000" placeholder="${esc(t("helpReplyPh"))}" data-reply-in="${esc(tk.id)}"><button class="btn slim" type="button" data-reply="${esc(tk.id)}">${esc(t("helpReply"))}</button></div>`:""}</div>`).join("");
+  $$("#help-thread-list [data-reply]").forEach(b=>b.onclick=async()=>{const id=b.dataset.reply,inp=$(`[data-reply-in="${id}"]`),v=inp.value.trim();
+    if(v.length<2){toast(t("helpWriteMore"),"err");return;}b.disabled=true;
+    try{const {error}=await sb.rpc("support_send",{p_topic:null,p_body:v,p_request:null,p_ticket:id});if(error)throw error;toast(t("helpSent"));loadHelp(false);}
+    catch(e){toast(authError(e),"err");}finally{b.disabled=false;}});}
+function renderHelpBadge(){const n=helpData.reduce((a,x)=>a+(Number(x.unread)||0),0);const el=$("#mm-help-n");
+  if(el){el.textContent=n;el.classList.toggle("hidden",!n);}$("#btn-menu").classList.toggle("has-dot",n>0);}
+async function sendHelp(){const msg=$("#help-msg").value.trim();
+  if(!helpTopic){toast(t("helpPickTopic"),"err");$("#help-topics").scrollIntoView({behavior:"smooth",block:"center"});return;}
+  if(msg.length<2){toast(t("helpWriteMore"),"err");$("#help-msg").focus();return;}
+  const b=$("#help-send");b.disabled=true;
+  try{const {error}=await sb.rpc("support_send",{p_topic:helpTopic,p_body:msg,p_request:$("#help-job").checked?lastJobForHelp():null,p_ticket:null});if(error)throw error;
+    $("#help-msg").value="";helpTopic=null;$$("#help-topics .chip").forEach(x=>x.classList.remove("on"));toast(t("helpSent"));await loadHelp(false);
+    $("#help-threads").scrollIntoView({behavior:"smooth",block:"start"});}
+  catch(e){toast(authError(e),"err");}finally{b.disabled=false;}}
+
+/* ---------- storm heads-up + your week (helpers) ---------- */
+let storm=null,stormAt=0,week=null,weekAt=0;
+const FREEZING=[56,57,66,67],HEAVY_SNOW=[75,86];
+async function checkStorm(){if(Date.now()-stormAt<30*60000)return;stormAt=Date.now();
+  try{const r=await withTimeout(fetch("https://api.open-meteo.com/v1/forecast?latitude=44.65&longitude=-63.58&hourly=snowfall,weather_code&forecast_hours=18&timezone=America%2FHalifax"),8000);
+    const h=(await r.json()).hourly;const snow=h.snowfall.reduce((a,b)=>a+(b||0),0);
+    const freezing=h.weather_code.some(c=>FREEZING.includes(c)),heavy=h.weather_code.some(c=>HEAVY_SNOW.includes(c));
+    const i=h.time.findIndex((x,k)=>(h.snowfall[k]||0)>=.3||FREEZING.includes(h.weather_code[k])||HEAVY_SNOW.includes(h.weather_code[k]));
+    storm=snow>=3||freezing||heavy?{cm:Math.round(snow),freezing,start:i>=0?new Date(h.time[i]):null}:null;}
+  catch(e){storm=null;}
+  renderStorm();}
+function renderStorm(){const el=$("#storm-card");if(!el)return;
+  if(!storm||!isHelper()||active||job){el.classList.add("hidden");return;}
+  const what=storm.freezing&&storm.cm>=3?t("stormBoth",{cm:storm.cm}):storm.freezing?t("stormFreezing"):t("stormSnow",{cm:storm.cm});
+  const when=storm.start&&storm.start>new Date()?t("stormFrom",{t:storm.start.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}):t("stormSoon");
+  el.innerHTML=`<span class="ic">${IC.snow||IC.info}</span><div class="t"><b>${esc(t("stormTitle"))}</b><span>${esc(what)} ${esc(when)}. ${esc(t("stormSub"))}</span>
+    ${helperState.on?`<span class="on">${IC.check}${esc(t("stormOn"))}</span>`:`<button class="btn slim" id="storm-go" type="button">${esc(t("stormGo"))}</button>`}</div>`;
+  el.classList.remove("hidden");
+  const b=$("#storm-go");if(b)b.onclick=()=>{const sw=$("#avail-switch");if(sw&&!sw.checked){sw.checked=true;sw.dispatchEvent(new Event("change"));}};}
+async function loadWeek(){if(!isHelper()||Date.now()-weekAt<10*60000)return;weekAt=Date.now();
+  try{const {data,error}=await sb.rpc("my_week");if(error)throw error;week=data;}catch(e){week=null;}renderWeek();}
+function renderWeek(){const el=$("#week-card");if(!el)return;
+  if(!week||!isHelper()||active||job){el.classList.add("hidden");return;}
+  const w=week,bits=[];
+  if(w.helps){bits.push(w.helps===1?t("weekHelp1"):t("weekHelps",{n:w.helps}));
+    if(Number(w.earned)>0)bits.push(t("weekEarned",{p:money(w.earned)}));if(w.free)bits.push(t("weekFree",{n:w.free}));
+    if(w.ratings)bits.push(t("weekStars",{s:Number(w.avg_stars).toFixed(1),n:w.ratings}));}
+  const extra=[w.helps&&w.prev_helps!=null&&w.helps>w.prev_helps?t("weekUp",{n:w.prev_helps}):"",w.top_compliment?t("weekTop",{c:w.top_compliment}):""].filter(Boolean).join(" · ");
+  el.innerHTML=`<div class="wk-head"><span class="eyebrow">${esc(t("weekTitle"))}</span></div>`+
+    (w.helps?`<div class="wk-stats">${bits.map(x=>`<span>${esc(x)}</span>`).join("")}</div>${extra?`<p class="tiny faint">${esc(extra)}</p>`:""}`:`<p class="small muted">${esc(t("weekNone"))}</p>`);
+  el.classList.remove("hidden");}
+
 function renderHome(){if(!profile)return;const h=new Date().getHours();
   $("#home-eyebrow").textContent=(h<12?t("goodMorning"):h<18?t("goodAfternoon"):t("goodEvening")).toUpperCase();
   const hm=isHelper()&&helperState.on&&!active&&!job;
@@ -486,7 +554,7 @@ function renderHome(){if(!profile)return;const h=new Date().getHours();
   $("#btn-waitlist").textContent=onList?t("onWaitlist"):t("joinWaitlist");$("#btn-waitlist").disabled=onList;
   $("#tile-history-v").textContent=historyCount==null?"—":historyCount?t("requestsCount",{n:historyCount}):t("noneYet");
   $("#mi-history-v").textContent=historyCount?t("requestsCount",{n:historyCount}):"";
-  renderAvail();renderReqs();renderStanding();syncQuiet();keepNotify();
+  renderAvail();renderReqs();renderStanding();syncQuiet();keepNotify();checkStorm();loadWeek();renderStorm();renderWeek();if(Date.now()-(window.__helpAt||0)>5*60000){window.__helpAt=Date.now();loadHelp(false);}
   updateLocateFab();}
 
 function renderTypes(){$("#types").innerHTML=HELP_TYPES.map(h=>`<button class="type" data-type="${h.id}">
@@ -670,7 +738,7 @@ function helperKm(){if(!helperPos||!active)return null;return distKm(helperPos,[
 function stage(){if(!active)return 0;if(active.status==="open")return 1;
   if(active.status==="accepted"){if(active.arrived_at)return 4;const km=helperKm();return km!=null&&km<0.12?4:helperPos?3:2;}
   return 5;}
-function renderActive(){if(!active||view!=="active")return;
+function renderActive(){if(!active||view!=="active")return;if(user&&lsGet("lastJob:"+user.id)!==active.id)lsSet("lastJob:"+user.id,active.id);
   const st=stage(),name=(helperProfile&&helperProfile.first_name)||"";
   const ht=typeFor(active.help_type);
   /* hero */
@@ -1260,7 +1328,7 @@ async function fetchJobRoute(){const d=jobDest();if(!d||!myPos)return;jobRouteAt
   catch(e){}}
 function jobStage(){if(!job)return 0;if(job.arrived_at)return 3;const d=jobDest();
   if(d&&myPos&&distKm(myPos,d)<0.12)return 3;return 2;}
-function renderJob(){if(!job||view!=="job")return;const name=jobPerson.first_name||"";const st=jobStage();const ht=typeFor(job.help_type);
+function renderJob(){if(!job||view!=="job")return;if(user&&lsGet("lastJob:"+user.id)!==job.id)lsSet("lastJob:"+user.id,job.id);const name=jobPerson.first_name||"";const st=jobStage();const ht=typeFor(job.help_type);
   const km=jobRoute?jobRoute.km:(jobDest()&&myPos?distKm(myPos,jobDest()):null);
   const eta=jobRoute?`<div class="eta"><b>${jobRoute.min}</b><span>${esc(t("min"))} · ${esc(t("kmAway",{km:jobRoute.km.toFixed(1)}))}</span></div>`
     :km!=null?`<div class="eta"><b>${Math.max(1,Math.round(km*1.4/40*60))}</b><span>${esc(t("min"))} · ${esc(t("kmAway",{km:km.toFixed(1)}))}</span></div>`:"";
@@ -1900,7 +1968,7 @@ function wire(){
   $("#btn-forgot").onclick=onForgot;$("#btn-google").onclick=onGoogle;$("#btn-reset").onclick=onResetSave;
   $("#btn-onb").onclick=onOnboard;$("#btn-onb-out").onclick=signOut;
   $("#btn-menu").onclick=()=>showSheet("sh-menu");
-  $("#mm-profile").onclick=()=>showSheet("sh-myprofile");$("#mm-safety").onclick=()=>showSheet("sh-safetymenu");$("#mm-settings").onclick=()=>showSheet("sh-settings");
+  $("#mm-profile").onclick=()=>showSheet("sh-myprofile");$("#mm-safety").onclick=()=>showSheet("sh-safetymenu");$("#mm-help").onclick=openHelp;$("#help-send").onclick=sendHelp;$("#mm-settings").onclick=()=>showSheet("sh-settings");
   $$("[data-menu-back]").forEach(b=>b.onclick=()=>showSheet("sh-menu"));
   $("#sh-menu .menu-user").onclick=()=>showSheet("sh-myprofile");
   $("#scrim").onclick=()=>{if(openSheet==="sh-call"&&call){minimizeCall();return;}if(openSheet==="sh-call"&&incoming)return;if(confirmResolve)settleConfirm(false);else hideSheet();};

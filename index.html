@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V" crossorigin="anonymous">
-<link rel="stylesheet" href="app.css?v=s5.31">
+<link rel="stylesheet" href="app.css?v=s5.32">
 <script>
 /* theme before first paint: dark by default */
 (function(){try{var t=localStorage.getItem("rm2:theme")||"light";
@@ -52,6 +52,7 @@
     </div>
     <div class="standing hidden" id="standing"></div>
     <div class="availability" id="availability"><span class="dot"></span><span class="txt" id="availability-txt"></span></div>
+    <div class="storm-card hidden" id="storm-card"></div>
     <div class="avail-card hidden" id="avail-card">
       <div class="avail-row">
         <div class="t"><b data-t="availTitle"></b><span id="avail-sub"></span></div>
@@ -63,6 +64,7 @@
       </div>
       <div class="chips dur hidden" id="avail-dur"></div>
     </div>
+    <div class="week-card hidden" id="week-card"></div>
     <div class="reqs hidden" id="reqs"><div class="reqs-head"><span class="eyebrow" data-t="nearbyRequests"></span><span class="tiny faint" id="reqs-count"></span></div></div>
     <div class="waitlist hidden" id="waitlist">
       <p id="waitlist-txt"></p>
@@ -192,9 +194,29 @@
     <button class="menu-item" id="mm-history"><span data-ic="clock"></span><span class="t"><b data-t="historyTitle"></b><small data-t="mmHistorySub"></small></span><span class="go" data-ic="back"></span></button>
     <button class="menu-item" id="mm-profile"><span data-ic="user"></span><span class="t"><b data-t="mmProfile"></b><small data-t="mmProfileSub"></small></span><span class="go" data-ic="back"></span></button>
     <button class="menu-item" id="mm-safety"><span data-ic="shield"></span><span class="t"><b data-t="mmSafety"></b><small data-t="mmSafetySub"></small></span><span class="go" data-ic="back"></span></button>
+    <button class="menu-item" id="mm-help"><span data-ic="help"></span><span class="t"><b data-t="mmHelp"></b><small data-t="mmHelpSub"></small></span><span class="badge-n hidden" id="mm-help-n"></span><span class="go" data-ic="back"></span></button>
     <button class="menu-item" id="mm-settings"><span data-ic="dots"></span><span class="t"><b data-t="mmSettings"></b><small data-t="mmSettingsSub"></small></span><span class="go" data-ic="back"></span></button>
   </div>
   <button class="btn ghost" id="btn-signout"><span data-t="signOut"></span></button>
+</aside>
+
+<aside class="sheet" id="sh-help" aria-label="Help">
+  <div class="grab"></div>
+  <div class="sheet-head"><button class="close sub-back" data-menu-back aria-label="Back" data-ic="back"></button><h2 data-t="mmHelp"></h2><button class="close" data-close aria-label="Close" data-ic="x"></button></div>
+  <div class="help-body">
+    <div class="help-threads hidden" id="help-threads"><span class="menu-h" data-t="helpYourMsgs"></span><div id="help-thread-list" class="stack-s"></div></div>
+    <span class="menu-h" data-t="helpFaqTitle"></span>
+    <div class="faq" id="help-faq"></div>
+    <div class="help-contact">
+      <span class="menu-h" data-t="helpContactTitle"></span>
+      <p class="small muted" data-t="helpContactSub"></p>
+      <div class="chips" id="help-topics"></div>
+      <label class="check hidden" id="help-job-row"><input type="checkbox" id="help-job"><span id="help-job-t"></span></label>
+      <textarea class="input" id="help-msg" maxlength="2000" rows="4"></textarea>
+      <button class="btn" id="help-send" type="button"><span data-t="helpSend"></span></button>
+      <p class="tiny faint" data-t="helpEmergency"></p>
+    </div>
+  </div>
 </aside>
 
 <aside class="sheet" id="sh-myprofile" aria-label="My profile">
@@ -470,7 +492,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj" crossorigin="anonymous" defer></script>
-<script src="strings.js?v=s5.31" defer></script>
-<script src="app.js?v=s5.31" defer></script>
+<script src="strings.js?v=s5.32" defer></script>
+<script src="app.js?v=s5.32" defer></script>
 </body>
 </html>
