@@ -500,7 +500,7 @@ function locShown(){if(pinLabel)return pinLabel;if(!pinPos)return "";
 function renderLocText(){const q=$("#loc-q"),el=$("#loc-txt");
   if(document.activeElement!==q){q.value=locShown();q.placeholder=locMine&&!pinPos?(geoDenied?t("noLocation"):t("locating")):t("locSearchPh");}
   $("#loc-mine").classList.toggle("hidden",!!q.value||document.activeElement===q&&!!q.value);
-  el.textContent=!pinPos&&!locMine?t("locChoose"):(locMine&&myAcc?`±${Math.round(myAcc)} m · `:"")+t("locHint");
+  el.textContent=$("#sum-loc").classList.contains("need")&&!pinPos&&!locMine?t("locNeedChoose"):!pinPos&&!locMine?t("locChoose"):(locMine&&myAcc?`±${Math.round(myAcc)} m · `:"")+t("locHint");
   /* look up the street address for the pin (not for a place picked from the list) */
   if(pinPos&&!pinLabel&&(!revAt||distKm(revAt,pinPos)>0.03))reverseLookup([...pinPos]);}
 let pinAddr=null,revAt=null,revTimer=null;
@@ -578,7 +578,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-photo]");i
 
 async function sendRequest(){if(sendBusy||!selType)return;if(isPaused()){toast(t("pausedTitle"),"err");return;}
   const pos=pinPos;
-  if(!pos&&!locMine){toast(t("locNeedChoose"),"err");const f=$("#sum-loc");f.classList.remove("need");void f.offsetWidth;f.classList.add("need");
+  if(!pos&&!locMine){const f=$("#sum-loc");f.classList.remove("need","shake");void f.offsetWidth;f.classList.add("need","shake");renderLocText();
     f.scrollIntoView({behavior:"smooth",block:"center"});return;}
   if(!pos||(!pinMoved&&Date.now()-myPosAt>120000)){toast(t("needFreshGps"),"err");startLocation();return;}
   const noteRaw=$("#note").value.trim();

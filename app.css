@@ -795,5 +795,6 @@ html:not(.light) .pill.badge-winter_hero{background:rgba(80,190,230,.15);color:#
 .loc-mine>span:first-child{width:16px;height:16px;display:inline-flex}
 .loc-mine svg{width:100%;height:100%}
 .loc-search:has(.loc-mine:not(.hidden)) .input{padding-right:150px}
-.loc-field.need .input{border-color:var(--red);box-shadow:0 0 0 3px var(--red-soft)}
-.loc-field.need label{color:var(--red)}
+.loc-field.need .input,.loc-field.need .input:placeholder-shown{border-color:var(--amber);box-shadow:0 0 0 4px var(--amber-soft)}
+.loc-field.need label{color:var(--amber-text)}
+.loc-field.need #loc-txt{color:var(--amber-text);font-weight:600;font-size:13px}
