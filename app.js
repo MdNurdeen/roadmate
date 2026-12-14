@@ -5,7 +5,7 @@
 "use strict";
 (function(){
 
-const APP_VERSION="2.0-s5.39";
+const APP_VERSION="2.0-s5.40";
 const TERMS_VERSION="v2-2026-12-13";
 const SB_URL="https://wyljntcvemegfogokwbi.supabase.co";
 const SB_KEY="sb_publishable_BCrY1y03auKd904Gxz9KdA_S2xg8pc4";
@@ -910,7 +910,7 @@ async function openMyProfile(){showSheet("sh-myprofile");const p=profile||{};
   paint(null);try{const rep=await reputation(user.id);paint(rep);}catch(e){}
   $("#prof-week-sec").classList.toggle("hidden",!isHelper());weekAt=0;renderWeek();loadWeek();}
 /* back returns to the page you came from; a page opened from the map goes back to the map */
-function goBackTo(id){const from=pageFrom[openSheet];if(from===null){hideSheet();return;}if(from)id=from;
+function goBackTo(id){let from=pageFrom[openSheet];if(from&&(from===openSheet||pageFrom[from]===openSheet))from=null;if(from===null){hideSheet();return;}if(from)id=from;
   goingBack=true;try{goTo(id);}finally{goingBack=false;}}
 function goTo(id){if(id==="sh-history")openHistory();else if(id==="sh-menu")openMenu();else if(id==="sh-myprofile")openMyProfile();
   else if(id==="sh-help")openHelp();else showSheet(id);}
@@ -2028,7 +2028,7 @@ function wire(){
   $("#btn-forgot").onclick=onForgot;$("#btn-google").onclick=onGoogle;$("#btn-reset").onclick=onResetSave;
   $("#btn-onb").onclick=onOnboard;$("#btn-onb-out").onclick=signOut;
   $("#btn-menu").onclick=openMenu;
-  $("#mm-profile").onclick=openMyProfile;$("#mm-safety").onclick=()=>showSheet("sh-safetymenu");$("#mm-help").onclick=openHelp;$("#help-send").onclick=sendHelp;$("#help-new").onclick=openHelpNew;$("#hc-send").onclick=sendThreadReply;$$("[data-help-back]").forEach(b=>b.onclick=()=>{helpOpen=null;openHelp();});$("#mm-settings").onclick=()=>showSheet("sh-settings");
+  $("#mm-profile").onclick=openMyProfile;$("#mm-safety").onclick=()=>showSheet("sh-safetymenu");$("#mm-help").onclick=openHelp;$("#help-send").onclick=sendHelp;$("#help-new").onclick=openHelpNew;$("#hc-send").onclick=sendThreadReply;$$("[data-help-back]").forEach(b=>b.onclick=()=>{helpOpen=null;goingBack=true;try{openHelp();}finally{goingBack=false;}});$("#mm-settings").onclick=()=>showSheet("sh-settings");
   $$("[data-menu-back]").forEach(b=>b.onclick=openMenu);$$("[data-page-back]").forEach(b=>b.onclick=()=>goBackTo(b.dataset.pageBack));
   $("#sh-menu .acct-id").onclick=openMyProfile;
   /* swipe a panel down to close it, like tapping outside it */
