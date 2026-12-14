@@ -1981,7 +1981,20 @@ function wire(){
   $("#mm-profile").onclick=()=>{showSheet("sh-myprofile");weekAt=0;renderWeek();loadWeek();};$("#mm-safety").onclick=()=>showSheet("sh-safetymenu");$("#mm-help").onclick=openHelp;$("#help-send").onclick=sendHelp;$("#mm-settings").onclick=()=>showSheet("sh-settings");
   $$("[data-menu-back]").forEach(b=>b.onclick=()=>showSheet("sh-menu"));
   $("#sh-menu .menu-user").onclick=()=>showSheet("sh-myprofile");
-  $("#scrim").onclick=()=>{if(openSheet==="sh-call"&&call){minimizeCall();return;}if(openSheet==="sh-call"&&incoming)return;if(confirmResolve)settleConfirm(false);else hideSheet();};
+  /* swipe a panel down to close it, like tapping outside it */
+(function sheetSwipe(){let el=null,y0=0,dy=0,t0=0,drag=false,scroll0=0;
+  document.addEventListener("touchstart",e=>{const sh=e.target.closest(".sheet.on");if(!sh||e.touches.length!==1)return;
+    if(e.target.closest("input,textarea,select,.no-swipe,.maplibregl-map"))return;
+    el=sh;y0=e.touches[0].clientY;dy=0;t0=Date.now();drag=false;scroll0=sh.scrollTop;},{passive:true});
+  document.addEventListener("touchmove",e=>{if(!el)return;const d=e.touches[0].clientY-y0;
+    if(!drag){if(d>8&&el.scrollTop<=0&&scroll0<=0){drag=true;el.style.transition="none";}else if(Math.abs(d)>8){el=null;return;}else return;}
+    dy=Math.max(0,d);el.style.transform=`translateY(${dy}px)`;if(e.cancelable)e.preventDefault();},{passive:false});
+  const end=()=>{if(!el)return;const sh=el;el=null;if(!drag)return;
+    const fast=dy>40&&dy/(Date.now()-t0)>.5,far=dy>Math.min(140,sh.offsetHeight*.25);
+    sh.style.transition="";sh.style.transform="";
+    if(fast||far)$("#scrim").click();};
+  document.addEventListener("touchend",end);document.addEventListener("touchcancel",end);})();
+$("#scrim").onclick=()=>{if(openSheet==="sh-call"&&call){minimizeCall();return;}if(openSheet==="sh-call"&&incoming)return;if(confirmResolve)settleConfirm(false);else hideSheet();};
   $$("[data-close]").forEach(b=>b.addEventListener("click",()=>hideSheet()));
   $("#confirm-yes").onclick=()=>settleConfirm(true);$("#confirm-no").onclick=()=>settleConfirm(false);
   $$("#theme-seg button").forEach(b=>b.onclick=()=>{lsSet("theme",b.dataset.theme);applyTheme();});
