@@ -5,7 +5,7 @@
 "use strict";
 (function(){
 
-const APP_VERSION="2.0-s5.42";
+const APP_VERSION="2.0-s5.43";
 const TERMS_VERSION="v2-2026-12-13";
 const SB_URL="https://wyljntcvemegfogokwbi.supabase.co";
 const SB_KEY="sb_publishable_BCrY1y03auKd904Gxz9KdA_S2xg8pc4";
@@ -2031,6 +2031,21 @@ function wire(){
   $("#auth-email").placeholder=t("emailPh");$("#auth-pass").placeholder=t("passPh");$("#reset-pass").placeholder=t("passPh");
   $("#auth-legal").innerHTML=legalLinks(t("authLegal"));
   $("#app-version").textContent=t("version",{v:APP_VERSION})+(IS_PREVIEW?" · preview":"");
+  /* hidden screen test: tap the version 5 times. Coloured bars show which height reaches the bottom of the screen. */
+  {let n=0,tm=null;$("#app-version").addEventListener("click",()=>{n++;clearTimeout(tm);tm=setTimeout(()=>n=0,1500);if(n<5)return;n=0;
+    const old=document.getElementById("diag");if(old){old.remove();return;}
+    const d=document.createElement("div");d.id="diag";
+    const bars=[["100%","#e11d48","A"],["100vh","#f59e0b","B"],["100lvh","#16a34a","C"],["100dvh","#2563eb","D"],[screen.height+"px","#9333ea","E"]];
+    const probe=document.createElement("div");probe.style.cssText="position:fixed;top:0;left:0;width:1px;visibility:hidden";document.body.appendChild(probe);
+    const h=v=>{probe.style.height=v;return Math.round(probe.getBoundingClientRect().height);};
+    const ins=document.createElement("div");ins.style.cssText="position:fixed;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top)";document.body.appendChild(ins);
+    const cs=getComputedStyle(ins);const info=`inner ${innerHeight} · client ${document.documentElement.clientHeight} · vv ${Math.round(visualViewport?visualViewport.height:0)} · screen ${screen.height} · safe top ${cs.paddingTop} bottom ${cs.paddingBottom} · standalone ${navigator.standalone?"yes":"no"}`;
+    ins.remove();
+    d.style.cssText="position:fixed;inset:0;z-index:9999;pointer-events:auto;background:rgba(255,255,255,.0)";
+    d.innerHTML=bars.map((b,i)=>`<div style="position:fixed;top:0;left:${2+i*18}%;width:16%;height:${b[0]};background:${b[1]};opacity:.85;color:#fff;font:700 18px system-ui;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px">${b[2]}</div>`).join("")+
+      `<div style="position:fixed;top:0;bottom:0;right:0;width:6%;background:#111"></div>`+
+      `<div style="position:fixed;left:8px;right:8px;top:40%;background:#fff;color:#111;font:600 13px/1.4 system-ui;padding:10px;border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,.3)">${bars.map(b=>`${b[2]} ${b[0]} = ${h(b[0])}`).join(" · ")}<br>${info}<br>Tap anywhere to close.</div>`;
+    probe.remove();d.addEventListener("click",()=>d.remove());document.body.appendChild(d);});}
   $$("#auth-mode button").forEach(b=>b.onclick=()=>{authMode=b.dataset.mode;renderAuthMode();});renderAuthMode();
   $("#auth-form").addEventListener("submit",onAuthSubmit);
   $("#btn-forgot").onclick=onForgot;$("#btn-google").onclick=onGoogle;$("#btn-reset").onclick=onResetSave;
