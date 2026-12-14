@@ -5,7 +5,7 @@
 "use strict";
 (function(){
 
-const APP_VERSION="2.0-s5.24";
+const APP_VERSION="2.0-s5.39";
 const TERMS_VERSION="v2-2026-12-13";
 const SB_URL="https://wyljntcvemegfogokwbi.supabase.co";
 const SB_KEY="sb_publishable_BCrY1y03auKd904Gxz9KdA_S2xg8pc4";
@@ -121,8 +121,9 @@ let timers={},helperCount=null,historyCount=null,sendBusy=false;
 let toastTimer=null;
 function toast(msg,kind){const el=$("#toast");el.textContent=msg;el.classList.toggle("err",kind==="err");
   el.classList.add("on");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("on"),3800);}
-let openSheet=null;
-function showSheet(id){if(openSheet&&openSheet!==id)hideSheet(true);
+let openSheet=null,pageFrom={},goingBack=false;
+function showSheet(id){if(!goingBack&&openSheet!==id){const cur=openSheet&&$("#"+openSheet);pageFrom[id]=cur&&cur.classList.contains("page")?openSheet:null;}
+  if(openSheet&&openSheet!==id)hideSheet(true);
   openSheet=id;$("#scrim").classList.add("on");$("#"+id).classList.add("on");renderCallPill();}
 function hideSheet(keepScrim){if(!openSheet)return;if(openSheet==="sh-incoming"){clearReqArea();stopAlert();document.body.classList.remove("inc-open");if(view!=="offer")clearLink();}$("#"+openSheet).classList.remove("on");openSheet=null;
   if(!keepScrim)$("#scrim").classList.remove("on");renderCallPill();}
@@ -258,7 +259,7 @@ function enterApp(){showScreen(null);renderUser();startLocation();ensureMap();
   loadShift();
   refreshHelpers();clearInterval(timers.helpers);timers.helpers=setInterval(refreshHelpers,20000);
   loadHistoryCount();registerSW();
-  loadStanding();checkAdmin();renderMenuExtras();setTimeout(checkPendingRating,2500);}
+  loadStanding();renderMenuExtras();setTimeout(checkPendingRating,2500);}
 function stopAll(){Object.values(timers).forEach(x=>{clearInterval(x);clearTimeout(x);});timers={};
   if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null;}}
 function avatarHtml(p){const n=(p&&p.first_name)||"?";
@@ -297,7 +298,7 @@ function ensureMap(){if(map||!window.maplibregl)return;
   map.on("style.load",()=>{mapReady=true;restyleMap();});
   setTimeout(()=>{if(!mapReady&&!fellBack){fellBack=true;useFallbackMap();}},9000);
   map.on("dragstart",()=>{if(isPhone()&&sheet.state==="full"&&["home","active","job"].includes(view))setSheet("peek",false);});
-  map.on("click",e=>{if(view==="details"){pinPos=[e.lngLat.lng,e.lngLat.lat];pinMoved=true;locMine=false;$("#sum-loc").classList.remove("need");pinLabel=null;pinAddr=null;drawPin(false);renderLocText();}});}
+  map.on("click",e=>{if(isPhone()&&sheet.state==="full"&&view!=="details"&&$("#panel").classList.contains("can-peek")){setSheet("peek",true);return;}if(view==="details"){pinPos=[e.lngLat.lng,e.lngLat.lat];pinMoved=true;locMine=false;$("#sum-loc").classList.remove("need");pinLabel=null;pinAddr=null;drawPin(false);renderLocText();}});}
 function useFallbackMap(){mapFallback=true;$("#map").classList.add("map-fallback");try{map.setStyle(rasterStyle());}catch(e){}}
 function setMapStyle(){if(!map||mapFallback)return;map.setStyle(OFM+(isLight()?"positron":"dark"));}
 function setPaint(id,prop,val){try{if(map.getLayer(id))map.setPaintProperty(id,prop,val);}catch(e){}}
@@ -484,7 +485,7 @@ function renderThread(){const tk=helpData.find(x=>x.id===helpOpen);if(!tk)return
   $("#hc-thread").innerHTML=tk.messages.map(m=>`<div class="th-msg${m.from_admin?" us":""}"><span class="who">${esc(m.from_admin?t("helpUs"):t("helpYou"))} · ${esc(ago(m.at))}</span><p>${esc(m.body)}</p>${m.job?`<span class="th-job">${IC.pin}${esc(jobLabel(m.job))}</span>`:""}</div>`).join("")
     +(tk.status==="open"?`<p class="tiny faint hc-wait">${esc(t("helpWaiting"))}</p>`:"");
   const closed=tk.status==="closed";$("#hc-compose").classList.toggle("hidden",closed);$("#hc-closed").classList.toggle("hidden",!closed);
-  const js=$("#hc-job");js.innerHTML=jobOptions().replace(esc(t("helpNoJob")),esc(t("helpAttachLabel")));js.classList.toggle("hidden",!helpJobs.length);
+  const js=$("#hc-job");js.innerHTML=jobOptions();js.classList.toggle("hidden",!helpJobs.length);
   $("#hc-input").placeholder=t("helpReplyPh");
   requestAnimationFrame(()=>{const b=$("#hc-thread");b.scrollTop=b.scrollHeight;});}
 async function sendThreadReply(){const v=$("#hc-input").value.trim();if(v.length<2){toast(t("helpWriteMore"),"err");return;}
@@ -495,7 +496,7 @@ async function sendThreadReply(){const v=$("#hc-input").value.trim();if(v.length
 function lastJobForHelp(){const j=active||job;if(j)return j.id;try{return lsGet("lastJob:"+user.id)||null;}catch(e){return null;}}
 let helpJobs=[];
 function jobLabel(j){return t("helpJobTag",{type:j.help_type||j.type,when:new Date(j.created_at||j.at).toLocaleDateString([],{month:"short",day:"numeric"})});}
-function jobOptions(){return `<option value="">${esc(t("helpNoJob"))}</option>`+helpJobs.map(j=>`<option value="${esc(j.id)}">${esc(j.help_type)} · ${esc(new Date(j.created_at).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))} · ${esc(money(j.offer_amount))}</option>`).join("");}
+function jobOptions(){return `<option value="">${esc(t("helpAttachLabel"))}</option>`+helpJobs.map(j=>`<option value="${esc(j.id)}">${esc(j.help_type)} · ${esc(new Date(j.created_at).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))} · ${esc(money(j.offer_amount))}</option>`).join("");}
 async function loadHelpJobs(){try{const {data}=await sb.from("help_requests").select("id,help_type,created_at,offer_amount,status").or(`requester_id.eq.${user.id},helper_id.eq.${user.id}`).order("created_at",{ascending:false}).limit(15);
     helpJobs=data||[];}catch(e){helpJobs=[];}
   $("#help-job").innerHTML=jobOptions();$("#help-job-row").classList.toggle("hidden",!helpJobs.length);if(helpOpen&&openSheet==="sh-help-chat")renderThread();}
@@ -665,7 +666,7 @@ function viewPhoto(id){const ph=photoCache[id];if(!ph)return;
 document.addEventListener("click",e=>{const b=e.target.closest("[data-photo]");if(b){e.preventDefault();viewPhoto(b.dataset.photo);}});
 
 async function sendRequest(){if(sendBusy||!selType)return;if(isPaused()){toast(t("pausedTitle"),"err");return;}
-  const pos=pinPos;
+  const pos=locMine&&myPos?[...myPos]:pinPos;   /* "my location" sends where you are now, not where you were when you tapped it */
   if(!pos&&!locMine){const f=$("#sum-loc");f.classList.remove("need","shake");void f.offsetWidth;f.classList.add("need","shake");renderLocText();
     f.scrollIntoView({behavior:"smooth",block:"center"});return;}
   if(!pos||(!pinMoved&&Date.now()-myPosAt>120000)){toast(t("needFreshGps"),"err");startLocation();return;}
@@ -908,7 +909,10 @@ async function openMyProfile(){showSheet("sh-myprofile");const p=profile||{};
     $("#prof-badges").innerHTML=rep?badgesHtml(rep,p):"";};
   paint(null);try{const rep=await reputation(user.id);paint(rep);}catch(e){}
   $("#prof-week-sec").classList.toggle("hidden",!isHelper());weekAt=0;renderWeek();loadWeek();}
-function goBackTo(id){if(id==="sh-history")openHistory();else if(id==="sh-menu")openMenu();else if(id==="sh-myprofile")openMyProfile();
+/* back returns to the page you came from; a page opened from the map goes back to the map */
+function goBackTo(id){const from=pageFrom[openSheet];if(from===null){hideSheet();return;}if(from)id=from;
+  goingBack=true;try{goTo(id);}finally{goingBack=false;}}
+function goTo(id){if(id==="sh-history")openHistory();else if(id==="sh-menu")openMenu();else if(id==="sh-myprofile")openMyProfile();
   else if(id==="sh-help")openHelp();else showSheet(id);}
 /* swipe in from the left edge of a page to go back */
 (function edgeBack(){let sh=null,x0=0,y0=0,dx=0;
@@ -1980,7 +1984,6 @@ function renderStanding(){const el=$("#standing");if(!el)return;const st=standin
 
 /* ---------- menu extras + waitlist ---------- */
 function renderMenuExtras(){const tc=trusted();$("#mi-trusted-v").textContent=tc?tc.name:t("trustedNone");}
-async function checkAdmin(){try{const {data}=await sb.rpc("is_admin");$("#mi-admin").classList.toggle("hidden",data!==true);}catch(e){}}
 async function joinWaitlist(){const a=myPos?[Math.round(myPos[0]*10)/10,Math.round(myPos[1]*10)/10]:[null,null];
   try{const {error}=await sb.from("waitlist").upsert({user_id:user.id,area_lat:a[1],area_lng:a[0]});if(error&&!/relation|PGRST205|does not exist/i.test(error.message||""))throw error;}
   catch(e){toast(t("tryAgain"),"err");return;}
@@ -2052,7 +2055,6 @@ $("#scrim").onclick=()=>{if(openSheet==="sh-call"&&call){minimizeCall();return;}
     if(error){toast(t("tryAgain"),"err");return;}profile={...profile,first_name:n.slice(0,40)};renderUser();hideSheet();toast(t("saved"));};
   $("#mi-history").onclick=openHistory;
   $("#tile-history").onclick=openHistory;
-  $("#btn-history").onclick=openHistory;
   $("#mm-history").onclick=openHistory;
   $("#call-min").onclick=minimizeCall;
   $("#call-pill").onclick=()=>{if(!call)return;setCallUi(call.state);showSheet("sh-call");};

@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V" crossorigin="anonymous">
-<link rel="stylesheet" href="app.css?v=s5.38">
+<link rel="stylesheet" href="app.css?v=s5.39">
 <script>
 /* theme before first paint: dark by default */
 (function(){try{var t=localStorage.getItem("rm2:theme")||"light";
@@ -35,7 +35,6 @@
   <div class="brand-pill"><span class="mark" data-ic="mark"></span><span data-t="appName"></span></div>
   <button class="offers-btn hidden" id="btn-offers" aria-label="Offers near you"><span class="ic" data-ic="handshake"></span><span data-t="offersBtn"></span><i class="cnt" id="offers-count"></i></button>
   <div class="spacer"></div>
-  <button class="top-history" id="btn-history" aria-label="History" data-ic="clock"></button>
   <button class="avatar" id="btn-menu" aria-label="Menu"></button>
 </header>
 <button class="call-pill hidden" id="call-pill" aria-label="Back to the call"><span class="dot"></span><span id="call-pill-t"></span></button>
@@ -226,7 +225,7 @@
     <p class="small muted" data-t="helpContactSub"></p>
     <span class="menu-h" data-t="helpTopicLabel"></span>
     <div class="chips" id="help-topics"></div>
-    <div class="field hidden" id="help-job-row"><label for="help-job" data-t="helpAttachLabel"></label><select class="input" id="help-job"></select></div>
+    <div class="field hidden" id="help-job-row"><select class="input" id="help-job" aria-label="Attach a job (optional)"></select></div>
     <div class="field"><label for="help-msg" data-t="helpMsgLabel"></label><textarea class="input" id="help-msg" maxlength="2000" rows="5"></textarea></div>
     <button class="btn" id="help-send" type="button"><span data-t="helpSend"></span></button>
     <p class="tiny faint" data-t="helpEmergency"></p>
@@ -286,7 +285,6 @@
   <div class="menu-list">
     <a class="menu-item" href="terms.html" target="_blank" rel="noopener"><span data-ic="doc"></span><span class="t" data-t="terms"></span></a>
     <a class="menu-item" href="privacy.html" target="_blank" rel="noopener"><span data-ic="lock"></span><span class="t" data-t="privacy"></span></a>
-    <a class="menu-item hidden" id="mi-admin" href="admin.html"><span data-ic="lock"></span><span class="t" data-t="admin"></span></a>
   </div></div>
   <p class="tiny faint" style="text-align:center" id="app-version"></p>
 </aside>
@@ -527,7 +525,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj" crossorigin="anonymous" defer></script>
-<script src="strings.js?v=s5.38" defer></script>
-<script src="app.js?v=s5.38" defer></script>
+<script src="strings.js?v=s5.39" defer></script>
+<script src="app.js?v=s5.39" defer></script>
 </body>
 </html>
