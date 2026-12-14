@@ -5,7 +5,7 @@
 "use strict";
 (function(){
 
-const APP_VERSION="2.0-s5.43";
+const APP_VERSION="2.0-s5.44";
 const TERMS_VERSION="v2-2026-12-13";
 const SB_URL="https://wyljntcvemegfogokwbi.supabase.co";
 const SB_KEY="sb_publishable_BCrY1y03auKd904Gxz9KdA_S2xg8pc4";
@@ -146,7 +146,7 @@ matchMedia("(prefers-color-scheme: light)").addEventListener("change",()=>{if(th
 function syncChrome(){const d=document.documentElement;
   const pg=document.body.classList.contains("page-view")||(openSheet&&$("#"+openSheet)&&$("#"+openSheet).classList.contains("page"));
   const onApp=!$("#topbar").classList.contains("hidden");
-  const c=getComputedStyle(d).getPropertyValue(pg||!onApp?"--bg":"--card").trim()||(isLight()?"#eef0f4":"#070b12");
+  const c=getComputedStyle(d).getPropertyValue("--bg").trim()||(isLight()?"#eef0f4":"#070b12");
   d.style.backgroundColor=c;
   const m=document.querySelector('meta[name="theme-color"]');if(m&&m.content!==c)m.content=c;}
 
