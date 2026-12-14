@@ -789,3 +789,11 @@ html:not(.light) .pill.badge-winter_hero{background:rgba(80,190,230,.15);color:#
 .msg.photo .ph-wait{display:grid;place-items:center;width:180px;height:130px;border-radius:12px;background:var(--card-3);color:var(--text-3)}
 .msg.photo .ph-wait svg{width:28px;height:28px}
 .chat-form .chat-cam{background:var(--card-2);color:var(--text-2);box-shadow:inset 0 0 0 1px var(--line)}
+
+.loc-mine{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 11px 0 9px;border-radius:16px;
+  background:var(--amber-soft);color:var(--amber-text);font-size:12.5px;font-weight:600;white-space:nowrap}
+.loc-mine>span:first-child{width:16px;height:16px;display:inline-flex}
+.loc-mine svg{width:100%;height:100%}
+.loc-search:has(.loc-mine:not(.hidden)) .input{padding-right:150px}
+.loc-field.need .input{border-color:var(--red);box-shadow:0 0 0 3px var(--red-soft)}
+.loc-field.need label{color:var(--red)}

@@ -77,7 +77,7 @@ window.STRINGS={en:{
   step1:"STEP 1 OF 2",step2:"STEP 2 OF 2",
   whatHappened:"What's going on?",checkAndSend:"Check and send",
   yourLocation:"Your location",dragPin:"Drag the pin if it's not quite right",
-  locFieldLabel:"Where do you need help?",locSearchPh:"Type an address or place",currentLoc:"Current location",locHint:"Tap to type an address, or drag the pin on the map.",
+  locFieldLabel:"Where do you need help?",locSearchPh:"Address or place",currentLoc:"Current location",locHint:"Tap to change it, or drag the pin on the map.",locChoose:"Type an address, use your location, or tap the spot on the map.",locNeedChoose:"Choose where you need help first.",useMyLocationShort:"Use my location",
   locPinned:"Pinned on the map",useMyLocation:"Use my current location",locFinding:"Finding the address…",
   locSearching:"Searching…",locNone:"No places found nearby. Try a street name, or drag the pin.",locFailed:"Search isn't working right now. Drag the pin instead.",
   locOutside:"That place is outside the area RoadMate covers for now.",
