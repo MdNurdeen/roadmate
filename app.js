@@ -5,7 +5,7 @@
 "use strict";
 (function(){
 
-const APP_VERSION="2.0-s5.50";
+const APP_VERSION="2.0-s5.51";
 const TERMS_VERSION="v2-2026-12-13";
 const SB_URL="https://wyljntcvemegfogokwbi.supabase.co";
 const SB_KEY="sb_publishable_BCrY1y03auKd904Gxz9KdA_S2xg8pc4";
@@ -928,6 +928,7 @@ function closeToPrev(){const f=pageFrom[openSheet];if(!f){hideSheet();return;}go
 function goTo(id){if(id==="sh-history")openHistory();else if(id==="sh-menu")openMenu();else if(id==="sh-myprofile")openMyProfile();
   else if(id==="sh-help")openHelp();else showSheet(id);}
 /* swipe in from the left edge of a page to go back */
+document.addEventListener("scroll",e=>{const pg=e.target;if(!pg||!pg.classList||!pg.classList.contains("page"))return;const bar=pg.querySelector(":scope>.page-bar");if(bar)bar.classList.toggle("scrolled",pg.scrollTop>4);},true);
 (function edgeBack(){let sh=null,x0=0,y0=0,dx=0;
   document.addEventListener("touchstart",e=>{const pg=e.target.closest(".sheet.page.on");if(!pg||e.touches[0].clientX>28){sh=null;return;}
     sh=pg;x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;},{passive:true});
@@ -2131,7 +2132,9 @@ function repLine(p,rep){const stars=rep?rep.stars:(Number(p&&p.rating)>0&&Number
   const helps=rep?rep.helps:Number(p&&p.helps_given)||0;const bits=[];
   if(stars)bits.push(`<span class="stars-inline">${IC.star}${Number(stars).toFixed(1)}</span>`);
   bits.push(esc(helps?t("helpsCount",{n:helps}):t("newHere")));return bits.join(" · ");}
-function badgesHtml(rep,p){let list=rep&&Array.isArray(rep.badges)?rep.badges:[];
+function badgesHtml(rep,p){let list=rep&&Array.isArray(rep.badges)?rep.badges.slice():[];
+  /* "Verified" now means RoadMate checked their ID, so it comes only from the profile, never from the old badge list */
+  list=list.filter(b=>b!=="verified");if(rep&&p&&p.verified)list.unshift("verified");
   if(!rep){if(p&&p.verified)list.push("verified");if(Number(p&&p.helps_given)>=1)list.push("first_help");if(Number(p&&p.helps_given)>=10)list.push("ten_helps");}
   const top=rep&&Array.isArray(rep.top_compliments)?rep.top_compliments:[];
   if(!list.length&&!top.length)return "";
