@@ -389,13 +389,12 @@ async function refreshHelpers(){if(!sb||!user)return;
   renderHome();}
 
 /* ---------- views ---------- */
-function go(v){const from=view;view=v;["home","type","details","active","history","helper","offer","job"].forEach(x=>$("#v-"+x).classList.toggle("hidden",x!==v));
+function go(v){if(v==="history"){openHistory();return;}const from=view;document.body.classList.toggle("page-view",v==="helper");view=v;["home","type","details","active","history","helper","offer","job"].forEach(x=>$("#v-"+x).classList.toggle("hidden",x!==v));
   $("#panel").scrollTop=0;
   if(v==="home"){renderHome();clearPin();pinPos=null;}
   if(v==="type"){renderTypes();$("#type-nohelp").classList.toggle("hidden",!(helperCount===0));}
   if(v==="details")renderDetails();
   if(v==="active")renderActive();
-  if(v==="history")renderHistory();
   if(v==="job")renderJob();
   if(v==="offer")renderOffer();
   if(v!=="offer"){clearInterval(counterPoll);if(openSheet!=="sh-incoming")clearLink();}
@@ -540,13 +539,11 @@ async function loadWeek(){if(!isHelper()||Date.now()-weekAt<10*60000)return;week
   try{const {data,error}=await sb.rpc("my_week");if(error)throw error;week=data;}catch(e){week=null;}renderWeek();}
 function renderWeek(){const el=$("#week-card");if(!el)return;
   if(!week||!isHelper()){el.classList.add("hidden");return;}
-  const w=week,bits=[];
-  if(w.helps){bits.push(w.helps===1?t("weekHelp1"):t("weekHelps",{n:w.helps}));
-    if(Number(w.earned)>0)bits.push(t("weekEarned",{p:money(w.earned)}));if(w.free)bits.push(t("weekFree",{n:w.free}));
-    if(w.overall!=null)bits.push(t("weekRating",{s:Number(w.overall).toFixed(1)}));}
-  const extra=[w.ratings?(w.ratings===1?t("weekNewRating1"):t("weekNewRatings",{n:w.ratings})):"",w.helps&&w.prev_helps!=null&&w.helps>w.prev_helps?t("weekUp",{n:w.prev_helps}):"",w.top_compliment?t("weekTop",{c:w.top_compliment}):""].filter(Boolean).join(" · ");
-  el.innerHTML=`<div class="wk-head"><span class="eyebrow">${esc(t("weekTitle"))}</span></div>`+
-    (w.helps?`<div class="wk-stats">${bits.map(x=>`<span>${esc(x)}</span>`).join("")}</div>${extra?`<p class="tiny faint">${esc(extra)}</p>`:""}`:`<p class="small muted">${esc(t("weekNone"))}</p>`);
+  const w=week,cell=(v,l)=>`<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`;
+  const extra=[w.ratings?(w.ratings===1?t("weekNewRating1"):t("weekNewRatings",{n:w.ratings})):"",w.helps&&w.prev_helps!=null&&w.helps>w.prev_helps?t("weekUp",{n:w.prev_helps}):"",w.top_compliment?t("weekTop",{c:w.top_compliment}):""].filter(Boolean);
+  el.innerHTML=w.helps?`<div class="wk-cells">${cell(w.helps,t("weekCellHelped"))}${cell(money(w.earned),t("weekCellAgreed"))}<div><b>${w.overall!=null?Number(w.overall).toFixed(1)+' <i class="star">★</i>':"–"}</b><span>${esc(t("acctRating"))}</span></div></div>
+      ${extra.length?`<p class="wk-note">${extra.map(esc).join(". ")}.</p>`:""}`
+    :`<p class="small muted">${esc(t("weekNone"))}</p>`;
   el.classList.remove("hidden");}
 
 function renderHome(){if(!profile)return;const h=new Date().getHours();
@@ -867,20 +864,60 @@ async function openHistDetail(id){const r=histRows.find(x=>x.id===id);if(!r)retu
       if($("#hd-rate"))$("#hd-rate").onclick=()=>openRating(r.id,other,person,iHelped?"helper":"requester",{edit:mine,fromHistory:true});}}}
 async function loadHistoryCount(){try{const {count}=await sb.from("help_requests").select("id",{count:"exact",head:true})
     .or(`requester_id.eq.${user.id},helper_id.eq.${user.id}`);historyCount=count||0;renderHome();}catch(e){}}
-async function renderHistory(){const list=$("#history-list");list.innerHTML=`<div class="menu-item"><span class="spin"></span></div>`;
+function histRowHtml(r){const ht=typeFor(r.help_type),d=new Date(r.created_at),helped=r.helper_id===user.id;
+  const stTxt={open:t("stOpen"),accepted:t("stAccepted"),resolved:t("stResolved"),cancelled:t("stCancelled")};
+  return `<button class="hist-row st-${esc(r.status)}" type="button" data-hid="${esc(r.id)}"><span class="hr-ic ${helped?"helped":""}">${IC[ht.ic]||IC.info}</span>
+    <span class="hr-t"><b>${esc(r.help_type)}</b><small>${esc(helped?t("histHelped"):t("histAsked"))}, ${esc(d.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"}))} at ${esc(d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}))}</small></span>
+    <span class="hr-v"><b>${esc(money(r.offer_amount))}</b><small class="hr-st">${esc(stTxt[r.status]||r.status)}</small></span></button>`;}
+function openHistory(){showSheet("sh-history");renderHistory();}
+async function renderHistory(){const list=$("#history-list");if(!histRows.length)list.innerHTML=`<div class="hist-empty"><span class="spin"></span></div>`;
   try{const {data,error}=await sb.from("help_requests").select("*")
-      .or(`requester_id.eq.${user.id},helper_id.eq.${user.id}`).order("created_at",{ascending:false}).limit(60);
-    if(error)throw error;
-    if(!data||!data.length){list.innerHTML=`<div class="menu-item"><span class="t muted">${esc(t("historyEmpty"))}</span></div>`;return;}
-    const stTxt={open:t("stOpen"),accepted:t("stAccepted"),resolved:t("stResolved"),cancelled:t("stCancelled")};
-    histRows=data;
-    list.innerHTML=data.map(r=>{const ht=typeFor(r.help_type),d=new Date(r.created_at);
-      const role=r.helper_id===user.id?t("hdYouHelped"):t("hdYouAsked");const paid="";
-      return `<button class="menu-item hist-row" data-hid="${esc(r.id)}"><span style="color:var(--amber-text)">${IC[ht.ic]}</span><span class="t"><b style="font-weight:600;display:block">${esc(r.help_type)}</b>
-        <span class="small muted">${esc(role)} · ${esc(d.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}))}, ${esc(d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}))}</span></span>
-        <span style="text-align:right"><b style="display:block;font-weight:600">${esc(money(r.offer_amount))}</b><span class="tiny ${r.status==="resolved"?"":"faint"}" style="${r.status==="resolved"?"color:var(--green)":""}">${esc(stTxt[r.status]||r.status)}</span>${paid}</span></button>`;}).join("");
+      .or(`requester_id.eq.${user.id},helper_id.eq.${user.id}`).order("created_at",{ascending:false}).limit(100);
+    if(error)throw error;histRows=data||[];
+    if(!histRows.length){$("#hist-sum").innerHTML="";list.innerHTML=`<div class="hist-empty">${esc(t("acctNoJobs"))}</div>`;return;}
+    const asked=histRows.filter(r=>r.requester_id===user.id),helped=histRows.filter(r=>r.helper_id===user.id);
+    const sum=(rs)=>rs.filter(r=>r.status==="resolved").reduce((a,r)=>a+Math.max(0,Number(r.offer_amount)||0),0);
+    $("#hist-sum").innerHTML=`<div><b>${asked.length}</b><span>${esc(t("histAsked"))}</span></div><div><b>${helped.length}</b><span>${esc(t("histHelped"))}</span></div>`+
+      (helped.length?`<div><b>${esc(money(sum(helped)))}</b><span>${esc(t("acctEarnedShort"))}</span></div>`:`<div><b>${esc(money(sum(asked)))}</b><span>${esc(t("acctPaidShort"))}</span></div>`);
+    const groups=[];histRows.forEach(r=>{const d=new Date(r.created_at),k=d.toLocaleDateString([],{month:"long",year:"numeric"});
+      let g=groups[groups.length-1];if(!g||g.k!==k){g={k,rows:[]};groups.push(g);}g.rows.push(r);});
+    list.innerHTML=groups.map(g=>`<section class="hist-month"><h3>${esc(g.k)}</h3><div class="hist-group">${g.rows.map(histRowHtml).join("")}</div></section>`).join("");
     $$("#history-list [data-hid]").forEach(b=>b.onclick=()=>openHistDetail(b.dataset.hid));
-  }catch(e){list.innerHTML=`<div class="menu-item"><span class="t muted">${esc(t("tryAgain"))}</span></div>`;}}
+  }catch(e){list.innerHTML=`<div class="hist-empty">${esc(t("tryAgain"))}</div>`;}}
+
+/* ---------- account + profile pages ---------- */
+async function openMenu(){showSheet("sh-menu");
+  const p=profile||{},st=$("#acct-stats");
+  const cell=(v,l)=>`<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`;
+  st.innerHTML=`<div><b>${p.rating!=null?Number(p.rating).toFixed(1)+' <i class="star">★</i>':"–"}</b><span>${esc(t("acctRating"))}</span></div>`+cell(p.helps_given||0,t("acctHelped"))+cell(historyCount!=null?historyCount:"–",t("acctJobs"));
+  const box=$("#acct-last");
+  try{const {data}=await sb.from("help_requests").select("*").or(`requester_id.eq.${user.id},helper_id.eq.${user.id}`).order("created_at",{ascending:false}).limit(1);
+    const r=data&&data[0];
+    if(!r){box.innerHTML=`<div class="hist-empty">${esc(t("acctNoJobs"))}</div>`;$("#mm-history").classList.add("hidden");return;}
+    if(!histRows.find(x=>x.id===r.id))histRows=[r,...histRows];
+    box.innerHTML=histRowHtml(r);$("#mm-history").classList.remove("hidden");
+    $$("#acct-last [data-hid]").forEach(b=>b.onclick=()=>openHistDetail(b.dataset.hid));}
+  catch(e){box.innerHTML="";}}
+async function openMyProfile(){showSheet("sh-myprofile");const p=profile||{};
+  $("#prof-avatar").innerHTML=avatarHtml(p);$("#prof-name").textContent=p.first_name||"";
+  $("#prof-since").textContent=p.created_at?t("memberSince",{d:new Date(p.created_at).toLocaleDateString([],{month:"long",year:"numeric"})}):"";
+  const rr=$("#prof-rating");
+  const paint=(rep)=>{const n=rep&&rep.ratings||0;
+    rr.innerHTML=p.rating!=null&&n?`<b>${Number(p.rating).toFixed(1)}</b><span class="stars">${"★".repeat(Math.round(p.rating))}<i>${"★".repeat(5-Math.round(p.rating))}</i></span><small>${esc(n===1?t("ratingFrom1"):t("ratingFrom",{n}))}</small>`
+      :`<small>${esc(t("noRatingYet"))}</small>`;
+    $("#prof-badges").innerHTML=rep?badgesHtml(rep,p):"";};
+  paint(null);try{const rep=await reputation(user.id);paint(rep);}catch(e){}
+  $("#prof-week-sec").classList.toggle("hidden",!isHelper());weekAt=0;renderWeek();loadWeek();}
+function goBackTo(id){if(id==="sh-history")openHistory();else if(id==="sh-menu")openMenu();else if(id==="sh-myprofile")openMyProfile();
+  else if(id==="sh-help")openHelp();else showSheet(id);}
+/* swipe in from the left edge of a page to go back */
+(function edgeBack(){let sh=null,x0=0,y0=0,dx=0;
+  document.addEventListener("touchstart",e=>{const pg=e.target.closest(".sheet.page.on");if(!pg||e.touches[0].clientX>28){sh=null;return;}
+    sh=pg;x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;},{passive:true});
+  document.addEventListener("touchmove",e=>{if(!sh)return;dx=e.touches[0].clientX-x0;const dy=Math.abs(e.touches[0].clientY-y0);
+    if(dy>dx&&dx<20){sh=null;return;}if(dx>0){sh.style.transition="none";sh.style.transform=`translateX(${dx}px)`;if(e.cancelable)e.preventDefault();}},{passive:false});
+  document.addEventListener("touchend",()=>{if(!sh)return;const pg=sh;sh=null;pg.style.transition="";pg.style.transform="";
+    if(dx>90){const b=pg.querySelector(".page-bar [data-page-back],.page-bar [data-help-back],.page-bar [data-close],.sheet-head [data-help-back]");if(b)b.click();}});})();
 
 /* =====================================================================
    Stage 2: the helper side
@@ -1987,13 +2024,13 @@ function wire(){
   $("#auth-form").addEventListener("submit",onAuthSubmit);
   $("#btn-forgot").onclick=onForgot;$("#btn-google").onclick=onGoogle;$("#btn-reset").onclick=onResetSave;
   $("#btn-onb").onclick=onOnboard;$("#btn-onb-out").onclick=signOut;
-  $("#btn-menu").onclick=()=>showSheet("sh-menu");
-  $("#mm-profile").onclick=()=>{showSheet("sh-myprofile");weekAt=0;renderWeek();loadWeek();};$("#mm-safety").onclick=()=>showSheet("sh-safetymenu");$("#mm-help").onclick=openHelp;$("#help-send").onclick=sendHelp;$("#help-new").onclick=openHelpNew;$("#hc-send").onclick=sendThreadReply;$$("[data-help-back]").forEach(b=>b.onclick=()=>{helpOpen=null;openHelp();});$("#mm-settings").onclick=()=>showSheet("sh-settings");
-  $$("[data-menu-back]").forEach(b=>b.onclick=()=>showSheet("sh-menu"));
-  $("#sh-menu .menu-user").onclick=()=>showSheet("sh-myprofile");
+  $("#btn-menu").onclick=openMenu;
+  $("#mm-profile").onclick=openMyProfile;$("#mm-safety").onclick=()=>showSheet("sh-safetymenu");$("#mm-help").onclick=openHelp;$("#help-send").onclick=sendHelp;$("#help-new").onclick=openHelpNew;$("#hc-send").onclick=sendThreadReply;$$("[data-help-back]").forEach(b=>b.onclick=()=>{helpOpen=null;openHelp();});$("#mm-settings").onclick=()=>showSheet("sh-settings");
+  $$("[data-menu-back]").forEach(b=>b.onclick=openMenu);$$("[data-page-back]").forEach(b=>b.onclick=()=>goBackTo(b.dataset.pageBack));
+  $("#sh-menu .acct-id").onclick=openMyProfile;
   /* swipe a panel down to close it, like tapping outside it */
 (function sheetSwipe(){let el=null,y0=0,dy=0,t0=0,drag=false,scroll0=0;
-  document.addEventListener("touchstart",e=>{const sh=e.target.closest(".sheet.on");if(!sh||e.touches.length!==1)return;
+  document.addEventListener("touchstart",e=>{const sh=e.target.closest(".sheet.on:not(.page)");if(!sh||e.touches.length!==1)return;
     if(e.target.closest("input,textarea,select,.no-swipe,.maplibregl-map"))return;
     el=sh;y0=e.touches[0].clientY;dy=0;t0=Date.now();drag=false;scroll0=sh.scrollTop;},{passive:true});
   document.addEventListener("touchmove",e=>{if(!el)return;const d=e.touches[0].clientY-y0;
@@ -2013,10 +2050,10 @@ $("#scrim").onclick=()=>{if(openSheet==="sh-call"&&call){minimizeCall();return;}
   $("#btn-name-save").onclick=async()=>{const n=$("#name-input").value.trim().split(/\s+/)[0];if(!n){toast(t("needName"),"err");return;}
     const {error}=await sb.from("profiles").update({first_name:n.slice(0,40)}).eq("id",user.id);
     if(error){toast(t("tryAgain"),"err");return;}profile={...profile,first_name:n.slice(0,40)};renderUser();hideSheet();toast(t("saved"));};
-  $("#mi-history").onclick=()=>{hideSheet();go("history");};
-  $("#tile-history").onclick=()=>go("history");
-  $("#btn-history").onclick=()=>{hideSheet();go("history");};
-  $("#mm-history").onclick=()=>{hideSheet();go("history");};
+  $("#mi-history").onclick=openHistory;
+  $("#tile-history").onclick=openHistory;
+  $("#btn-history").onclick=openHistory;
+  $("#mm-history").onclick=openHistory;
   $("#call-min").onclick=minimizeCall;
   $("#call-pill").onclick=()=>{if(!call)return;setCallUi(call.state);showSheet("sh-call");};
   $("#offers-go-on").onclick=()=>{hideSheet();const sw=$("#avail-switch");if(sw&&!sw.checked){sw.checked=true;setAvailable(true);}};
