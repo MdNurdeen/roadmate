@@ -799,15 +799,11 @@ html:not(.light) .pill.badge-winter_hero{background:rgba(80,190,230,.15);color:#
 .loc-field.need label{color:var(--amber-text)}
 .loc-field.need #loc-txt{color:var(--amber-text);font-weight:600;font-size:13px}
 
-/* storm heads-up + your week */
-.storm-card{display:flex;gap:12px;padding:14px;border-radius:var(--r-md);background:var(--blue-soft,rgba(90,169,255,.14));border:1px solid rgba(90,169,255,.35)}
-.storm-card .ic{width:36px;height:36px;border-radius:11px;background:rgba(90,169,255,.2);color:#5aa9ff;display:grid;place-items:center;flex:none}
-.storm-card .ic svg{width:20px;height:20px}
-.storm-card .t{display:flex;flex-direction:column;gap:4px;font-size:13.5px;color:var(--text-2);align-items:flex-start}
-.storm-card .t b{font-size:15px;color:var(--text)}
-.storm-card .btn{margin-top:6px}
-.storm-card .on{display:inline-flex;gap:6px;align-items:center;margin-top:4px;color:var(--green);font-weight:600;font-size:13px}
-.storm-card .on svg{width:15px;height:15px}
+/* storm on the way, inside Available to help */
+.avail-card.storm{border-color:rgba(90,169,255,.55);background:rgba(90,169,255,.12)}
+.storm-ic{width:34px;height:34px;border-radius:10px;background:rgba(90,169,255,.2);color:#3d8fe6;display:grid;place-items:center;flex:none}
+.storm-ic svg{width:19px;height:19px}
+/* your week */
 .week-card{padding:14px;border-radius:var(--r-md);background:var(--card-2);border:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
 .wk-stats{display:flex;flex-wrap:wrap;gap:6px}
 .wk-stats span{padding:6px 11px;border-radius:10px;background:var(--card);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;box-shadow:inset 0 0 0 1px var(--line)}

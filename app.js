@@ -521,14 +521,11 @@ async function checkStorm(){if(Date.now()-stormAt<30*60000)return;stormAt=Date.n
     storm=snow>=3||freezing||heavy?{cm:Math.round(snow),freezing,start:i>=0?new Date(h.time[i]):null}:null;}
   catch(e){storm=null;}
   renderStorm();}
-function renderStorm(){const el=$("#storm-card");if(!el)return;
-  if(!storm||!isHelper()||active||job){el.classList.add("hidden");return;}
+function stormLine(){if(!storm)return "";
   const what=storm.freezing&&storm.cm>=3?t("stormBoth",{cm:storm.cm}):storm.freezing?t("stormFreezing"):t("stormSnow",{cm:storm.cm});
   const when=storm.start&&storm.start>new Date()?t("stormFrom",{t:storm.start.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}):t("stormSoon");
-  el.innerHTML=`<span class="ic">${IC.snow||IC.info}</span><div class="t"><b>${esc(t("stormTitle"))}</b><span>${esc(what)} ${esc(when)}. ${esc(t("stormSub"))}</span>
-    ${helperState.on?`<span class="on">${IC.check}${esc(t("stormOn"))}</span>`:`<button class="btn slim" id="storm-go" type="button">${esc(t("stormGo"))}</button>`}</div>`;
-  el.classList.remove("hidden");
-  const b=$("#storm-go");if(b)b.onclick=()=>{const sw=$("#avail-switch");if(sw&&!sw.checked){sw.checked=true;sw.dispatchEvent(new Event("change"));}};}
+  return t("stormAvailSub",{what,when});}
+function renderStorm(){if($("#avail-card"))renderAvail();}
 async function loadWeek(){if(!isHelper()||Date.now()-weekAt<10*60000)return;weekAt=Date.now();
   try{const {data,error}=await sb.rpc("my_week");if(error)throw error;week=data;}catch(e){week=null;}renderWeek();}
 function renderWeek(){const el=$("#week-card");if(!el)return;
@@ -981,6 +978,10 @@ function renderAvail(){const card=$("#avail-card");const on=helperState.on;
   card.classList.toggle("hidden",!isHelper()||!!active||!!job);card.classList.toggle("on",on);
   $("#avail-switch").checked=on;
   $("#avail-sub").textContent=on?(helperState.forever?t("availOnUntil"):t("availOn",{t:new Date(helperState.until).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})})):t("availOff");
+  /* storm on the way: the same card says so, instead of a separate banner */
+  const st=!!storm;card.classList.toggle("storm",st&&!on);$("#avail-storm-ic").classList.toggle("hidden",!st||on);
+  $("#avail-title").textContent=st&&!on?t("stormAvailTitle"):t("availTitle");
+  if(st&&!on)$("#avail-sub").textContent=stormLine();else if(st&&on)$("#avail-sub").textContent+=" · "+t("stormThanks");
   $("#avail-dur").classList.add("hidden");card.classList.remove("picking");
   $("#tile-helper").querySelector(".v").textContent=isHelper()?t("tileHelperOn"):t("tileHelperV");}
 async function setAvailable(on){if(availBusy)return;availBusy=true;$("#avail-switch").disabled=true;

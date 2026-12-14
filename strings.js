@@ -106,7 +106,7 @@ window.STRINGS={en:{
     ["How do I become a helper?","Menu → My profile → Become a helper. Add your car, the help you can give and your gear, then turn on Available to help."],
     ["Why is my account paused?","When several different people report the same problem, RoadMate pauses the account while we look into it. Message us here and we'll review it."]
   ],
-  stormTitle:"Storm on the way",stormFreezing:"Freezing rain expected",stormSnow:"About {cm} cm of snow expected",stormBoth:"Snow and freezing rain expected (about {cm} cm)",
+  stormTitle:"Storm on the way",stormAvailTitle:"Storm on the way",stormAvailSub:"Go available: {what} {when}, and requests usually jump.",stormThanks:"Storm on the way, thank you for being out there",stormFreezing:"freezing rain",stormSnow:"about {cm} cm of snow",stormBoth:"snow and freezing rain (about {cm} cm)",
   stormFrom:"from {t}",stormSoon:"in the next few hours",stormSub:"Requests usually jump in storms. Thank you for being out there, and stay safe.",
   stormGo:"Go available",stormOn:"You're available",
   weekTitle:"Your week as a helper",weekHelps:"{n} helped",weekHelp1:"1 helped",weekEarned:"{p} agreed",weekFree:"{n} free",weekRating:"★ {s} rating",weekNewRatings:"{n} new ratings this week",weekNewRating1:"1 new rating this week",
