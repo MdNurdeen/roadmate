@@ -1077,3 +1077,15 @@ body.page-view .input,body.page-view .chip{background:var(--card)}
 .md-thumb.pdf i,.mate-thumbs .pdf i{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.04em}
 .mate-thumbs .pdf{width:46px;height:46px;border-radius:10px}
 .mate-thumbs .pdf svg{width:18px;height:18px}
+
+/* verified Mate badge */
+.vbadge{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin-left:6px;width:18px;height:18px;border-radius:50%;
+  background:var(--green);color:#fff;flex:none;position:relative;top:-1px}
+.vbadge svg{width:11px;height:11px;stroke-width:3.2}
+.vbadge.full{width:auto;height:20px;border-radius:999px;padding:0 8px 0 5px;gap:3px;background:var(--green-soft);color:var(--green);font-size:12px;font-weight:650;letter-spacing:0;top:-2px}
+.vbadge.full svg{width:12px;height:12px;background:var(--green);color:#fff;border-radius:50%;padding:2px;box-sizing:content-box}
+h1 .vbadge{width:22px;height:22px;top:-3px}h1 .vbadge svg{width:13px;height:13px}
+h1 .vbadge.full{height:24px;font-size:13px;width:auto}
+.acct-id .t .vbadge{display:inline-flex;margin-top:0;color:#fff;word-break:normal}
+.acct-id h1{display:flex;align-items:center;flex-wrap:wrap}
+.acct-id h1 .vbadge{top:0}

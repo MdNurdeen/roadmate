@@ -315,5 +315,6 @@ Object.assign(window.STRINGS.en,{
   mateNotApproved:"Your Mate application needs to be approved before you can take jobs.",
   carTitle:"Which car are you driving?",carSub:"The driver you help sees this, so they can spot you. Nobody else does.",carGo:"Go available",carMake:"Make and model",carColour:"Colour",carPlate:"Plate",
   carNeed:"Add your car's make, colour and plate.",
+  vbTitle:"Verified Mate: RoadMate checked their ID",vbShort:"Verified",
   verifyAskTitle:"Get verified first?",verifyAskSub:"RoadMate now checks every Mate's ID. Add your licence, a selfie and your insurance. It takes about 3 minutes, and you get the Verified badge drivers look for.",verifyAskNow:"Verify now",verifyAskLater:"Go online without it"
 });

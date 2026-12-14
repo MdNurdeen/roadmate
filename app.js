@@ -5,7 +5,7 @@
 "use strict";
 (function(){
 
-const APP_VERSION="2.0-s5.49";
+const APP_VERSION="2.0-s5.50";
 const TERMS_VERSION="v2-2026-12-13";
 const SB_URL="https://wyljntcvemegfogokwbi.supabase.co";
 const SB_KEY="sb_publishable_BCrY1y03auKd904Gxz9KdA_S2xg8pc4";
@@ -276,7 +276,7 @@ function stopAll(){Object.values(timers).forEach(x=>{clearInterval(x);clearTimeo
 function avatarHtml(p){const n=(p&&p.first_name)||"?";
   return p&&p.photo_data&&/^data:image\//.test(p.photo_data)?`<img src="${esc(p.photo_data)}" alt="">`:esc(n[0].toUpperCase());}
 function renderUser(){$("#btn-menu").innerHTML=avatarHtml(profile);$("#menu-avatar").innerHTML=avatarHtml(profile);
-  $("#menu-name").textContent=(profile&&profile.first_name)||"";$("#menu-email").textContent=(user&&user.email)||"";
+  $("#menu-name").innerHTML=esc((profile&&profile.first_name)||"")+vb(profile);$("#menu-email").textContent=(user&&user.email)||"";
   $("#mi-name").textContent=(profile&&profile.first_name)||"";renderHome();}
 
 /* ---------- location ---------- */
@@ -780,7 +780,7 @@ function renderActive(){if(!active||view!=="active")return;if(user&&lsGet("lastJ
   if(st>=2&&helperProfile){const v=helperVehicle||{};
     const car=[v.colour,v.make].filter(Boolean).join(" ")||(helperProfile.vehicle||"");
     const rp=repCached(active.helper_id,renderActive);
-    $("#act-helper").innerHTML=`<div class="helper-card"><div class="avatar md">${avatarHtml(helperProfile)}</div><div class="t"><b>${esc(name)}</b>
+    $("#act-helper").innerHTML=`<div class="helper-card"><div class="avatar md">${avatarHtml(helperProfile)}</div><div class="t"><b>${esc(name)}${vb(helperProfile,true)}</b>
       <span>${repLine(helperProfile,rp)}${car?" · "+esc(car):""}</span>
       ${v.plate?`<span class="plate">${esc(v.plate)}</span>`:""}${badgesHtml(rp,helperProfile)}</div></div>`;}
   else $("#act-helper").innerHTML=countersHtml();
@@ -911,7 +911,7 @@ async function openMenu(){showSheet("sh-menu");
     $$("#acct-last [data-hid]").forEach(b=>b.onclick=()=>openHistDetail(b.dataset.hid));}
   catch(e){box.innerHTML="";}}
 async function openMyProfile(){showSheet("sh-myprofile");const p=profile||{};
-  $("#prof-avatar").innerHTML=avatarHtml(p);$("#prof-name").textContent=p.first_name||"";
+  $("#prof-avatar").innerHTML=avatarHtml(p);$("#prof-name").innerHTML=esc(p.first_name||"")+vb(p,true);
   $("#prof-since").textContent=p.created_at?t("memberSince",{d:new Date(p.created_at).toLocaleDateString([],{month:"long",year:"numeric"})}):"";
   const rr=$("#prof-rating");
   const paint=(rep)=>{const n=rep&&rep.ratings||0;
@@ -1008,6 +1008,8 @@ async function saveHelper(){
 /* ---------- becoming a Mate: intro, three steps, then review status or the Mate profile ---------- */
 let mate=null,mateStep="intro",mateEdit=false,mateDocs={licence:null,selfie:null,insurance:null},mateSel={types:[],gear:[],free:false},mateDocKind=null,mateBusy=false,mateAgreed=false;
 const MATE_DOCS=[["licence","mateDocLicence","mateDocLicenceSub","doc"],["selfie","mateDocSelfie","mateDocSelfieSub","user"],["insurance","mateDocIns","mateDocInsSub","shield"]];
+/* verified Mates: a green check next to their name; "full" also writes "Verified" */
+function vb(p,full){return p&&p.verified?`<span class="vbadge${full?" full":""}" title="${esc(t("vbTitle"))}" aria-label="${esc(t("vbTitle"))}">${IC.check}${full?`<span>${esc(t("vbShort"))}</span>`:""}</span>`:"";}
 function isPdfDoc(d){return /^data:application\/pdf/.test(d||"");}
 function mateStatus(){return mate&&mate.status||null;}
 /* null = the database update isn't there yet: behave as before */
@@ -1621,7 +1623,7 @@ async function pollCounters(){if(!active||active.status!=="open"||sqlV2===false)
     sqlV2=true;const ids=new Set(reqCounters.map(c=>c.id));const rows=data||[];
     const need=rows.filter(c=>!c._p).map(c=>c.helper_id);
     if(need.length){const {data:ps}=await sb.from("profiles").select(PUB_COLS).in("id",need);
-      rows.forEach(c=>c._p=(ps||[]).find(p=>p.id===c.helper_id)||{first_name:"A helper"});}
+      rows.forEach(c=>c._p=(ps||[]).find(p=>p.id===c.helper_id)||{first_name:"A Mate"});}
     if(rows.some(c=>!ids.has(c.id)&&c.status==="pending"))chime();
     const gone=reqCounters.find(c=>c.status==="accepted"&&!rows.find(x=>x.id===c.id));
     if(gone)toast(t("helperPassed",{name:gone._p&&gone._p.first_name||""}));
@@ -1632,10 +1634,10 @@ function countersHtml(){if(!active||active.status!=="open"||!reqCounters.length)
     <div><b>${esc(t("waitConfirm",{name:agreed._p.first_name||"",p:money(agreed.amount)}))}</b><div class="small muted">${esc(t("waitConfirmSub"))}</div></div><span class="spin dark"></span></div></div>`;
   const pend=reqCounters.filter(c=>c.status==="pending"),decl=reqCounters.filter(c=>c.status==="declined");
   return pend.map(c=>`<div class="counter-card"><div style="display:flex;gap:12px;align-items:center"><div class="avatar md">${avatarHtml(c._p)}</div>
-    <div><b>${esc(t("counterFrom",{name:c._p.first_name,p:money(c.amount)}))}</b><div class="small muted">${esc(t("counterFromSub",{p:money(active.offer_amount)}))}${Number(c._p.helps_given)?" · "+esc(t("helpsCount2",{n:c._p.helps_given})):""}</div></div></div>
+    <div><b>${esc(t("counterFrom",{name:c._p.first_name,p:money(c.amount)}))}</b>${vb(c._p,true)}<div class="small muted">${esc(t("counterFromSub",{p:money(active.offer_amount)}))}${Number(c._p.helps_given)?" · "+esc(t("helpsCount2",{n:c._p.helps_given})):""}</div></div></div>
     <div class="row2"><button class="btn ghost slim" data-cdecl="${c.id}">${esc(t("declineCounter"))}</button><button class="btn slim" data-cacc="${c.id}">${esc(t("acceptCounter"))}</button></div></div>`).join("")
     +(decl.length?`<div class="offers-old"><div class="reqs-head"><span class="eyebrow">${esc(t("declinedOffers"))}</span><span class="tiny faint">${esc(t("declinedOffersSub"))}</span></div>
-      ${decl.map(c=>`<div class="offer-row"><div class="avatar sm">${avatarHtml(c._p)}</div><div class="t"><b>${esc(c._p.first_name||"")}</b><span>${esc(money(c.amount))}</span></div>
+      ${decl.map(c=>`<div class="offer-row"><div class="avatar sm">${avatarHtml(c._p)}</div><div class="t"><b>${esc(c._p.first_name||"")}${vb(c._p)}</b><span>${esc(money(c.amount))}</span></div>
       <button class="btn slim" data-cacc="${c.id}">${esc(t("acceptCounter"))}</button></div>`).join("")}</div>`:"");}
 async function respondCounter(id,acc){
   try{const {data,error}=await sb.rpc("respond_counter_offer",{p_id:id,p_accept:acc});if(error)throw error;
@@ -1806,7 +1808,7 @@ async function answerPrice(id,kind){if(!match)return;
   catch(e){toast((e&&e.message&&!/fetch|network/i.test(e.message))?e.message:t("pcFailed"),"err");await pollPrice(match.id);renderChat();}}
 function markRead(){if(match)sb.rpc("mark_messages_read",{p_request:match.id}).then(()=>{},()=>{});}
 function openChat(){if(!match)return;
-  $("#chat-avatar").innerHTML=avatarHtml(match.person);$("#chat-name").textContent=match.name;
+  $("#chat-avatar").innerHTML=avatarHtml(match.person);$("#chat-name").innerHTML=esc(match.name)+vb(match.person);
   $("#chat-sub").textContent=typeFor(match.req.help_type).db;
   const q=(match.role==="helper"?S.quickHelper:S.quickRequester)||[];
   $("#chat-quick").innerHTML=q.map(x=>`<button class="chip" type="button">${esc(x)}</button>`).join("");
