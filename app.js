@@ -469,45 +469,55 @@ function initSheet(){const p=$("#panel"),g=$("#grab");
 
 /* ---------- help & support ---------- */
 let helpTopic=null,helpData=[];
-function openHelp(){const S2=S;helpTopic=null;
-  $("#help-faq").innerHTML=(S2.helpFaq||[]).map(([q,a])=>`<details class="faq-item"><summary>${esc(q)}<span class="go">${IC.back}</span></summary><p>${esc(a)}</p></details>`).join("");
-  $("#help-topics").innerHTML=Object.entries(S2.helpTopic||{}).map(([k,v])=>`<button class="chip" type="button" data-topic="${k}">${esc(v)}</button>`).join("");
-  $$("#help-topics .chip").forEach(b=>b.onclick=()=>{helpTopic=b.dataset.topic;$$("#help-topics .chip").forEach(x=>x.classList.toggle("on",x===b));$("#help-contact-err")&&$("#help-contact-err").remove();});
-  loadHelpJobs();
-  $("#help-msg").placeholder=t("helpMsgPh");
-  showSheet("sh-help");loadHelp(true);}
+function openHelp(){showSheet("sh-help");
+  $("#help-faq").innerHTML=(S.helpFaq||[]).map(([q,a])=>`<details class="faq-item"><summary>${esc(q)}<span class="go">${IC.back}</span></summary><p>${esc(a)}</p></details>`).join("");
+  renderHelp();loadHelp(false);if(!helpJobs.length)loadHelpJobs();}
+function openHelpNew(){helpTopic=null;
+  $("#help-topics").innerHTML=Object.entries(S.helpTopic||{}).map(([k,v])=>`<button class="chip" type="button" data-topic="${k}">${esc(v)}</button>`).join("");
+  $$("#help-topics .chip").forEach(b=>b.onclick=()=>{helpTopic=b.dataset.topic;$$("#help-topics .chip").forEach(x=>x.classList.toggle("on",x===b));});
+  $("#help-msg").placeholder=t("helpMsgPh");$("#help-job").innerHTML=jobOptions();$("#help-job").value="";
+  $("#help-job-row").classList.toggle("hidden",!helpJobs.length);showSheet("sh-help-new");if(!helpJobs.length)loadHelpJobs();}
+let helpOpen=null;
+async function openThread(id){helpOpen=id;renderThread();showSheet("sh-help-chat");
+  const tk=helpData.find(x=>x.id===id);if(tk&&tk.unread){try{await sb.rpc("support_mark_read");}catch(e){}helpData.forEach(x=>x.unread=0);renderHelp();renderHelpBadge();}}
+function renderThread(){const tk=helpData.find(x=>x.id===helpOpen);if(!tk)return;const ST=S.helpStatus||{},TP=S.helpTopic||{};
+  $("#hc-topic").textContent=TP[tk.topic]||tk.topic;const st=$("#hc-status");st.textContent=ST[tk.status]||tk.status;st.className="th-st "+tk.status;
+  $("#hc-thread").innerHTML=tk.messages.map(m=>`<div class="th-msg${m.from_admin?" us":""}"><span class="who">${esc(m.from_admin?t("helpUs"):t("helpYou"))} · ${esc(ago(m.at))}</span><p>${esc(m.body)}</p>${m.job?`<span class="th-job">${IC.pin}${esc(jobLabel(m.job))}</span>`:""}</div>`).join("")
+    +(tk.status==="open"?`<p class="tiny faint hc-wait">${esc(t("helpWaiting"))}</p>`:"");
+  const closed=tk.status==="closed";$("#hc-compose").classList.toggle("hidden",closed);$("#hc-closed").classList.toggle("hidden",!closed);
+  const js=$("#hc-job");js.innerHTML=jobOptions().replace(esc(t("helpNoJob")),esc(t("helpAttachLabel")));js.classList.toggle("hidden",!helpJobs.length);
+  $("#hc-input").placeholder=t("helpReplyPh");
+  requestAnimationFrame(()=>{const b=$("#hc-thread");b.scrollTop=b.scrollHeight;});}
+async function sendThreadReply(){const v=$("#hc-input").value.trim();if(v.length<2){toast(t("helpWriteMore"),"err");return;}
+  const b=$("#hc-send");b.disabled=true;
+  try{const {error}=await sb.rpc("support_send",{p_topic:null,p_body:v,p_request:$("#hc-job").value||null,p_ticket:helpOpen});if(error)throw error;
+    $("#hc-input").value="";$("#hc-job").value="";await loadHelp(false);renderThread();}
+  catch(e){toast(authError(e),"err");}finally{b.disabled=false;}}
 function lastJobForHelp(){const j=active||job;if(j)return j.id;try{return lsGet("lastJob:"+user.id)||null;}catch(e){return null;}}
 let helpJobs=[];
 function jobLabel(j){return t("helpJobTag",{type:j.help_type||j.type,when:new Date(j.created_at||j.at).toLocaleDateString([],{month:"short",day:"numeric"})});}
 function jobOptions(){return `<option value="">${esc(t("helpNoJob"))}</option>`+helpJobs.map(j=>`<option value="${esc(j.id)}">${esc(j.help_type)} · ${esc(new Date(j.created_at).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))} · ${esc(money(j.offer_amount))}</option>`).join("");}
 async function loadHelpJobs(){try{const {data}=await sb.from("help_requests").select("id,help_type,created_at,offer_amount,status").or(`requester_id.eq.${user.id},helper_id.eq.${user.id}`).order("created_at",{ascending:false}).limit(15);
     helpJobs=data||[];}catch(e){helpJobs=[];}
-  $("#help-job").innerHTML=jobOptions();const last=lastJobForHelp();if(last&&helpJobs.some(j=>j.id===last))$("#help-job").value="";
-  $("#help-job-row").classList.toggle("hidden",!helpJobs.length);renderHelp();}
+  $("#help-job").innerHTML=jobOptions();$("#help-job-row").classList.toggle("hidden",!helpJobs.length);if(helpOpen&&openSheet==="sh-help-chat")renderThread();}
 async function loadHelp(markRead){try{const {data,error}=await sb.rpc("my_support");if(error)throw error;helpData=data||[];}catch(e){return;}
-  renderHelp();if(markRead&&helpData.some(x=>x.unread)){try{await sb.rpc("support_mark_read");}catch(e){}helpData.forEach(x=>x.unread=0);}
-  renderHelpBadge();}
+  renderHelp();if(helpOpen&&openSheet==="sh-help-chat")renderThread();renderHelpBadge();}
 function renderHelp(){const box=$("#help-thread-list");$("#help-threads").classList.toggle("hidden",!helpData.length);
   const ST=S.helpStatus||{},TP=S.helpTopic||{};
-  box.innerHTML=helpData.map(tk=>`<div class="thread${tk.unread?" new":""}"><div class="th-head"><b>${esc(TP[tk.topic]||tk.topic)}</b><span class="th-st ${esc(tk.status)}">${esc(ST[tk.status]||tk.status)}</span></div>
-    ${tk.messages.map(m=>`<div class="th-msg${m.from_admin?" us":""}"><span class="who">${esc(m.from_admin?t("helpUs"):t("helpYou"))} · ${esc(ago(m.at))}</span><p>${esc(m.body)}</p>${m.job?`<span class="th-job">${IC.pin}${esc(jobLabel(m.job))}</span>`:""}</div>`).join("")}
-    ${tk.status==="open"?`<p class="tiny faint">${esc(t("helpWaiting"))}</p>`:""}
-    ${tk.status!=="closed"?`<div class="th-reply"><input class="input" maxlength="2000" placeholder="${esc(t("helpReplyPh"))}" data-reply-in="${esc(tk.id)}"><button class="btn slim" type="button" data-reply="${esc(tk.id)}">${esc(t("helpReply"))}</button></div>
-      ${helpJobs.length?`<select class="input th-jobsel" data-reply-job="${esc(tk.id)}" aria-label="${esc(t("helpAttachLabel"))}">${jobOptions().replace(esc(t("helpNoJob")),esc(t("helpAttachLabel")))}</select>`:""}`:""}</div>`).join("");
-  $$("#help-thread-list [data-reply]").forEach(b=>b.onclick=async()=>{const id=b.dataset.reply,inp=$(`[data-reply-in="${id}"]`),v=inp.value.trim();
-    if(v.length<2){toast(t("helpWriteMore"),"err");return;}b.disabled=true;
-    const js=$(`[data-reply-job="${id}"]`);
-    try{const {error}=await sb.rpc("support_send",{p_topic:null,p_body:v,p_request:js&&js.value||null,p_ticket:id});if(error)throw error;toast(t("helpSent"));loadHelp(false);}
-    catch(e){toast(authError(e),"err");}finally{b.disabled=false;}});}
+  box.innerHTML=helpData.map(tk=>{const last=tk.messages[tk.messages.length-1]||{};
+    return `<button class="menu-item thread-row${tk.unread?" new":""}" type="button" data-thread="${esc(tk.id)}"><span class="t"><b>${esc(TP[tk.topic]||tk.topic)}${tk.unread?' <i class="dot-new"></i>':""}</b>
+      <small>${esc((last.from_admin?t("helpUs")+": ":"")+(last.body||t("helpNoMsgsYet")))}</small></span>
+      <span class="th-side"><span class="th-st ${esc(tk.status)}">${esc(ST[tk.status]||tk.status)}</span><small>${esc(ago(tk.updated_at))}</small></span><span class="go">${IC.back}</span></button>`;}).join("");
+  $$("#help-thread-list [data-thread]").forEach(b=>b.onclick=()=>openThread(b.dataset.thread));}
 function renderHelpBadge(){const n=helpData.reduce((a,x)=>a+(Number(x.unread)||0),0);const el=$("#mm-help-n");
   if(el){el.textContent=n;el.classList.toggle("hidden",!n);}$("#btn-menu").classList.toggle("has-dot",n>0);}
 async function sendHelp(){const msg=$("#help-msg").value.trim();
   if(!helpTopic){toast(t("helpPickTopic"),"err");$("#help-topics").scrollIntoView({behavior:"smooth",block:"center"});return;}
   if(msg.length<2){toast(t("helpWriteMore"),"err");$("#help-msg").focus();return;}
   const b=$("#help-send");b.disabled=true;
-  try{const {error}=await sb.rpc("support_send",{p_topic:helpTopic,p_body:msg,p_request:$("#help-job").value||null,p_ticket:null});if(error)throw error;
-    $("#help-msg").value="";$("#help-job").value="";helpTopic=null;$$("#help-topics .chip").forEach(x=>x.classList.remove("on"));toast(t("helpSent"));await loadHelp(false);
-    $("#help-threads").scrollIntoView({behavior:"smooth",block:"start"});}
+  try{const {data,error}=await sb.rpc("support_send",{p_topic:helpTopic,p_body:msg,p_request:$("#help-job").value||null,p_ticket:null});if(error)throw error;
+    $("#help-msg").value="";$("#help-job").value="";helpTopic=null;toast(t("helpSent"));await loadHelp(false);
+    const id=Array.isArray(data)?data[0]:data;if(id)openThread(id);else showSheet("sh-help");}
   catch(e){toast(authError(e),"err");}finally{b.disabled=false;}}
 
 /* ---------- storm heads-up + your week (helpers) ---------- */
@@ -1978,7 +1988,7 @@ function wire(){
   $("#btn-forgot").onclick=onForgot;$("#btn-google").onclick=onGoogle;$("#btn-reset").onclick=onResetSave;
   $("#btn-onb").onclick=onOnboard;$("#btn-onb-out").onclick=signOut;
   $("#btn-menu").onclick=()=>showSheet("sh-menu");
-  $("#mm-profile").onclick=()=>{showSheet("sh-myprofile");weekAt=0;renderWeek();loadWeek();};$("#mm-safety").onclick=()=>showSheet("sh-safetymenu");$("#mm-help").onclick=openHelp;$("#help-send").onclick=sendHelp;$("#mm-settings").onclick=()=>showSheet("sh-settings");
+  $("#mm-profile").onclick=()=>{showSheet("sh-myprofile");weekAt=0;renderWeek();loadWeek();};$("#mm-safety").onclick=()=>showSheet("sh-safetymenu");$("#mm-help").onclick=openHelp;$("#help-send").onclick=sendHelp;$("#help-new").onclick=openHelpNew;$("#hc-send").onclick=sendThreadReply;$$("[data-help-back]").forEach(b=>b.onclick=()=>{helpOpen=null;openHelp();});$("#mm-settings").onclick=()=>showSheet("sh-settings");
   $$("[data-menu-back]").forEach(b=>b.onclick=()=>showSheet("sh-menu"));
   $("#sh-menu .menu-user").onclick=()=>showSheet("sh-myprofile");
   /* swipe a panel down to close it, like tapping outside it */

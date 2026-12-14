@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V" crossorigin="anonymous">
-<link rel="stylesheet" href="app.css?v=s5.36">
+<link rel="stylesheet" href="app.css?v=s5.37">
 <script>
 /* theme before first paint: dark by default */
 (function(){try{var t=localStorage.getItem("rm2:theme")||"light";
@@ -202,19 +202,38 @@
   <div class="grab"></div>
   <div class="sheet-head"><button class="close sub-back" data-menu-back aria-label="Back" data-ic="back"></button><h2 data-t="mmHelp"></h2><button class="close" data-close aria-label="Close" data-ic="x"></button></div>
   <div class="help-body">
-    <div class="help-threads hidden" id="help-threads"><span class="menu-h" data-t="helpYourMsgs"></span><div id="help-thread-list" class="stack-s"></div></div>
+    <button class="btn" id="help-new" type="button"><span data-ic="chat"></span><span data-t="helpNewBtn"></span></button>
+    <p class="tiny faint help-24" data-t="helpReplyTime"></p>
+    <div class="help-threads hidden" id="help-threads"><span class="menu-h" data-t="helpYourMsgs"></span><div id="help-thread-list" class="menu-list"></div></div>
     <span class="menu-h" data-t="helpFaqTitle"></span>
     <div class="faq" id="help-faq"></div>
-    <div class="help-contact">
-      <span class="menu-h" data-t="helpContactTitle"></span>
-      <p class="small muted" data-t="helpContactSub"></p>
-      <div class="chips" id="help-topics"></div>
-      <div class="field hidden" id="help-job-row"><label for="help-job" data-t="helpAttachLabel"></label><select class="input" id="help-job"></select></div>
-      <textarea class="input" id="help-msg" maxlength="2000" rows="4"></textarea>
-      <button class="btn" id="help-send" type="button"><span data-t="helpSend"></span></button>
-      <p class="tiny faint" data-t="helpEmergency"></p>
-    </div>
+    <p class="tiny faint" data-t="helpEmergency"></p>
   </div>
+</aside>
+
+<aside class="sheet" id="sh-help-new" aria-label="Message RoadMate">
+  <div class="grab"></div>
+  <div class="sheet-head"><button class="close sub-back" data-help-back aria-label="Back" data-ic="back"></button><h2 data-t="helpNewTitle"></h2><button class="close" data-close aria-label="Close" data-ic="x"></button></div>
+  <div class="help-body">
+    <p class="small muted" data-t="helpContactSub"></p>
+    <span class="menu-h" data-t="helpTopicLabel"></span>
+    <div class="chips" id="help-topics"></div>
+    <div class="field hidden" id="help-job-row"><label for="help-job" data-t="helpAttachLabel"></label><select class="input" id="help-job"></select></div>
+    <div class="field"><label for="help-msg" data-t="helpMsgLabel"></label><textarea class="input" id="help-msg" maxlength="2000" rows="5"></textarea></div>
+    <button class="btn" id="help-send" type="button"><span data-t="helpSend"></span></button>
+    <p class="tiny faint" data-t="helpEmergency"></p>
+  </div>
+</aside>
+
+<aside class="sheet" id="sh-help-chat" aria-label="Conversation">
+  <div class="grab"></div>
+  <div class="sheet-head"><button class="close sub-back" data-help-back aria-label="Back" data-ic="back"></button><div class="hc-title"><h2 id="hc-topic"></h2><span class="th-st" id="hc-status"></span></div><button class="close" data-close aria-label="Close" data-ic="x"></button></div>
+  <div class="hc-thread" id="hc-thread"></div>
+  <div class="hc-compose" id="hc-compose">
+    <select class="input hidden" id="hc-job"></select>
+    <div class="hc-row"><textarea class="input" id="hc-input" rows="1" maxlength="2000"></textarea><button class="btn" id="hc-send" type="button" data-t="helpReply"></button></div>
+  </div>
+  <p class="tiny faint hidden" id="hc-closed" data-t="helpClosedNote"></p>
 </aside>
 
 <aside class="sheet" id="sh-myprofile" aria-label="My profile">
@@ -491,7 +510,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj" crossorigin="anonymous" defer></script>
-<script src="strings.js?v=s5.36" defer></script>
-<script src="app.js?v=s5.36" defer></script>
+<script src="strings.js?v=s5.37" defer></script>
+<script src="app.js?v=s5.37" defer></script>
 </body>
 </html>

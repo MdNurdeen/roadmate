@@ -93,7 +93,9 @@ window.STRINGS={en:{
   helpEmergency:"In danger or hurt? Call 911 first. RoadMate isn't an emergency service.",
   helpTopic:{account:"My account",job:"A job",payment:"Payment",safety:"Safety",app:"The app",other:"Something else"},
   helpPickTopic:"Pick what it's about first.",helpWriteMore:"Write a little more so we can help.",helpSent:"Sent. RoadMate will reply within 24 hours, right here in Help.",helpAttachLabel:"Attach a job (optional)",helpNoJob:"No job",helpJobTag:"Job: {type}, {when}",helpWaiting:"RoadMate will reply within 24 hours.",
-  helpAboutJob:"About my last job ({ref})",helpYourMsgs:"Your messages",helpStatus:{open:"Waiting for RoadMate",answered:"RoadMate replied",closed:"Closed"},
+  helpAboutJob:"About my last job ({ref})",helpYourMsgs:"Your messages",helpNewBtn:"Message RoadMate",helpNewTitle:"Message RoadMate",helpReplyTime:"RoadMate reviews every message and replies within 24 hours.",
+  helpTopicLabel:"What's it about?",helpMsgLabel:"What happened?",helpClosedNote:"This conversation is closed. Message RoadMate again from Help if you need anything else.",
+  helpNoMsgsYet:"No messages yet",helpStatus:{open:"Waiting for RoadMate",answered:"RoadMate replied",closed:"Closed"},
   helpYou:"You",helpUs:"RoadMate",helpReplyPh:"Reply…",helpReply:"Reply",helpNewReply:"New reply from RoadMate",
   helpFaq:[
     ["How does paying work?","You and your helper agree the price in the app, then you pay them directly (cash or e-transfer) when the job is done. RoadMate doesn't take or hold payments."],
