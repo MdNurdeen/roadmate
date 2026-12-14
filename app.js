@@ -94,6 +94,13 @@ const IC={
   share:`<svg viewBox="0 0 24 24" ${P}><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 13v6a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6"/></svg>`,
   sendic:`<svg viewBox="0 0 24 24" ${P}><path d="M4.5 12 20 4.5 13.5 20l-2-6.5z"/></svg>`,
   google:`<svg viewBox="0 0 24 24"><path fill="#4285F4" d="M22.6 12.2c0-.7-.1-1.4-.2-2.1H12v4h6a5.1 5.1 0 0 1-2.2 3.3v2.7h3.6c2-1.9 3.2-4.7 3.2-7.9z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.4-2.7l-3.6-2.8c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.7H2v2.9A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.7 13.9a6.6 6.6 0 0 1 0-4.2V6.8H2a11 11 0 0 0 0 9.9z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.3 1.7l3.2-3.2A11 11 0 0 0 2 6.8l3.7 2.9C6.6 7.4 9.1 5.4 12 5.4z"/></svg>`};
+/* Live screens redraw every few seconds. Swapping a button out from under a finger loses the tap,
+   so these areas only change when their content actually changes. */
+const STEADY=["act-actions","act-donebtn","act-done","act-helper","act-hero","act-contact","job-actions","job-donebox","job-timeline","job-person","job-gear","job-hero","job-info","job-contact"];
+function steadyHtml(){const d=Object.getOwnPropertyDescriptor(Element.prototype,"innerHTML");
+  STEADY.forEach(id=>{const el=document.getElementById(id);if(!el||el.__steady)return;el.__steady=1;
+    Object.defineProperty(el,"innerHTML",{configurable:true,get(){return d.get.call(this);},
+      set(v){v=String(v??"");if(this.__h===v)return;this.__h=v;d.set.call(this,v);}});});}
 function paintIcons(root){(root||document).querySelectorAll("[data-ic]").forEach(el=>{
   if(!el.dataset.icDone){el.insertAdjacentHTML("afterbegin",IC[el.dataset.ic]||"");el.dataset.icDone="1";}});}
 function paintText(root){(root||document).querySelectorAll("[data-t]").forEach(el=>{el.textContent=t(el.dataset.t);});}
@@ -2015,5 +2022,5 @@ async function boot(){wire();
   if(data&&data.session){user=data.session.user;afterSignIn();}
   else showScreen("s-auth");}
 
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{steadyHtml();boot();});else{steadyHtml();boot();}
 })();
