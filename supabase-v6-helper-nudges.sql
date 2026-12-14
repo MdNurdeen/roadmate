@@ -56,6 +56,7 @@ select cron.schedule('roadmate-helper-nudges', '7 */3 * * *', $job$
   select net.http_post(
     url := 'https://wyljntcvemegfogokwbi.supabase.co/functions/v1/helper-nudges',
     headers := jsonb_build_object('Content-Type', 'application/json',
+                 'apikey', 'sb_publishable_BCrY1y03auKd904Gxz9KdA_S2xg8pc4',
                  'x-nudge-secret', (select value from public.push_config where key = 'nudge_secret')),
     body := jsonb_build_object('action', 'tick'),
     timeout_milliseconds := 20000);
