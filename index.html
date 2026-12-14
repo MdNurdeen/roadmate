@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V" crossorigin="anonymous">
-<link rel="stylesheet" href="app.css?v=s5.45">
+<link rel="stylesheet" href="app.css?v=s5.46">
 <script>
 /* theme before first paint: dark by default */
 (function(){try{var t=localStorage.getItem("rm2:theme")||"light";
@@ -489,6 +489,28 @@
   <button class="btn ghost" id="btn-rt-skip"><span id="rt-skip-t" data-t="rateSkip"></span></button>
 </aside>
 
+<!-- becoming a Mate: intro, 3 steps, then review status or your Mate profile -->
+<aside class="sheet page" id="sh-mate" aria-label="Become a Mate">
+  <div class="page-bar"><button class="close" id="mate-back" aria-label="Back" data-ic="back"></button><span class="mate-step" id="mate-step"></span></div>
+  <div class="mate-body" id="mate-body"></div>
+  <div class="mate-foot" id="mate-foot"></div>
+  <input type="file" accept="image/*" id="mate-file" hidden>
+  <input type="file" accept="image/*" capture="user" id="mate-file-selfie" hidden>
+</aside>
+
+<!-- the car a Mate is driving today, asked when going available -->
+<aside class="sheet" id="sh-car" aria-label="Your car">
+  <div class="grab"></div>
+  <div class="sheet-head"><h2 data-t="carTitle"></h2><button class="close" data-close aria-label="Close" data-ic="x"></button></div>
+  <p class="muted small" data-t="carSub"></p>
+  <div class="field"><label for="car-make" data-t="carMake"></label><input class="input" id="car-make" maxlength="60" autocomplete="off"></div>
+  <div class="row2">
+    <div class="field"><label for="car-colour" data-t="carColour"></label><input class="input" id="car-colour" maxlength="30" autocomplete="off"></div>
+    <div class="field"><label for="car-plate" data-t="carPlate"></label><input class="input" id="car-plate" maxlength="12" autocomplete="off" style="text-transform:uppercase"></div>
+  </div>
+  <button class="btn" id="btn-car-go"><span data-t="carGo"></span></button>
+</aside>
+
 <aside class="sheet page" id="sh-trusted" aria-label="Trusted contact">
   <div class="page-bar"><button class="close" data-page-back="sh-safetymenu" aria-label="Back" data-ic="back"></button></div>
   <h1 class="pg-title" data-t="trustedTitle"></h1>
@@ -525,7 +547,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj" crossorigin="anonymous" defer></script>
-<script src="strings.js?v=s5.45" defer></script>
-<script src="app.js?v=s5.45" defer></script>
+<script src="strings.js?v=s5.46" defer></script>
+<script src="app.js?v=s5.46" defer></script>
 </body>
 </html>

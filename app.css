@@ -988,3 +988,87 @@ body.page-view .fab-locate{display:none}
 body.page-view .input,body.page-view .chip{background:var(--card)}
 
 /* full pages reach the very bottom of the screen, behind Safari's toolbar too */
+
+/* ===== becoming a Mate ===== */
+#sh-mate{gap:20px;padding-bottom:0}
+.mate-step{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:var(--text-2)}
+.mate-step .dots{display:flex;gap:4px}
+.mate-step .dots i{width:18px;height:5px;border-radius:3px;background:var(--card-3)}
+.mate-step .dots i.on{background:var(--amber)}
+.mate-body{display:flex;flex-direction:column;gap:20px}
+.mate-body .pg-title{margin-bottom:-10px}
+.mate-foot{position:sticky;bottom:0;margin:0 -20px;padding:14px 20px calc(14px + var(--safe-b));
+  background:linear-gradient(to bottom,transparent,var(--bg) 26%);z-index:2}
+.mate-foot.hidden{display:none}
+/* the hero: an icon tile, the title and one line */
+.mate-hero{display:flex;flex-direction:column;gap:12px;padding-top:4px}
+.mate-hero p{margin:6px 0 0;font-size:15.5px;line-height:1.5;color:var(--text-2);max-width:36ch}
+.mh-ic{width:60px;height:60px;border-radius:20px;background:var(--amber);color:var(--on-amber);display:grid;place-items:center;box-shadow:0 10px 24px rgba(255,178,26,.28)}
+.mh-ic svg{width:30px;height:30px}
+.mh-ic.wait{background:var(--amber-soft);color:var(--amber-text);box-shadow:none}
+.mh-ic.ok{background:var(--green);color:#fff;box-shadow:0 10px 24px rgba(20,147,90,.25)}
+/* notes: amber for info, never red */
+.mate-note{display:flex;gap:11px;align-items:flex-start;padding:13px 14px;border-radius:var(--r-md);background:var(--amber-soft);color:var(--text);font-size:14px;line-height:1.45}
+.mate-note svg{width:19px;height:19px;flex:none;color:var(--amber-text);margin-top:1px}
+.mate-note.warn{border:1px solid var(--amber)}
+/* what you'll need */
+.mate-need .menu-item{cursor:default;min-height:62px}
+.mate-need .mn-ic{width:38px;height:38px;border-radius:12px;background:var(--card-2);display:grid;place-items:center;flex:none}
+.mate-need .mn-ic svg{width:19px;height:19px;color:var(--text)}
+.mate-need .t b,.mate-sum .t b{display:block;font-weight:600}
+.mate-need .t small,.mate-sum .t small{display:block;font-size:13px;color:var(--text-2);margin-top:1px}
+/* how it works: a real sequence, so numbered */
+.mate-how{list-style:none;margin:0;padding:0 2px;counter-reset:mh;display:flex;flex-direction:column}
+.mate-how li{counter-increment:mh;position:relative;padding:0 0 16px 40px;font-size:15px;line-height:26px}
+.mate-how li::before{content:counter(mh);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:var(--card);border:1px solid var(--line-2);
+  display:grid;place-items:center;font-size:13px;font-weight:650;line-height:1}
+.mate-how li:not(:last-child)::after{content:"";position:absolute;left:12.5px;top:30px;bottom:4px;width:1px;background:var(--line-2)}
+.mate-how li:last-child{padding-bottom:0}
+.mate-privacy{display:flex;gap:9px;align-items:flex-start;margin:0;font-size:13px;line-height:1.45;color:var(--text-2);padding:0 2px}
+.mate-privacy svg{width:15px;height:15px;flex:none;margin-top:2px}
+/* chips on this page sit on the page colour, so give them a card */
+#sh-mate .chip{background:var(--card);padding:10px 14px;font-size:14.5px;border-radius:13px}
+#sh-mate .chip.on{background:var(--amber-soft);border-color:var(--amber);color:var(--amber-text);font-weight:600}
+#sh-mate .need-note,#sh-car .need-note{color:var(--amber-text);background:var(--amber-soft);border:1px solid var(--amber)}
+/* the three ID photos */
+.mate-docs{display:flex;flex-direction:column;gap:10px}
+.mate-doc{display:flex;align-items:center;gap:14px;padding:12px;border-radius:var(--r-lg);background:var(--card);border:1.5px dashed var(--line-2);text-align:left;width:100%}
+.mate-doc.has{border-style:solid;border-color:var(--line)}
+.md-thumb{width:64px;height:64px;border-radius:14px;background:var(--card-2);display:grid;place-items:center;overflow:hidden;flex:none}
+.md-thumb svg{width:26px;height:26px;color:var(--text-2)}
+.md-thumb img{width:100%;height:100%;object-fit:cover}
+.mate-doc .t{flex:1;min-width:0}
+.mate-doc .t b{display:block;font-size:15.5px;font-weight:600}
+.mate-doc .t small{display:block;font-size:13px;color:var(--text-2);margin-top:2px}
+.md-act{display:inline-flex;align-items:center;gap:5px;flex:none;padding:7px 11px;border-radius:999px;background:var(--amber);color:var(--on-amber);font-size:13px;font-weight:650;white-space:nowrap}
+.mate-doc.has .md-act{background:var(--green-soft);color:var(--green)}
+.md-act svg{width:14px;height:14px}
+/* check and send */
+.mate-sum .menu-item{align-items:center}
+.mate-thumbs{display:flex;gap:6px;margin-top:6px}
+.mate-thumbs img{width:46px;height:46px;border-radius:10px;object-fit:cover;background:var(--card-2)}
+/* the review timeline */
+.mate-tl{list-style:none;margin:0;padding:4px 2px 0;display:flex;flex-direction:column}
+.mate-tl li{position:relative;padding:0 0 20px 38px;min-height:24px}
+.mate-tl li b{display:block;font-size:15.5px;font-weight:600;line-height:24px}
+.mate-tl li small{display:block;font-size:13px;color:var(--text-2)}
+.mate-tl li::before{content:"";position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:var(--card);border:1.5px solid var(--line-2);box-sizing:border-box}
+.mate-tl li:not(:last-child)::after{content:"";position:absolute;left:11.5px;top:28px;bottom:2px;width:1.5px;background:var(--line-2)}
+.mate-tl li.done::before{background:var(--green);border-color:var(--green);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");background-size:14px;background-position:center;background-repeat:no-repeat}
+.mate-tl li.done:not(:last-child)::after{background:var(--green)}
+.mate-tl li.now::before{border-color:var(--amber);box-shadow:0 0 0 5px var(--amber-soft);background:var(--amber)}
+.mate-tl li:not(.done):not(.now) b{color:var(--text-2)}
+/* verified badge and the get-verified card */
+.mate-badge{display:flex;align-items:center;gap:12px;padding:14px;border-radius:var(--r-md);background:var(--green-soft)}
+.mate-badge svg{width:24px;height:24px;color:var(--green);flex:none}
+.mate-badge b{display:block;font-weight:650;color:var(--green)}
+.mate-badge small{display:block;font-size:13px;color:var(--text-2)}
+.mate-cta{display:flex;align-items:center;gap:13px;width:100%;padding:15px;border-radius:var(--r-lg);background:var(--amber);color:var(--on-amber);text-align:left;box-shadow:0 10px 24px rgba(255,178,26,.25)}
+.mate-cta>svg{width:24px;height:24px;flex:none}
+.mate-cta .t{flex:1}.mate-cta .t b{display:block;font-size:16px;font-weight:650}.mate-cta .t small{display:block;font-size:13px;opacity:.8}
+.mate-cta .go{transform:rotate(180deg);display:inline-flex;width:16px;height:16px}.mate-cta .go svg{width:100%;height:100%}
+#sh-mate .menu-item .go{display:inline-flex}
+#sh-mate .menu-item>svg{width:20px;height:20px;color:var(--text-2);flex:none}
+#mt-car-t b{display:block;font-weight:600}#mt-car-t small{display:block;font-size:13px;color:var(--text-2)}
+#sh-car .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}

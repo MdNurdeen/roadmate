@@ -5,7 +5,7 @@
 "use strict";
 (function(){
 
-const APP_VERSION="2.0-s5.45";
+const APP_VERSION="2.0-s5.46";
 const TERMS_VERSION="v2-2026-12-13";
 const SB_URL="https://wyljntcvemegfogokwbi.supabase.co";
 const SB_KEY="sb_publishable_BCrY1y03auKd904Gxz9KdA_S2xg8pc4";
@@ -198,7 +198,7 @@ function renderAuthMode(){$$("#auth-mode button").forEach(b=>b.classList.toggle(
   $("#btn-forgot").classList.toggle("hidden",authMode!=="signin");
   $("#btn-auth").textContent=authMode==="link"?t("sendLink"):authMode==="signin"?t("signIn"):t("createAccount");
   setStatus("#auth-status","");}
-function authError(e){const m=String((e&&e.message)||e||"");
+function authError(e){const em=String((arguments[0]&&arguments[0].message)||arguments[0]||"");if(em.includes("MATE_NOT_APPROVED"))return t("mateNotApproved");const m=String((e&&e.message)||e||"");
   if(/invalid login|invalid credentials/i.test(m))return t("wrongLogin");
   if(/rate limit|too many/i.test(m))return "Too many tries. Please wait a minute and try again.";
   if(/timeout|fetch|network/i.test(m))return t("offline");
@@ -270,7 +270,7 @@ function enterApp(){showScreen(null);setTimeout(syncChrome,0);renderUser();start
   loadShift();
   refreshHelpers();clearInterval(timers.helpers);timers.helpers=setInterval(refreshHelpers,20000);
   loadHistoryCount();registerSW();
-  loadStanding();renderMenuExtras();setTimeout(checkPendingRating,2500);}
+  loadStanding();loadMate();renderMenuExtras();setTimeout(checkPendingRating,2500);}
 function stopAll(){Object.values(timers).forEach(x=>{clearInterval(x);clearTimeout(x);});timers={};
   if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null;}}
 function avatarHtml(p){const n=(p&&p.first_name)||"?";
@@ -649,14 +649,14 @@ function stepPrice(d){priceVal=Math.max(5,Math.min(500,Math.round((priceVal+d)/5
 /* ---------- photo of the problem ---------- */
 let reqPhoto=null;const photoCache={};
 function clearReqPhoto(){reqPhoto=null;$("#req-photo").value="";$("#photo-thumb").classList.add("hidden");$("#btn-photo").classList.remove("hidden");}
-async function shrinkPhoto(file){
+async function shrinkPhoto(file,steps,limit){
   let src;try{src=await createImageBitmap(file,{imageOrientation:"from-image"});}
   catch(e){src=await new Promise((ok,bad)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=bad;im.src=URL.createObjectURL(file);});}
   const w0=src.width||src.naturalWidth,h0=src.height||src.naturalHeight;if(!w0||!h0)throw new Error("bad image");
-  for(const [max,q] of [[1280,.72],[1024,.62],[800,.55]]){
+  for(const [max,q] of (steps||[[1280,.72],[1024,.62],[800,.55]])){
     const k=Math.min(1,max/Math.max(w0,h0)),cv=document.createElement("canvas");cv.width=Math.round(w0*k);cv.height=Math.round(h0*k);
     cv.getContext("2d").drawImage(src,0,0,cv.width,cv.height);const url=cv.toDataURL("image/jpeg",q);
-    if(url.length<450000)return url;}
+    if(url.length<(limit||450000))return url;}
   throw new Error("too big");}
 async function pickReqPhoto(){const f=$("#req-photo").files&&$("#req-photo").files[0];if(!f)return;
   const b=$("#btn-photo");b.disabled=true;
@@ -735,7 +735,7 @@ async function pollActive(){if(!active)return;const id=active.id,was=active.stat
   }catch(e){}}
 async function onAccepted(fresh){
   try{const {data}=await sb.from("profiles").select(PUB_COLS).eq("id",active.helper_id).maybeSingle();
-    helperProfile=data||{first_name:"Your helper"};}catch(e){helperProfile={first_name:"Your helper"};}
+    helperProfile=data||{first_name:"Your Mate"};}catch(e){helperProfile={first_name:"Your Mate"};}
   try{const {data}=await sb.rpc("get_matched_vehicle",{p_request:active.id});helperVehicle=(Array.isArray(data)?data[0]:data)||null;}catch(e){}
   renderActive();pollHelperLoc();
   clearInterval(timers.loc);timers.loc=setInterval(pollHelperLoc,5000);
@@ -934,7 +934,7 @@ function goTo(id){if(id==="sh-history")openHistory();else if(id==="sh-menu")open
   document.addEventListener("touchmove",e=>{if(!sh)return;dx=e.touches[0].clientX-x0;const dy=Math.abs(e.touches[0].clientY-y0);
     if(dy>dx&&dx<20){sh=null;return;}if(dx>0){sh.style.transition="none";sh.style.transform=`translateX(${dx}px)`;if(e.cancelable)e.preventDefault();}},{passive:false});
   document.addEventListener("touchend",()=>{if(!sh)return;const pg=sh;sh=null;pg.style.transition="";pg.style.transform="";
-    if(dx>90){const b=pg.querySelector(".page-bar [data-page-back],.page-bar [data-help-back],.page-bar [data-close],.sheet-head [data-help-back]");if(b)b.click();}});})();
+    if(dx>90){const b=pg.querySelector("#mate-back,.page-bar [data-page-back],.page-bar [data-help-back],.page-bar [data-close],.sheet-head [data-help-back]");if(b)b.click();}});})();
 
 /* =====================================================================
    Stage 2: the helper side
@@ -947,7 +947,7 @@ let helperState={on:false,until:null,forever:false},availBusy=false,durPick="0";
 let openReqs=[],seenReqs=new Set(),selReq=null,reqMarkers=[],counterRow=null,counterPoll=null,sqlV2=null;
 let job=null,jobPerson=null,jobRoute=null,jobRouteAt=0,reqCounters=[];
 
-function isHelper(){return !!(profile&&(profile.is_helper||lsGet("helper:"+(user&&user.id))==="1"));}
+function isHelper(){return !!(profile&&(profile.is_helper||lsGet("helper:"+(user&&user.id))==="1"))&&mateOk();}
 function myGear(){if(profile&&Array.isArray(profile.gear)&&profile.gear.length)return profile.gear;
   try{return JSON.parse(lsGet("gear:"+(user&&user.id),"[]"));}catch(e){return [];}}
 function myTypes(){if(profile&&Array.isArray(profile.help_types)&&profile.help_types.length)return profile.help_types;
@@ -1005,6 +1005,157 @@ async function saveHelper(){
   }catch(e){setStatus("#hp-status",authError(e),"err");}
   finally{btn.disabled=false;}}
 
+/* ---------- becoming a Mate: intro, three steps, then review status or the Mate profile ---------- */
+let mate=null,mateStep="intro",mateEdit=false,mateDocs={licence:null,selfie:null,insurance:null},mateSel={types:[],gear:[],free:false},mateDocKind=null,mateBusy=false,mateAgreed=false;
+const MATE_DOCS=[["licence","mateDocLicence","mateDocLicenceSub","doc"],["selfie","mateDocSelfie","mateDocSelfieSub","user"],["insurance","mateDocIns","mateDocInsSub","shield"]];
+function mateStatus(){return mate&&mate.status||null;}
+/* null = the database update isn't there yet: behave as before */
+function mateOk(){const s=mateStatus();return s===null||s==="approved"||s==="legacy";}
+async function loadMate(){try{const {data,error}=await sb.rpc("my_mate_status");if(error)throw error;mate=data||null;}catch(e){mate=null;}
+  renderMateTile();renderAvail();renderHome();
+  /* first time we see an approval: show the Mate profile with a welcome */
+  if(mate&&mate.status==="approved"&&lsGet("mateWelcome:"+user.id)!=="1"){lsSet("mateWelcome:"+user.id,"1");
+    if(!openSheet&&view==="home"&&!active&&!job)setTimeout(()=>openMate("welcome"),900);}}
+function renderMateTile(){const v=$("#tile-helper .v");if(!v)return;const s=mateStatus();
+  v.textContent=s===null?(isHelper()?t("tileHelperOn"):t("tileHelperV")):
+    mate.pending?t("mateTilePending"):s==="approved"?t("mateTileApproved"):s==="legacy"?t("mateTileLegacy"):s==="rejected"?t("mateTileRejected"):t("mateTileNone");}
+function openMate(why){showSheet("sh-mate");mateEdit=false;
+  const s=mateStatus();
+  mateSel={types:myTypes().slice(),gear:myGear().slice(),free:!!(profile&&profile.free_help)||lsGet("free:"+user.id)==="1"};
+  mateStep=mate&&mate.pending?"pending":(s==="approved"||s==="legacy"||(s===null&&isHelper()))?"profile":"intro";
+  mateWelcome=why==="welcome";renderMate();$("#sh-mate").scrollTop=0;}
+let mateWelcome=false;
+function mateBack(){
+  if(mateStep===2||mateStep===3){mateStep--;renderMate();return;}
+  if(mateStep===1){mateStep=mateEdit?(mate&&mate.pending?"pending":"profile"):"intro";mateEdit=false;renderMate();return;}
+  goBackTo("sh-myprofile");}
+function chipRow(list,sel,label){return list.map(([v,txt])=>`<button class="chip${sel.includes(v)?" on":""}" type="button" data-v="${esc(v)}" aria-pressed="${sel.includes(v)}">${esc(txt)}</button>`).join("");}
+const typeList=()=>HELP_TYPES.filter(h=>h.id!=="other").map(h=>[h.id,h.db]);
+const gearList=()=>GEAR.map(g=>[g,(S.gear||{})[g]||g]);
+function mateHelpFields(){return `
+  <div class="field"><label>${esc(t("canHelpWith"))}</label><div class="chips mate-chips" id="mt-types">${chipRow(typeList(),mateSel.types)}</div></div>
+  <div class="field"><label>${esc(t("gearCarry"))}</label><div class="chips mate-chips" id="mt-gear">${chipRow(gearList(),mateSel.gear)}</div></div>
+  <label class="toggle"><input type="checkbox" id="mt-free"${mateSel.free?" checked":""}><span>${esc(t("helpFree"))}</span></label>`;}
+function wireHelpFields(){
+  $$("#mt-types .chip").forEach(b=>b.onclick=()=>{const on=b.classList.toggle("on");b.setAttribute("aria-pressed",on);
+    mateSel.types=$$("#mt-types .chip.on").map(x=>x.dataset.v);const n=$("#mt-need");if(n)n.remove();});
+  $$("#mt-gear .chip").forEach(b=>b.onclick=()=>{const on=b.classList.toggle("on");b.setAttribute("aria-pressed",on);mateSel.gear=$$("#mt-gear .chip.on").map(x=>x.dataset.v);});
+  const f=$("#mt-free");if(f)f.onchange=()=>{mateSel.free=f.checked;};}
+function mateNeed(el,key){if(!el)return;const old=$("#mt-need");if(old)old.remove();
+  const n=document.createElement("div");n.id="mt-need";n.className="need-note";n.setAttribute("role","alert");n.textContent=t(key);
+  el.classList.remove("shake");void el.offsetWidth;el.classList.add("shake");el.after(n);el.scrollIntoView({behavior:"smooth",block:"center"});}
+function renderMate(){const body=$("#mate-body"),foot=$("#mate-foot"),stepEl=$("#mate-step");
+  const num=typeof mateStep==="number"&&!mateEdit;
+  stepEl.textContent=num?t("mateStepOf",{n:mateStep}):"";
+  stepEl.innerHTML=num?`<span class="dots">${[1,2,3].map(i=>`<i class="${i<=mateStep?"on":""}"></i>`).join("")}</span>${esc(t("mateStepOf",{n:mateStep}))}`:"";
+  const s=mateStatus();let h="",f="";
+  if(mateStep==="intro"){
+    const note=s==="rejected"?`<div class="mate-note warn">${IC.info}<span>${esc(mate.reason?t("mateRejectedNote",{reason:mate.reason}):t("mateRejectedNoReason"))}</span></div>`:
+      s==="legacy"?`<div class="mate-note">${IC.shield}<span>${esc(t("mateLegacyNote"))}</span></div>`:"";
+    const need=[["doc","mateNeedLicence","mateNeedLicenceSub"],["user","mateNeedSelfie","mateNeedSelfieSub"],["shield","mateNeedIns","mateNeedInsSub"],["clock","mateNeedTime","mateNeedTimeSub"]];
+    h=`<div class="mate-hero"><span class="mh-ic">${IC.handshake}</span><h1 class="pg-title">${esc(t("mateIntroTitle"))}</h1><p>${esc(t("mateIntroSub"))}</p></div>${note}
+      <section class="pg-sec"><div class="pg-sec-h"><h3>${esc(t("mateNeedH"))}</h3></div><div class="menu-list mate-need">${need.map(([ic,a,b])=>`<div class="menu-item"><span class="mn-ic">${IC[ic]||""}</span><span class="t"><b>${esc(t(a))}</b><small>${esc(t(b))}</small></span></div>`).join("")}</div></section>
+      <section class="pg-sec"><div class="pg-sec-h"><h3>${esc(t("mateHowH"))}</h3></div><ol class="mate-how">${["mateHow1","mateHow2","mateHow3","mateHow4"].map(k=>`<li>${esc(t(k))}</li>`).join("")}</ol></section>
+      <p class="mate-privacy">${IC.lock}<span>${esc(t("matePrivacy"))}</span></p>`;
+    f=`<button class="btn" id="mt-go"><span>${esc(s==="rejected"?t("mateTryAgain"):s==="legacy"?t("mateGetVerified"):t("mateStart"))}</span></button>`;}
+  else if(mateStep===1){
+    h=`<h1 class="pg-title">${esc(t("mateS1Title"))}</h1><p class="muted small">${esc(t("mateS1Sub"))}</p>${mateHelpFields()}`;
+    f=`<button class="btn" id="mt-go"><span>${esc(mateEdit?t("mateSaveChanges"):t("mateContinue"))}</span></button>`;}
+  else if(mateStep===2){
+    h=`<h1 class="pg-title">${esc(t("mateS2Title"))}</h1><p class="muted small">${esc(t("mateS2Sub"))}</p>
+      <div class="mate-docs" id="mt-docs">${MATE_DOCS.map(([k,a,b,ic])=>{const ph=mateDocs[k];
+        return `<button class="mate-doc${ph?" has":""}" type="button" data-doc="${k}">
+          <span class="md-thumb">${ph?`<img src="${esc(ph)}" alt="">`:IC[ic]}</span>
+          <span class="t"><b>${esc(t(a))}</b><small>${esc(t(b))}</small></span>
+          <span class="md-act">${ph?IC.check+esc(t("mateRetake")):esc(k==="selfie"?t("mateTakeSelfie"):t("mateAddPhoto"))}</span></button>`;}).join("")}</div>
+      <p class="mate-privacy">${IC.lock}<span>${esc(t("matePrivacy"))}</span></p>`;
+    f=`<button class="btn" id="mt-go"><span>${esc(t("mateContinue"))}</span></button>`;}
+  else if(mateStep===3){
+    const tn=mateSel.types.map(id=>(HELP_TYPES.find(x=>x.id===id)||{}).db).filter(Boolean),gn=gearNames(mateSel.gear);
+    h=`<h1 class="pg-title">${esc(t("mateS3Title"))}</h1><p class="muted small">${esc(t("mateS3Sub"))}</p>
+      <div class="menu-list mate-sum">
+        <button class="menu-item" type="button" data-step="1"><span class="t"><small>${esc(t("mateHelpsWith"))}</small><b>${esc(tn.join(", "))}</b>${mateSel.free?`<small>${esc(t("mateFree"))}</small>`:""}</span><span class="go">${IC.back}</span></button>
+        <button class="menu-item" type="button" data-step="1"><span class="t"><small>${esc(t("mateGearLbl"))}</small><b>${esc(gn.length?gn.join(", "):t("mateNoGear"))}</b></span><span class="go">${IC.back}</span></button>
+        <button class="menu-item" type="button" data-step="2"><span class="t"><small>${esc(t("mateIdPhotos"))}</small><span class="mate-thumbs">${MATE_DOCS.map(([k])=>`<img src="${esc(mateDocs[k]||"")}" alt="">`).join("")}</span></span><span class="go">${IC.back}</span></button>
+      </div>
+      <label class="check" id="mt-agree-row"><input type="checkbox" id="mt-agree"${mateAgreed?" checked":""}><span>${esc(t("mateAgree"))}</span></label>`;
+    f=`<button class="btn" id="mt-go"><span>${esc(t("mateSend"))}</span></button>`;}
+  else if(mateStep==="pending"){
+    const when=mate&&mate.submitted_at?whenTxt(mate.submitted_at):"";
+    h=`<div class="mate-hero"><span class="mh-ic wait">${IC.clock}</span><h1 class="pg-title">${esc(t("matePendingTitle"))}</h1><p>${esc(t("matePendingSub"))}</p></div>
+      ${s==="legacy"?`<div class="mate-note">${IC.check}<span>${esc(t("matePendingLegacy"))}</span></div>`:""}
+      <ol class="mate-tl"><li class="done"><b>${esc(t("mateTlSent"))}</b><small>${esc(when)}</small></li>
+        <li class="now"><b>${esc(t("mateTlReview"))}</b><small>${esc(t("mateTlReviewSub"))}</small></li>
+        <li><b>${esc(t("mateTlDone"))}</b><small>${esc(t("mateTlDoneSub"))}</small></li></ol>
+      <div class="menu-list"><button class="menu-item" type="button" id="mt-edit">${IC.handshake}<span class="t">${esc(t("mateEditHelp"))}</span><span class="go">${IC.back}</span></button></div>`;}
+  else if(mateStep==="profile"){
+    const ok=s==="approved"||(profile&&profile.verified);
+    h=`${mateWelcome?`<div class="mate-hero"><span class="mh-ic ok">${IC.check}</span><h1 class="pg-title">${esc(t("mateWelcomeTitle"))}</h1><p>${esc(t("mateWelcomeSub"))}</p></div>`:
+        `<h1 class="pg-title">${esc(t("mateProfileTitle"))}</h1>`}
+      ${ok?`<div class="mate-badge">${IC.shield}<span><b>${esc(t("mateVerified"))}</b>${mate&&mate.reviewed_at?`<small>${esc(t("mateSince",{d:new Date(mate.reviewed_at).toLocaleDateString([],{month:"long",day:"numeric",year:"numeric"})}))}</small>`:""}</span></div>`:
+        s==="legacy"?`<button class="mate-cta" type="button" id="mt-verify">${IC.shield}<span class="t"><b>${esc(t("mateGetVerified"))}</b><small>${esc(t("mateGetVerifiedSub"))}</small></span><span class="go">${IC.back}</span></button>`:""}
+      <section class="pg-sec"><div class="pg-sec-h"><h3>${esc(t("mateCarH"))}</h3></div>
+        <div class="menu-list"><button class="menu-item" type="button" id="mt-car">${IC.car}<span class="t" id="mt-car-t">${esc(t("mateCarNone"))}</span><span class="v">${esc(t("mateCarEdit"))}</span></button></div></section>
+      ${mateHelpFields()}`;
+    f=`<button class="btn" id="mt-save"><span>${esc(t("mateSaveChanges"))}</span></button>`;}
+  body.innerHTML=h;foot.innerHTML=f;foot.classList.toggle("hidden",!f);
+  wireHelpFields();
+  const go=$("#mt-go");if(go)go.onclick=mateNext;
+  $$("#mate-body [data-doc]").forEach(b=>b.onclick=()=>{mateDocKind=b.dataset.doc;const inp=mateDocKind==="selfie"?$("#mate-file-selfie"):$("#mate-file");inp.value="";inp.click();});
+  $$("#mate-body [data-step]").forEach(b=>b.onclick=()=>{mateStep=Number(b.dataset.step);renderMate();$("#sh-mate").scrollTop=0;});
+  const ag=$("#mt-agree");if(ag)ag.onchange=()=>{mateAgreed=ag.checked;const n=$("#mt-need");if(n)n.remove();};
+  const ed=$("#mt-edit");if(ed)ed.onclick=()=>{mateEdit=true;mateStep=1;renderMate();};
+  const vf=$("#mt-verify");if(vf)vf.onclick=()=>{mateWelcome=false;mateStep=mateSel.types.length?2:1;renderMate();$("#sh-mate").scrollTop=0;};
+  const sv=$("#mt-save");if(sv)sv.onclick=async()=>{if(!mateSel.types.length){mateNeed($("#mt-types"),"mateNeedTypes");return;}
+    sv.disabled=true;try{await saveMateSel();sv.querySelector("span").textContent=t("mateSavedOk");setTimeout(()=>{if(sv.isConnected)sv.querySelector("span").textContent=t("mateSaveChanges");},1600);}
+    catch(e){toast(authError(e),"err");}finally{sv.disabled=false;}};
+  const car=$("#mt-car");if(car){car.onclick=()=>openCar(false);
+    sb.rpc("get_my_vehicle").then(({data})=>{const v=(Array.isArray(data)?data[0]:data)||{};const el=$("#mt-car-t");
+      if(el&&(v.make||v.plate))el.innerHTML=`<b>${esc([v.colour,v.make].filter(Boolean).join(" "))}</b><small>${esc(v.plate||"")}</small>`;}).catch(()=>{});}}
+async function mateNext(){
+  if(mateStep==="intro"){mateStep=1;renderMate();$("#sh-mate").scrollTop=0;return;}
+  if(mateStep===1){if(!mateSel.types.length){mateNeed($("#mt-types"),"mateNeedTypes");return;}
+    if(mateEdit){const b=$("#mt-go");b.disabled=true;try{await saveMateSel();mateEdit=false;mateStep=mate&&mate.pending?"pending":"profile";renderMate();}catch(e){toast(authError(e),"err");}finally{b.disabled=false;}return;}
+    mateStep=2;renderMate();$("#sh-mate").scrollTop=0;return;}
+  if(mateStep===2){if(!mateDocs.licence||!mateDocs.selfie||!mateDocs.insurance){mateNeed($("#mt-docs"),"mateNeedPhotos");return;}
+    mateStep=3;renderMate();$("#sh-mate").scrollTop=0;return;}
+  if(mateStep===3){if(!mateAgreed){mateNeed($("#mt-agree-row"),"mateNeedAgree");return;}
+    if(mateBusy)return;mateBusy=true;const b=$("#mt-go");b.disabled=true;b.innerHTML=`<span class="spin"></span>${esc(t("mateSending"))}`;
+    try{await saveMateSel();
+      const {error}=await sb.rpc("submit_mate_application",{p_licence:mateDocs.licence,p_selfie:mateDocs.selfie,p_insurance:mateDocs.insurance});
+      if(error)throw error;
+      mateDocs={licence:null,selfie:null,insurance:null};mateAgreed=false;await loadMate();
+      mateStep="pending";if(mate)mate.pending=true;renderMate();$("#sh-mate").scrollTop=0;}
+    catch(e){toast(isMissingFn(e)?t("tryAgain"):authError(e),"err");if(b.isConnected){b.disabled=false;b.innerHTML=`<span>${esc(t("mateSend"))}</span>`;}}
+    finally{mateBusy=false;}}}
+/* what you help with: kept on the profile; is_helper only switches on once you're allowed to take jobs */
+async function saveMateSel(){const types=mateSel.types,gear=mateSel.gear,free=mateSel.free;
+  const helpOffered=types.map(id=>(HELP_TYPES.find(h=>h.id===id)||{}).db).filter(Boolean);
+  const row={help_types:types,gear,free_help:free,help_offered:helpOffered,helper_confirmed_at:new Date().toISOString()};
+  if(mateOk()&&mateStatus()!==null)row.is_helper=true;
+  const up=await sb.from("profiles").update(row).eq("id",user.id);if(up.error)throw up.error;
+  lsSet("gear:"+user.id,JSON.stringify(gear));lsSet("types:"+user.id,JSON.stringify(types));lsSet("free:"+user.id,free?"1":"0");
+  await loadProfile();renderAvail();}
+async function pickMateDoc(inp){const f=inp.files&&inp.files[0];if(!f||!mateDocKind)return;
+  try{mateDocs[mateDocKind]=await shrinkPhoto(f,[[1600,.85],[1400,.8],[1200,.72]],1500000);}
+  catch(e){toast(t("matePhotoFail"),"err");}
+  const n=$("#mt-need");if(n)n.remove();renderMate();}
+
+/* the car you're driving today: asked when you go available (at most every 8 hours) */
+let carThen=null;
+async function openCar(then){carThen=then;showSheet("sh-car");
+  $("#car-make").placeholder=t("makePh");$("#car-colour").placeholder=t("colourPh");$("#car-plate").placeholder=t("platePh");
+  try{const {data}=await sb.rpc("get_my_vehicle");const v=(Array.isArray(data)?data[0]:data)||{};
+    $("#car-make").value=v.make||"";$("#car-colour").value=v.colour||"";$("#car-plate").value=v.plate||"";}catch(e){}}
+async function saveCar(){const make=$("#car-make").value.trim(),colour=$("#car-colour").value.trim(),plate=$("#car-plate").value.trim().toUpperCase();
+  const old=$("#car-need");if(old)old.remove();
+  if(!make||!colour||!plate){const n=document.createElement("div");n.id="car-need";n.className="need-note";n.setAttribute("role","alert");n.textContent=t("carNeed");$("#btn-car-go").before(n);return;}
+  const b=$("#btn-car-go");b.disabled=true;
+  try{const {error}=await sb.rpc("save_my_vehicle",{p_make:make.slice(0,60),p_colour:colour.slice(0,30),p_plate:plate.slice(0,12)});if(error)throw error;
+    lsSet("carAt:"+user.id,String(Date.now()));const then=carThen;carThen=null;
+    if(then){hideSheet();setAvailable(true,true);}else{closeToPrev();if(openSheet==="sh-mate")renderMate();}}
+  catch(e){toast(authError(e),"err");}finally{b.disabled=false;}}
+
 /* ---------- available switch ---------- */
 async function loadShift(){if(!isHelper())return;
   try{const {data}=await sb.from("alert_shifts").select("active,expires_at").eq("driver_id",user.id).maybeSingle();
@@ -1048,7 +1199,8 @@ function renderAvail(){const card=$("#avail-card");const on=helperState.on;
   if(st&&!on)$("#avail-sub").textContent=stormLine();else if(st&&on)$("#avail-sub").textContent+=" · "+t("stormThanks");
   $("#avail-dur").classList.add("hidden");card.classList.remove("picking");
   $("#tile-helper").querySelector(".v").textContent=isHelper()?t("tileHelperOn"):t("tileHelperV");}
-async function setAvailable(on){if(availBusy)return;availBusy=true;$("#avail-switch").disabled=true;
+async function setAvailable(on,carOk){if(on&&!carOk&&Date.now()-Number(lsGet("carAt:"+user.id,"0"))>8*3600e3){openCar(true);renderAvail();return;}
+  if(availBusy)return;availBusy=true;$("#avail-switch").disabled=true;
   try{
     if(on){
       if(isPaused()){toast(t("pausedTitle"),"err");return;}
@@ -1355,6 +1507,7 @@ async function acceptRequest(id){const btn=$("#of-accept");if(btn){btn.disabled=
     const {data,error}=await sb.rpc("accept_help_request",{p_id:id});const row=Array.isArray(data)?data[0]:data;
     if(error||!row){const m=(error&&error.message)||"";
       if(/confirming/i.test(m)){toast(t("heldForOther"),"err");return;}
+      if(/MATE_NOT_APPROVED/.test(m)){toast(t("mateNotApproved"),"err");loadMate();go("home");return;}
       toast(/blocked/i.test(m)?"You can't be matched with this person.":t("taken"),"err");pollRequests();go("home");return;}
     clearInterval(counterPoll);counterRow=null;startJob(row,true);
   }catch(e){toast(authError(e),"err");}
@@ -1371,7 +1524,7 @@ async function startJob(row,fresh){job=row;selReq=null;reqMarkers.forEach(m=>m.r
   if(fresh)toast(t("accepted",{name:jobPerson.first_name}));
   go("job");drawJobPin();fetchJobRoute();
   if(fresh){const miss=missingGear(typeFor(row.help_type).id,myGear());
-    if(miss.length)setTimeout(()=>sendChat(t("autoGearMsg",{name:(profile&&profile.first_name)||"Your helper",gear:gearNames(miss)[0].toLowerCase()})),600);}
+    if(miss.length)setTimeout(()=>sendChat(t("autoGearMsg",{name:(profile&&profile.first_name)||"Your Mate",gear:gearNames(miss)[0].toLowerCase()})),600);}
   clearInterval(timers.job);timers.job=setInterval(pollJob,4000);
   clearInterval(timers.jobloc);timers.jobloc=setInterval(pushJobLoc,8000);pushJobLoc();}
 function endJob(msg){stopMatch();clearInterval(timers.job);clearInterval(timers.jobloc);job=null;jobPerson=null;jobRoute=null;
@@ -2087,8 +2240,8 @@ $("#scrim").onclick=()=>{if(openSheet==="sh-call"&&call){minimizeCall();return;}
   $("#call-min").onclick=minimizeCall;
   $("#call-pill").onclick=()=>{if(!call)return;setCallUi(call.state);showSheet("sh-call");};
   $("#offers-go-on").onclick=()=>{hideSheet();const sw=$("#avail-switch");if(sw&&!sw.checked){sw.checked=true;setAvailable(true);}};
-  $("#mi-helper").onclick=()=>{hideSheet();$("#tile-helper").click();};
-  $("#tile-helper").onclick=openHelperSetup;
+  $("#mi-helper").onclick=()=>openMate();
+  $("#tile-helper").onclick=()=>openMate();$("#mate-back").onclick=mateBack;$("#mate-file").onchange=e=>pickMateDoc(e.target);$("#mate-file-selfie").onchange=e=>pickMateDoc(e.target);$("#btn-car-go").onclick=saveCar;
   $("#mi-install").onclick=openInstall;
   $("#btn-install-now").onclick=async()=>{if(!installEvt)return;installEvt.prompt();installEvt=null;hideSheet();};
   $("#btn-signout").onclick=signOut;
