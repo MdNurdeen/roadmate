@@ -5,7 +5,7 @@
 "use strict";
 (function(){
 
-const APP_VERSION="2.0-s5.51";
+const APP_VERSION="2.0-s5.52";
 const TERMS_VERSION="v2-2026-12-13";
 const SB_URL="https://wyljntcvemegfogokwbi.supabase.co";
 const SB_KEY="sb_publishable_BCrY1y03auKd904Gxz9KdA_S2xg8pc4";
@@ -2133,9 +2133,9 @@ function repLine(p,rep){const stars=rep?rep.stars:(Number(p&&p.rating)>0&&Number
   if(stars)bits.push(`<span class="stars-inline">${IC.star}${Number(stars).toFixed(1)}</span>`);
   bits.push(esc(helps?t("helpsCount",{n:helps}):t("newHere")));return bits.join(" · ");}
 function badgesHtml(rep,p){let list=rep&&Array.isArray(rep.badges)?rep.badges.slice():[];
-  /* "Verified" now means RoadMate checked their ID, so it comes only from the profile, never from the old badge list */
-  list=list.filter(b=>b!=="verified");if(rep&&p&&p.verified)list.unshift("verified");
-  if(!rep){if(p&&p.verified)list.push("verified");if(Number(p&&p.helps_given)>=1)list.push("first_help");if(Number(p&&p.helps_given)>=10)list.push("ten_helps");}
+  /* "Verified" is shown as the green check next to the name, so it is never a pill here */
+  list=list.filter(b=>b!=="verified");
+  if(!rep){if(Number(p&&p.helps_given)>=1)list.push("first_help");if(Number(p&&p.helps_given)>=10)list.push("ten_helps");}
   const top=rep&&Array.isArray(rep.top_compliments)?rep.top_compliments:[];
   if(!list.length&&!top.length)return "";
   return `<div class="badges">${list.map(b=>`<span class="pill badge-${b}">${esc((S.badges||{})[b]||b)}</span>`).join("")}${top.map(c=>`<span class="pill">${esc(c.name)}${c.n>1?" ×"+c.n:""}</span>`).join("")}</div>`;}

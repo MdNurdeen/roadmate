@@ -1094,3 +1094,12 @@ h1 .vbadge.full{height:24px;font-size:13px;width:auto}
 .sheet.page>.page-bar{position:sticky;top:calc(-1 * (var(--safe-t) + 6px));z-index:6;margin:calc(-1 * (var(--safe-t) + 6px)) -18px -6px;
   padding:calc(var(--safe-t) + 6px) 18px 8px;background:var(--bg)}
 .sheet.page>.page-bar.scrolled{box-shadow:0 1px 0 var(--line)}
+
+/* the badge sits inside name lines whose own span rules must not reach it */
+.vbadge{display:inline-flex!important;margin-top:0!important}
+.vbadge>span{display:inline!important;font-size:inherit!important;color:inherit!important;margin:0!important;line-height:1!important}
+.vbadge.full{color:var(--green)!important;font-size:12px!important}
+.vbadge:not(.full){color:#fff!important}
+.helper-card .t b{display:flex;align-items:center;flex-wrap:wrap;gap:0}
+/* the plate looks like a plate: compact, high contrast */
+.helper-card .t span.plate{display:inline-flex;width:auto;color:var(--bg);font-size:14px;letter-spacing:.12em;margin-top:7px}
