@@ -5,7 +5,7 @@
 "use strict";
 (function(){
 
-const APP_VERSION="3.13";
+const APP_VERSION="3.14";
 const TERMS_VERSION="v2-2026-12-13";
 const SB_URL="https://wyljntcvemegfogokwbi.supabase.co";
 const SB_KEY="sb_publishable_BCrY1y03auKd904Gxz9KdA_S2xg8pc4";
@@ -434,7 +434,7 @@ function go(v){if(v==="history"){openHistory();return;}const from=view;document.
   if(v==="offer")renderOffer();
   if(v!=="offer"){clearInterval(counterPoll);if(openSheet!=="sh-incoming")clearLink();if(offerRoute){offerRoute=null;drawRoute();}
     const back=offerFromInc;offerFromInc=null;
-    if(from==="offer"&&v==="home"&&back)setTimeout(()=>{const r=openReqs.find(q=>q.id===back);if(r&&view==="home"&&!openSheet&&!skippedReqs.has(r.id))showIncoming2(r,true,true);},60);}
+    if(from==="offer"&&v==="home"&&back)setTimeout(()=>{const r=openReqs.find(q=>q.id===back);if(r&&view==="home"&&!openSheet&&!skippedReqs.has(cycleKey(r))&&!isCancelledByMe(r))showIncoming2(r,true,true);},60);}
   if(v!==from)sheet.state=(v==="job"||(v==="active"&&active&&active.status==="accepted"))?"peek":"full";
   updateLocateFab();}
 function updateLocateFab(){requestAnimationFrame(applySheet);}
@@ -853,7 +853,7 @@ async function confirmCancel(){const btn=$("#btn-cancel-confirm");
   if(cancelHelper&&job){btn.disabled=true;
     try{const {data,error}=await sb.rpc("helper_cancel_request",{p_id:job.id,p_reason:cancelReason||"Other",p_note:$("#cancel-note").value.trim()||null});
       const row=Array.isArray(data)?data[0]:data;if(error||!row)throw error||new Error("x");
-      hideSheet();endJob(t("helperCancelled2"));}catch(e){toast(t(/marked done/.test(String(e&&e.message))?"cantCancelDone":"cancelFailed"),"err");}finally{btn.disabled=false;}return;}
+      markCancelledByMe(job.id);hideSheet();endJob(t("helperCancelled2"));}catch(e){toast(t(/marked done/.test(String(e&&e.message))?"cantCancelDone":"cancelFailed"),"err");}finally{btn.disabled=false;}return;}
   if(!active)return;btn.disabled=true;
   try{const {data,error}=await sb.rpc("cancel_help_request",{p_id:active.id,p_reason:cancelReason||"Other",p_note:$("#cancel-note").value.trim()||null});
     const row=Array.isArray(data)?data[0]:data;
@@ -1002,6 +1002,15 @@ const GEAR_NEEDS={battery:["cables","jumppack"],tire:["jack"],fuel:["fuelcan"],l
 const GEAR_FIRST_MS=60000;     /* for a minute, the alert goes only to helpers who offer that kind of help */
 let helperState={on:false,until:null,forever:false},availBusy=false,durPick="0";
 let openReqs=[],seenReqs=new Set(),selReq=null,reqMarkers=[],counterRow=null,counterPoll=null,sqlV2=null;
+/* Alert cycle: a request that reopens (helper cancelled) is a NEW cycle, so seen/alerted/
+   skipped are keyed by id + cycle start, not id alone — otherwise helpers who saw the first
+   cycle never get the card/sound again. The helper who cancelled is the exception: no
+   card/sound for that request again (persisted per user, survives refresh); it stays in
+   Offers with the skipped badge. */
+function cycleKey(r){return r.id+"|"+(r.reopened_at||r.created_at||"");}
+function cancelledByMe(){try{return new Set(JSON.parse(lsGet("cancelledByMe:"+(user&&user.id),"[]")));}catch(e){return new Set();}}
+function markCancelledByMe(id){const s=cancelledByMe();s.add(id);lsSet("cancelledByMe:"+(user&&user.id),JSON.stringify([...s].slice(-50)));}
+function isCancelledByMe(r){return cancelledByMe().has(r.id);}
 let job=null,jobPerson=null,jobRoute=null,jobRouteAt=0,reqCounters=[];
 
 function isHelper(){return !!(profile&&(profile.is_helper||lsGet("helper:"+(user&&user.id))==="1"))&&mateOk();}
@@ -1332,7 +1341,7 @@ async function pollRequests(){if(!(helperState.on||quietMode())||job||active)ret
     let rows=(data||[]).filter(r=>validLL(r.approx_lat,r.approx_lng)).map(r=>{const ht=typeFor(r.help_type);
       const km=distKm(origin,[Number(r.approx_lng),Number(r.approx_lat)]);const miss=missingGear(ht.id,gear);
       const age=Date.now()-new Date(r.reopened_at||r.created_at).getTime();
-      return {...r,_type:ht,_km:km,_miss:miss,_age:age};})
+      return {...r,_type:ht,_km:km,_miss:miss,_age:age,_ck:cycleKey(r)};})
       .filter(r=>r._km<=25)
       /* gear first: for the first minute only helpers with the right gear (and who offer that help) see it */
       /* every nearby request is listed in Offers at once; the pop-up and sound go first (for a minute)
@@ -1340,22 +1349,22 @@ async function pollRequests(){if(!(helperState.on||quietMode())||job||active)ret
       .map(r=>({...r,_early:r._age<GEAR_FIRST_MS&&helperCount>0&&!(r._type.id==="other"||types.includes(r._type.id))}));   /* no other helper nearby: no point waiting */   /* your help types decide; missing gear is only a note */
     rows.sort((a,b)=>(free&&Number(a.offer_amount)<=0?-1:0)-(free&&Number(b.offer_amount)<=0?-1:0)||a._km-b._km);
     if(quiet){   /* quiet: its own "seen" list, so turning Available on still alerts as usual */
-      const nw=rows.filter(r=>!quietSeen.has(r.id));
+      const nw=rows.filter(r=>!quietSeen.has(r._ck)&&!isCancelledByMe(r));
       if(quietInit&&nw.length&&document.hidden&&"Notification" in window&&Notification.permission==="granted"){
-        try{const f=nw[0];new Notification(f._type.db+" · "+money(f.offer_amount),{body:t("reqKm",{km:f._km.toFixed(1)}),icon:"icon-192.png",tag:"rm-req-"+f.id,silent:true});}catch(e){}}
-      rows.forEach(r=>{r._new=quietInit&&!quietSeen.has(r.id);quietSeen.add(r.id);});quietInit=true;
+        try{const f=nw[0];new Notification(f._type.db+" · "+money(f.offer_amount),{body:t("reqKm",{km:f._km.toFixed(1)}),icon:"icon-192.png",tag:"rm-req-"+f._ck,silent:true});}catch(e){}}
+      rows.forEach(r=>{r._new=quietInit&&!quietSeen.has(r._ck);quietSeen.add(r._ck);});quietInit=true;
       openReqs=rows;renderReqs();return;}
-    const fresh=rows.filter(r=>!seenReqs.has(r.id));
-    const freshNow=fresh.filter(r=>!r._early);
+    const fresh=rows.filter(r=>!seenReqs.has(r._ck));
+    const freshNow=fresh.filter(r=>!r._early&&!isCancelledByMe(r));
     if(freshNow.length&&document.hidden&&"Notification" in window&&Notification.permission==="granted"){
-      try{const f=freshNow[0];new Notification(f._type.db+" · "+money(f.offer_amount),{body:t("reqKm",{km:f._km.toFixed(1)}),icon:"icon-192.png",tag:"rm-req-"+f.id,silent:quiet});}catch(e){}}
-    rows.forEach(r=>r._new=!seenReqs.has(r.id)&&seenReqs.size>0);
-    openReqs=rows;rows.forEach(r=>seenReqs.add(r.id));
+      try{const f=freshNow[0];new Notification(f._type.db+" · "+money(f.offer_amount),{body:t("reqKm",{km:f._km.toFixed(1)}),icon:"icon-192.png",tag:"rm-req-"+f._ck,silent:quiet});}catch(e){}}
+    rows.forEach(r=>r._new=!seenReqs.has(r._ck)&&seenReqs.size>0);
+    openReqs=rows;rows.forEach(r=>seenReqs.add(r._ck));
     if(seenReqs.size===0)seenReqs.add("_init");
     drawReqMarkers();renderReqs();
-    const ring=quiet?[]:rows.filter(r=>!r._early&&!alertedReqs.has(r.id)&&!skippedReqs.has(r.id)&&(seenInit||r._age<15*60000)&&(fresh.includes(r)||earlyReqs.has(r.id)));
-    rows.forEach(r=>{if(r._early)earlyReqs.add(r.id);});ring.forEach(r=>alertedReqs.add(r.id));
-    incQueue=incQueue.filter(q=>rows.find(r=>r.id===q.id)&&!skippedReqs.has(q.id)).map(q=>rows.find(r=>r.id===q.id));
+    const ring=quiet?[]:rows.filter(r=>!r._early&&!alertedReqs.has(r._ck)&&!skippedReqs.has(r._ck)&&!isCancelledByMe(r)&&(seenInit||r._age<15*60000)&&(fresh.includes(r)||earlyReqs.has(r._ck)));
+    rows.forEach(r=>{if(r._early)earlyReqs.add(r._ck);});ring.forEach(r=>alertedReqs.add(r._ck));
+    incQueue=incQueue.filter(q=>rows.find(r=>r.id===q.id)&&!skippedReqs.has(cycleKey(q))&&!isCancelledByMe(q)).map(q=>rows.find(r=>r.id===q.id));
     if(openSheet==="sh-incoming"&&incReq&&!rows.find(r=>r.id===incReq.id)){toast(t("incGone"));incReq=null;
       if(!showNextIncoming(true)){hideSheet();}}
     if(ring.length&&!queueIncoming(ring))playAlert(false);
@@ -1380,10 +1389,10 @@ const lateTried=new Set();
 let incReq=null,seenInit=false,incQueue=[];
 /* several new requests at once: they wait in a queue; the card shows "1 of 2 >" to flip through them,
    and "Not now" moves on to the next one instead of closing */
-function queueIncoming(list){list.forEach(r=>{if(!incQueue.find(q=>q.id===r.id))incQueue.push(r);});
+function queueIncoming(list){list.forEach(r=>{if(!incQueue.find(q=>cycleKey(q)===cycleKey(r)))incQueue.push(r);});
   if(openSheet==="sh-incoming"&&incReq){renderIncPager();return true;}
   return showNextIncoming(false);}
-function showNextIncoming(soft){incQueue=incQueue.filter(q=>openReqs.find(r=>r.id===q.id)&&!skippedReqs.has(q.id));
+function showNextIncoming(soft){incQueue=incQueue.filter(q=>openReqs.find(r=>r.id===q.id)&&!skippedReqs.has(cycleKey(q))&&!isCancelledByMe(q));
   if(!incQueue.length)return false;
   const i=incReq?incQueue.findIndex(q=>q.id===incReq.id):-1;const r=incQueue[(i+1)%incQueue.length];
   const ok=showIncoming2(r,soft);if(!ok)incQueue=[];return ok;}
@@ -1487,7 +1496,7 @@ function renderReqs(){const show=isHelper()&&!active&&!job;updateBadge();
   if(!show){if(openSheet==="sh-offers")hideSheet();return;}
   $("#req-list").innerHTML=openReqs.length?openReqs.map(r=>`<button class="req${r._new?" new":""}" data-id="${r.id}">
       <span class="ic">${IC[r._type.ic]}</span>
-      <span class="t"><b>${esc(r.help_type)}${Number(r.offer_amount)<=0?`<span class="pill green">${esc(t("freeBadge"))}</span>`:""}${r._miss.length?`<span class="pill amber">${esc(t("needsGear",{gear:gearNames(r._miss)[0]}))}</span>`:""}${skippedReqs.has(r.id)?`<span class="pill">${esc(t("skippedBadge"))}</span>`:""}</b>
+      <span class="t"><b>${esc(r.help_type)}${Number(r.offer_amount)<=0?`<span class="pill green">${esc(t("freeBadge"))}</span>`:""}${r._miss.length?`<span class="pill amber">${esc(t("needsGear",{gear:gearNames(r._miss)[0]}))}</span>`:""}${(skippedReqs.has(cycleKey(r))||isCancelledByMe(r))?`<span class="pill">${esc(t("skippedBadge"))}</span>`:""}</b>
       <span>${esc(t("reqKm",{km:r._km.toFixed(1)}))} · ${esc(ago(r.reopened_at||r.created_at))}${r.note?" · "+esc(r.note):""}</span></span>
       <span class="p">${esc(money(r.offer_amount))}</span></button>`).join("")
     :`<p class="small muted" style="padding:6px 2px">${esc(t("noRequests"))}</p>`;
@@ -2128,7 +2137,7 @@ async function sendReport(){if(!rpTarget)return;if(!rpReason){toast(t("reportNee
 async function blockMatch(){if(!match)return;const m=match;hideSheet();
   if(!(await ask(t("blockTitle",{name:m.name}),t("blockText"),t("blockYes"),t("no"))))return;
   const {error}=await sb.rpc("block_driver",{p_blocked:m.other});if(error){toast(t("tryAgain"),"err");return;}
-  try{if(m.role==="helper"){await sb.rpc("helper_cancel_request",{p_id:m.id,p_reason:"Felt unsafe",p_note:"Blocked"});endJob(null);}
+  try{if(m.role==="helper"){await sb.rpc("helper_cancel_request",{p_id:m.id,p_reason:"Felt unsafe",p_note:"Blocked"});markCancelledByMe(m.id);endJob(null);}
     else{await sb.rpc("cancel_help_request",{p_id:m.id,p_reason:"Other",p_note:"Blocked"});stopActive();}}catch(e){}
   toast(t("blocked",{name:m.name}));}
 async function openBlocks(){showSheet("sh-blocks");const el=$("#blocks-list");el.innerHTML=`<div class="menu-item"><span class="spin"></span></div>`;
@@ -2373,7 +2382,7 @@ $("#scrim").onclick=()=>{if(openSheet==="sh-call"&&call){minimizeCall();return;}
   /* swipe the Offers drawer back to the left to close it */
   (()=>{let x0=null;const d=$("#sh-offers");d.addEventListener("touchstart",e=>{x0=e.touches[0].clientX;},{passive:true});
     d.addEventListener("touchend",e=>{if(x0!=null&&e.changedTouches[0].clientX-x0<-60)hideSheet();x0=null;},{passive:true});})();
-  $("#inc-later").onclick=()=>{const prev=incReq;if(prev)skippedReqs.add(prev.id);
+  $("#inc-later").onclick=()=>{const prev=incReq;if(prev)skippedReqs.add(cycleKey(prev));
     incQueue=incQueue.filter(q=>!prev||q.id!==prev.id);
     if(incQueue.length){incReq=null;showNextIncoming(true);renderReqs();return;}
     hideSheet();incReq=null;renderReqs();};
